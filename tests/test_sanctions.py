@@ -1,4 +1,4 @@
-"""The OFAC sanctions lane on constructed list files (tests/make_sanctions_fixtures.py): organisations only."""
+"""The OFAC and EU sanctions lanes on constructed list files (tests/make_sanctions_fixtures.py): organisations only."""
 import json
 import shutil
 import sys
@@ -16,7 +16,8 @@ from undertow import sanctions, stix  # noqa: E402
 
 cli = T.cli
 FIX = ROOT / "tests" / "fixtures"
-PEOPLE = ["TESTPERSON", "Alpha", "Beta", "Gamma", "TESTALIAS", "Delta", "EXAMPLEVICH"]
+PEOPLE = ["TESTPERSON", "Alpha", "Beta", "Gamma", "TESTALIAS", "Delta", "EXAMPLEVICH", "Testperson", "Epsilon", "Zeta",
+          "Testalias", "Eta"]
 
 
 def entries():
@@ -87,6 +88,46 @@ class Select(unittest.TestCase):
         self.assertEqual(recs["ofac:1003"]["designation"]["basis"], "programme")
 
 
+class EU(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.generated, cls.entries = sanctions.parse_eu_xml((FIX / "eu_fsf.xml").read_bytes())
+        cls.kept, cls.counts = sanctions.select("eusanctions", cls.entries)
+        cls.recs = {r["key"]: r for r in sanctions.build_records("eusanctions", cls.kept, cls.counts)}
+
+    def test_parse(self):
+        by = {e["id"]: e for e in self.entries}
+        self.assertEqual(self.generated[:10], "2026-11-28")
+        self.assertEqual(by["2003"]["type"], "individual")
+        self.assertEqual(by["2001"]["programmes"], ["RUSDA", "UKR"])
+        self.assertEqual(by["2001"]["acts"]["RUSDA"]["day"], "2026-11-16")
+        self.assertEqual(by["2001"]["countries"], ["RU"])
+
+    def test_keeps_hybrid_regime_and_matched_organisations(self):
+        self.assertEqual(sorted(self.recs), ["eusanctions:2001", "eusanctions:2002", "eusanctions:2005"])
+        sda, hyb, stru = self.recs["eusanctions:2001"], self.recs["eusanctions:2002"], self.recs["eusanctions:2005"]
+        # Social Design Agency is under the hybrid regime: the date and act are that programme's, not its 2023 listing.
+        self.assertEqual(sda["designation"]["designated"], "2026-11-16")
+        self.assertTrue(sda["url"].endswith("32026R20011"))
+        self.assertEqual(sda["orgs"][0]["name"], "Social Design Agency")
+        self.assertEqual(hyb["designation"]["individuals_same_day"], 2)
+        self.assertEqual(hyb["orgs"], [])
+        # Matched by the name the EU prints, under the programme the table gives.
+        self.assertEqual(stru["orgs"][0]["name"], "Struktura")
+        self.assertEqual(stru["designation"]["basis"], "organisation")
+        self.assertEqual(stru["designation"]["designated"], "2023-07-28")
+        self.assertEqual(self.counts["individuals"], {"2025-05-20|RUSDA": 2})
+
+    def test_bracketed_names_match_either_form(self):
+        self.assertEqual(sanctions.match_org("eusanctions", ["Social Design Agency (Агентство социального проектирования)"],
+                                             ["RU"], ["UKR"]), "Social Design Agency")
+        self.assertIsNone(sanctions.match_org("eusanctions", ["Dialog"], ["IR"], ["IRN"]))
+
+    def test_notice_falls_back_to_the_list_page(self):
+        url, title = sanctions.eu_notice({"acts": {"RUSDA": {"day": "2025-05-20", "url": None, "title": None}}}, "RUSDA")
+        self.assertEqual(url, sanctions.EU_PAGE)
+
+
 def no_extras(url: str, timeout: int = 60) -> bytes:
     if url != sanctions.OFAC_SDN_CSV and url.startswith(sanctions.OFAC_EXPORTS):
         raise urllib.error.HTTPError(url, 503, "down", {}, None)
@@ -97,11 +138,12 @@ class Lane(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="undertow-sanctions-"))
-        cls.snap = cli.collect(root=cls.tmp, getter=T.getter, only=["ofac"])
+        cls.snap = cli.collect(root=cls.tmp, getter=T.getter, only=["ofac", "eusanctions"])
         cls.files = cli.build_site(root=cls.tmp)
         cls.feed = json.loads(cls.files["data/feed.geojson"])
         cls.stix = json.loads(cls.files["data/stix.json"])
-        cls.items = [f["properties"] for f in cls.feed["features"] if f["properties"]["operation"]["publisher"] == "ofac"]
+        cls.items = [f["properties"] for f in cls.feed["features"]
+                     if f["properties"]["operation"]["publisher"] in ("ofac", "eusanctions")]
 
     @classmethod
     def tearDownClass(cls):
@@ -111,6 +153,8 @@ class Lane(unittest.TestCase):
         st = self.snap["lanes"]["ofac"]
         self.assertEqual((st["status"], st["items"]), ("ok", 3))
         self.assertEqual(len(st["fetches"]), 4)
+        st = self.snap["lanes"]["eusanctions"]
+        self.assertEqual((st["status"], st["items"]), ("ok", 3))
 
     def test_no_person_reaches_a_published_file(self):
         text = "\n".join(self.files.values())
@@ -118,7 +162,7 @@ class Lane(unittest.TestCase):
             self.assertNotIn(w, text)
 
     def test_items_carry_no_origin_or_confidence_and_lint(self):
-        self.assertEqual(len(self.items), 3)
+        self.assertEqual(len(self.items), 6)
         for p in self.items:
             self.assertEqual(p["operation"]["origin"], [])
             self.assertIsNone(p.get("confidence"))
@@ -137,7 +181,7 @@ class Lane(unittest.TestCase):
         names = {o.get("name") for o in objs if o["type"] == "campaign"}
         self.assertFalse(any(n and n.startswith("OFAC:") for n in names))
         reps = [o for o in objs if o["type"] == "report" and o.get("x_tic_designation")]
-        self.assertEqual(sorted(r["report_types"][0] for r in reps), ["identity", "threat-actor", "threat-actor"])
+        self.assertEqual(sorted(r["report_types"][0] for r in reps), ["identity"] * 2 + ["threat-actor"] * 4)
         self.assertEqual(stix.validate(self.stix), [])
         ids = {o["id"]: o for o in objs}
         for r in reps:

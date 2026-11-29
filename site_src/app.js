@@ -3,8 +3,8 @@
   "use strict";
 
   var PUB = { meta: "Meta", google: "Google", openai: "OpenAI", tiktok: "TikTok", eeas: "EEAS", dfrlab: "DFRLab",
-    checkfirst: "CheckFirst", correctiv: "CORRECTIV", ofac: "OFAC", watch: "Watch register" };
-  var ORDER = ["meta", "google", "openai", "tiktok", "eeas", "dfrlab", "checkfirst", "correctiv", "ofac", "watch"];
+    checkfirst: "CheckFirst", correctiv: "CORRECTIV", ofac: "OFAC", eusanctions: "EU sanctions", watch: "Watch register" };
+  var ORDER = ["meta", "google", "openai", "tiktok", "eeas", "dfrlab", "checkfirst", "correctiv", "ofac", "eusanctions", "watch"];
   var T = window.TicTime;
 
   function esc(v) {
@@ -314,7 +314,7 @@
     var labels = { meta: "Meta threat-research repository", google: "Google Influence Operations Bulletin", openai: "OpenAI news RSS",
       tiktok: "TikTok via the EU Code of Conduct Transparency Centre", eeas: "EEAS FIMI report (register) and FIMI page", dfrlab: "DFRLab RSS feed (reported activity)",
       checkfirst: "CheckFirst RSS feed (reported activity)", correctiv: "CORRECTIV English RSS feed (reported activity)",
-      ofac: "OFAC SDN list (sanctions designations)", watch: "Watch register (hand-kept)" };
+      ofac: "OFAC SDN list (sanctions designations)", eusanctions: "EU consolidated financial sanctions list (designations)", watch: "Watch register (hand-kept)" };
     document.getElementById("lanes").innerHTML = ORDER.map(function (k) {
       var l = (S.lanes || {})[k] || {}, ok = l.status === "ok";
       var note = ok ? "collected " + when(l.fetched_at) + ", " + (l.items || 0) + " items" : (l.from_previous && l.fetched_at ? "failed; showing the copy from " + when(l.fetched_at) : "failed; no data");
@@ -327,6 +327,7 @@
       if (k === "eeas" && ex.page) { note += ". 4th report still listed: " + (ex.page.listed ? "yes" : "no") + (ex.page.newer_report ? "; a newer report (" + ex.page.newer_report + "th) is listed: its register needs extracting" : "; no newer report listed"); }
       if (k === "watch") { note = ok ? (ex.rows || 0) + " rows, entered by hand after an analyst's review" : note; }
       if ((k === "dfrlab" || k === "checkfirst" || k === "correctiv") && ex.items_read) { note += ". " + ex.items_read + " feed items read this run (" + ex.pages_read + (ex.pages_read === 1 ? " page" : " pages") + "); only articles naming a tracked operation are kept"; }
+      if (k === "eusanctions" && ex.entries) { note += ". " + ex.entries + " list entries read (file of " + esc(String(ex.generated || "").slice(0, 10)) + "); " + ex.kept + " organisations kept"; }
       if (k === "ofac" && ex.entries) { note += ". " + ex.entries + " list entries read; " + ex.kept + " organisations kept" + ((ex.counts || {}).withheld_personal_business ? "; " + ex.counts.withheld_personal_business + " withheld as a person's business" : "") + ((ex.not_read || []).length ? "; not read this run: " + ex.not_read.map(function (x) { return x.split(":")[0]; }).join(", ") : ""); }
       if (k === "openai" && ex.roundups) { note += ". " + ex.roundups.length + " report round-ups kept as disclosures, not operations"; }
       return '<p class="small"><strong>' + esc(labels[k]) + '</strong> <span class="badge' + (ok ? "" : " badge-warn") + '">' + (ok ? "current" : "not current") + "</span><br>" + esc(note) + "</p>";

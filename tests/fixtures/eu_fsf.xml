@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export xmlns="http://eu.europa.ec/fpi/fsd/export" generationDate="2026-11-28T18:00:00.000+01:00" globalFileId="999">
+<sanctionEntity designationDate="2023-07-28" designationDetails="" unitedNationId="" euReferenceNumber="EU.2001.1" logicalId="2001">
+<remark>Constructed for a test.</remark>
+<regulation regulationType="amendment" organisationType="council" publicationDate="2023-07-28" entryIntoForceDate="2023-07-28" numberTitle="2023/20010 (OJ L)" programme="UKR" logicalId="20010"><publicationUrl>https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R20010</publicationUrl></regulation>
+<regulation regulationType="amendment" organisationType="council" publicationDate="2026-11-16" entryIntoForceDate="2026-11-16" numberTitle="2026/20011 (OJ L)" programme="RUSDA" logicalId="20011"><publicationUrl>https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32026R20011</publicationUrl></regulation>
+<subjectType code="enterprise" classificationCode="E"/>
+<nameAlias firstName="" middleName="" lastName="" wholeName="Social Design Agency (Агентство социального проектирования)" function="" gender="" title="" nameLanguage="" strong="true" regulationLanguage="en" logicalId="20010"/>
+<address city="Example" street="" poBox="" zipCode="" region="" place="" asAtListingTime="false" countryIso2Code="RU" countryDescription="" logicalId="20019"/>
+</sanctionEntity>
+<sanctionEntity designationDate="2025-05-20" designationDetails="" unitedNationId="" euReferenceNumber="EU.2002.1" logicalId="2002">
+<remark>Constructed for a test.</remark>
+<regulation regulationType="amendment" organisationType="council" publicationDate="2025-05-20" entryIntoForceDate="2025-05-20" numberTitle="2025/20020 (OJ L)" programme="RUSDA" logicalId="20020"><publicationUrl>https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32025R20020</publicationUrl></regulation>
+<subjectType code="enterprise" classificationCode="E"/>
+<nameAlias firstName="" middleName="" lastName="" wholeName="Example Hybrid Media Group" function="" gender="" title="" nameLanguage="" strong="true" regulationLanguage="en" logicalId="20020"/>
+<address city="Example" street="" poBox="" zipCode="" region="" place="" asAtListingTime="false" countryIso2Code="RU" countryDescription="" logicalId="20029"/>
+</sanctionEntity>
+<sanctionEntity designationDate="2025-05-20" designationDetails="" unitedNationId="" euReferenceNumber="EU.2003.1" logicalId="2003">
+<remark>Constructed for a test.</remark>
+<regulation regulationType="amendment" organisationType="council" publicationDate="2025-05-20" entryIntoForceDate="2025-05-20" numberTitle="2025/20030 (OJ L)" programme="RUSDA" logicalId="20030"><publicationUrl>https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32025R20030</publicationUrl></regulation>
+<subjectType code="person" classificationCode="P"/>
+<nameAlias firstName="" middleName="" lastName="" wholeName="Testperson Epsilon" function="" gender="" title="" nameLanguage="" strong="true" regulationLanguage="en" logicalId="20030"/>
+<address city="Example" street="" poBox="" zipCode="" region="" place="" asAtListingTime="false" countryIso2Code="RU" countryDescription="" logicalId="20039"/>
+</sanctionEntity>
+<sanctionEntity designationDate="2025-05-20" designationDetails="" unitedNationId="" euReferenceNumber="EU.2004.1" logicalId="2004">
+<remark>Constructed for a test.</remark>
+<regulation regulationType="amendment" organisationType="council" publicationDate="2025-05-20" entryIntoForceDate="2025-05-20" numberTitle="2025/20040 (OJ L)" programme="RUSDA" logicalId="20040"><publicationUrl>https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32025R20040</publicationUrl></regulation>
+<subjectType code="person" classificationCode="P"/>
+<nameAlias firstName="" middleName="" lastName="" wholeName="Testperson Zeta" function="" gender="" title="" nameLanguage="" strong="true" regulationLanguage="en" logicalId="20040"/>
+<nameAlias firstName="" middleName="" lastName="" wholeName="Testalias Eta" function="" gender="" title="" nameLanguage="" strong="false" regulationLanguage="en" logicalId="20041"/>
+<address city="Example" street="" poBox="" zipCode="" region="" place="" asAtListingTime="false" countryIso2Code="RU" countryDescription="" logicalId="20049"/>
+</sanctionEntity>
+<sanctionEntity designationDate="2023-07-28" designationDetails="" unitedNationId="" euReferenceNumber="EU.2005.1" logicalId="2005">
+<remark>Constructed for a test.</remark>
+<regulation regulationType="amendment" organisationType="council" publicationDate="2023-07-28" entryIntoForceDate="2023-07-28" numberTitle="2023/20050 (OJ L)" programme="UKR" logicalId="20050"><publicationUrl>https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R20050</publicationUrl></regulation>
+<subjectType code="enterprise" classificationCode="E"/>
+<nameAlias firstName="" middleName="" lastName="" wholeName="Structura National Technologies" function="" gender="" title="" nameLanguage="" strong="true" regulationLanguage="en" logicalId="20050"/>
+<address city="Example" street="" poBox="" zipCode="" region="" place="" asAtListingTime="false" countryIso2Code="RU" countryDescription="" logicalId="20059"/>
+</sanctionEntity>
+<sanctionEntity designationDate="2022-02-25" designationDetails="" unitedNationId="" euReferenceNumber="EU.2006.1" logicalId="2006">
+<remark>Constructed for a test.</remark>
+<regulation regulationType="amendment" organisationType="council" publicationDate="2022-02-25" entryIntoForceDate="2022-02-25" numberTitle="2022/20060 (OJ L)" programme="RUS" logicalId="20060"><publicationUrl>https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022R20060</publicationUrl></regulation>
+<subjectType code="enterprise" classificationCode="E"/>
+<nameAlias firstName="" middleName="" lastName="" wholeName="Example Bank" function="" gender="" title="" nameLanguage="" strong="true" regulationLanguage="en" logicalId="20060"/>
+<address city="Example" street="" poBox="" zipCode="" region="" place="" asAtListingTime="false" countryIso2Code="RU" countryDescription="" logicalId="20069"/>
+</sanctionEntity>
+<sanctionEntity designationDate="2019-01-08" designationDetails="" unitedNationId="" euReferenceNumber="EU.2007.1" logicalId="2007">
+<remark>Constructed for a test.</remark>
+<regulation regulationType="amendment" organisationType="council" publicationDate="2019-01-08" entryIntoForceDate="2019-01-08" numberTitle="2019/20070 (OJ L)" programme="IRN" logicalId="20070"><publicationUrl>https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32019R20070</publicationUrl></regulation>
+<subjectType code="enterprise" classificationCode="E"/>
+<nameAlias firstName="" middleName="" lastName="" wholeName="Dialog" function="" gender="" title="" nameLanguage="" strong="true" regulationLanguage="en" logicalId="20070"/>
+<address city="Example" street="" poBox="" zipCode="" region="" place="" asAtListingTime="false" countryIso2Code="IR" countryDescription="" logicalId="20079"/>
+</sanctionEntity>
+</export>

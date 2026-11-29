@@ -1,10 +1,12 @@
-"""Sanctions lane: government designations of organisations for election interference or information manipulation.
+"""Sanctions lanes: government designations of organisations for election interference or information manipulation.
 
 One item per designated organisation, read from the official list itself each run:
 - `ofac`: the US Treasury's SDN list (OFAC). Kept: every organisation designated under a programme in
   config/sanctions.json (E.O. 13848, foreign interference in US elections), and any organisation on any programme
   whose printed name or alias is one config/sanctions.json gives for an organisation a publisher names as running a
   tracked operation.
+- `eusanctions`: the EU's consolidated financial sanctions list (Financial Sanctions Files). Kept the same way, with
+  the EU's regime on Russia's destabilising activities (its "hybrid" regime), which covers information manipulation.
 
 Organisations only. A person on the list is never kept: the item says how many individuals were designated the same
 day under the same programme, and nothing else about them. Birth dates, addresses, identity documents, remarks and
@@ -44,8 +46,15 @@ OFAC_ADD_CSV = f"{OFAC_EXPORTS}/ADD.CSV"
 OFAC_ADVANCED_ZIP = f"{OFAC_EXPORTS}/SDN_ADVANCED.ZIP"
 OFAC_RECENT = "https://ofac.treasury.gov/recent-actions"
 
-LANES = ("ofac",)
-LIST_ID = {"ofac": "ofac-sdn"}
+# The EU's Financial Sanctions Files, XML v1.1. The token is the public one the Commission's own RSS feed and the EU
+# open data portal give for these files (the same for everyone; no account). About 26 MB.
+EU_XML = "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw"
+EU_PAGE = ("https://data.europa.eu/data/datasets/"
+           "consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions")
+EU_NS = {"e": "http://eu.europa.ec/fpi/fsd/export"}
+
+LANES = ("ofac", "eusanctions")
+LIST_ID = {"ofac": "ofac-sdn", "eusanctions": "eu-fsf"}
 
 # Words that say a printed organisation name is a person's own business: never kept.
 PERSONAL_BUSINESS = re.compile(r"^(?:IP|I\.P\.|INDIVIDUAL ENTREPRENEUR|ИП|SOLE PROPRIETOR)\b", re.I)
@@ -84,7 +93,11 @@ def match_org(lane: str, names, countries=(), programmes=()) -> str | None:
     normalising), its address countries include the table's country (or it has none), and it carries one of the
     programmes the table gives for this list."""
     table = config().get("organisations") or {}
+    forms = []
     for n in names:
+        # Lists often print a name with another form in brackets: try the whole, the part outside, each part inside.
+        forms += [n, re.sub(r"\([^)]*\)", " ", n or "")] + re.findall(r"\(([^)]*)\)", n or "")
+    for n in forms:
         org = _org_names().get(norm(n))
         if not org:
             continue
@@ -195,10 +208,74 @@ def ofac_notice(day: str | None) -> tuple[str, str]:
     return f"{OFAC_RECENT}/{day.replace('-', '')}", f"OFAC Recent Actions, {_dmy(day)}"
 
 
+# --- EU -----------------------------------------------------------------------------------------------------------
+
+def _iso_day(text: str | None) -> str | None:
+    t = (text or "").strip()[:10]
+    return t if re.fullmatch(r"\d{4}-\d{2}-\d{2}", t) else None
+
+
+def _alias_order(a) -> tuple:
+    lid = (a.get("logicalId") or "").strip()
+    return (0, int(lid)) if lid.isdigit() else (1, 0)
+
+
+def parse_eu_xml(body: bytes) -> tuple[str | None, list[dict]]:
+    """The EU Financial Sanctions Files, XML v1.1: one sanctionEntity per entry, keyed on its logicalId. Kept per
+    entry: type, its printed names (nameAlias wholeName; the name shown is the strong alias with the lowest alias id,
+    as Headwind picks it, so it does not move between files), programmes, address and citizenship countries, the
+    entry's designation date, and for each programme the earliest act that lists it (its Official Journal address on
+    eur-lex, its title and publication date). Remarks, birth dates and identity documents are never read."""
+    root = ET.fromstring(body)
+    out = []
+    for e in root.findall("e:sanctionEntity", EU_NS):
+        lid = (e.get("logicalId") or "").strip()
+        if not lid:
+            continue
+        st = e.find("e:subjectType", EU_NS)
+        code = st.get("code") if st is not None else None
+        aliases = [a for a in e.findall("e:nameAlias", EU_NS) if (a.get("wholeName") or "").strip()]
+        strong = [a for a in aliases if a.get("strong") == "true"]
+        pick = min(strong or aliases, key=_alias_order) if aliases else None
+        acts: dict[str, dict] = {}
+        for r in e.findall("e:regulation", EU_NS):
+            prog, day = r.get("programme"), _iso_day(r.get("publicationDate"))
+            if not prog:
+                continue
+            url = (r.findtext("e:publicationUrl", default="", namespaces=EU_NS) or "").strip()
+            act = {"day": day, "url": url if url.startswith("https://eur-lex.europa.eu/") else None,
+                   "title": (r.get("numberTitle") or "").strip() or None}
+            old = acts.get(prog)
+            if old is None or (day and (not old["day"] or day < old["day"])):
+                acts[prog] = act
+        cs = [x.get("countryIso2Code") for tag in ("e:citizenship", "e:address") for x in e.findall(tag, EU_NS)]
+        out.append({"id": lid, "type": {"person": "individual", "enterprise": "entity"}.get(code, code or "unknown"),
+                    "name": pick.get("wholeName").strip() if pick is not None else None,
+                    "aliases": [a.get("wholeName").strip() for a in aliases], "programmes": sorted(acts),
+                    "countries": sorted({c for c in cs if c and c != "00"}),
+                    "designated": _iso_day(e.get("designationDate")), "acts": acts})
+    return root.get("generationDate"), out
+
+
+def eu_notice(e: dict, prog: str | None) -> tuple[str, str]:
+    """The Official Journal act that listed the entry under the programme, or the list's own page."""
+    act = (e.get("acts") or {}).get(prog) or {}
+    if act.get("url"):
+        title = act.get("title") or "EU legal act"
+        return act["url"], f"{title} ({_dmy(act['day'])})" if act.get("day") else title
+    return EU_PAGE, "EU consolidated list of persons, groups and entities subject to financial sanctions"
+
+
 # --- Selection and records ----------------------------------------------------------------------------------------
 
 def _dmy(day: str) -> str:
     return datetime.strptime(day, "%Y-%m-%d").strftime("%-d %b %Y")
+
+
+def day_of(e: dict, prog: str | None) -> str | None:
+    """The day an entry was designated under a programme: the EU's earliest act for it, else the entry's own date."""
+    act = (e.get("acts") or {}).get(prog) or {}
+    return act.get("day") or e.get("designated")
 
 
 def select(lane: str, entries: list[dict]) -> tuple[list[dict], dict]:
@@ -211,7 +288,7 @@ def select(lane: str, entries: list[dict]) -> tuple[list[dict], dict]:
         inf = [p for p in e["programmes"] if p in progs]
         if e["type"] == "individual":
             for p in inf:
-                people[(e.get("designated"), p)] += 1
+                people[(day_of(e, p), p)] += 1
             continue
         if e["type"] != "entity":
             continue
@@ -228,6 +305,8 @@ def select(lane: str, entries: list[dict]) -> tuple[list[dict], dict]:
 
 def notice(lane: str, e: dict, day: str | None, prog: str | None) -> tuple[str, str]:
     """The publisher's own notice for an entry's designation: its address and title."""
+    if lane == "eusanctions":
+        return eu_notice(e, prog)
     return ofac_notice(day)
 
 
@@ -235,10 +314,12 @@ def build_records(lane: str, kept: list[dict], counts: dict) -> list[dict]:
     cfg = config()[lane]
     progs = cfg["programmes"]
     out = []
+    want = {o: set((r.get("programmes") or {}).get(lane) or []) for o, r in (config().get("organisations") or {}).items()}
     for e in kept:
-        day = e.get("designated")
         inf = e["influence_programmes"]
-        prog = inf[0] if inf else e["programmes"][0] if e["programmes"] else None
+        matched = [p for p in e["programmes"] if p in want.get(e.get("org"), set())]
+        prog = inf[0] if inf else matched[0] if matched else e["programmes"][0] if e["programmes"] else None
+        day = day_of(e, prog)
         url, ntitle = notice(lane, e, day, prog)
         label = progs.get(prog, prog) if prog else "a sanctions programme"
         people = sum(n for k, n in counts["individuals"].items() if k.split("|")[0] == (day or "undated") and k.split("|")[1] in inf)
