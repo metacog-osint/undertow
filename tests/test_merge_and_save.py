@@ -14,6 +14,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from undertow import archive, fetch, reporters  # noqa: E402
+from tic_doctrine import history  # noqa: E402
 
 REP = reporters.REPORTERS["dfrlab"]
 
@@ -175,6 +177,40 @@ class RawStore(unittest.TestCase):
         with self.assertRaises(OSError):
             fetch.fetch("src", "https://example.test/x", self.raw, "xml", getter=boom)
         self.assertFalse((self.raw / "index.jsonl").exists())
+
+
+class HistoryLogDays(unittest.TestCase):
+    """The kit's history log (doctrine/kit, history/log/YYYY/MM/DD.jsonl[.gz]) as update.yml's History step writes it."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="undertow-history-")) / "history"
+        self.addCleanup(shutil.rmtree, self.root.parent, True)
+
+    @staticmethod
+    def feed(*ids):
+        return {"type": "FeatureCollection", "program": "undertow", "features": [
+            {"type": "Feature", "geometry": None,
+             "properties": {"id": i, "program": "undertow", "tier": "routine", "sources": [{"id": "dfrlab"}]}}
+            for i in ids]}
+
+    def run_at(self, when, *ids):
+        at = history._stamp(when)
+        return history.run(self.feed(*ids), self.root, when, {"dfrlab": {"last_ok": at, "checked_at": at}})
+
+    def test_a_late_run_for_a_closed_day_keeps_the_lines_already_there(self):
+        """A feed built before midnight and logged after a later run closed that day (history/ is taken from main's
+        tip first): its lines join the closed day, and none the day held is lost."""
+        utc = timezone.utc
+        self.run_at(datetime(2026, 11, 20, 23, 50, tzinfo=utc), "undertow:a")
+        self.run_at(datetime(2026, 11, 21, 0, 10, tzinfo=utc), "undertow:a", "undertow:b")      # closes the 20th
+        self.run_at(datetime(2026, 11, 20, 23, 55, tzinfo=utc), "undertow:a", "undertow:b", "undertow:c")
+        self.run_at(datetime(2026, 11, 21, 1, 0, tzinfo=utc), "undertow:a", "undertow:b", "undertow:c")
+        closed = history.log_path(self.root, "2026-11-20", closed=True)
+        self.assertFalse(closed.with_suffix("").exists(), "a plain file beside a closed day")
+        self.assertEqual(int.from_bytes(closed.read_bytes()[4:8], "little"), 0)
+        day = [json.loads(x) for x in gzip.decompress(closed.read_bytes()).decode("utf-8").splitlines()]
+        self.assertEqual([(x["change"], x["id"]) for x in day], [("new", "undertow:a"), ("new", "undertow:c")])
+        self.assertTrue(all(x["at"].startswith("2026-11-20") for x in day))
 
 
 if __name__ == "__main__":

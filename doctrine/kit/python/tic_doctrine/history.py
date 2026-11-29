@@ -16,10 +16,11 @@ after the last run and writes one line per change to <dir>/log/YYYY/MM/DD.jsonl 
            otherwise this run's time (the true end lies between last_seen and ended_at)
 
 Every line carries the full contract-v2 item as it stood (the last version, for ended), so the log alone rebuilds the
-picture at any past time. Closed days are gzipped once and never rewritten. <dir>/state.json holds the items open
-now. ended_collection() lists the items that ended in the last ENDED_DAYS days: a file a program serves beside its
-feed (data/ended.geojson), not drawn on the map and not in the feed, for readers such as COP's outage triage that ask
-what happened in a window, not what is active.
+picture at any past time. Closed days are gzipped, with no timestamp; a late line for a day already closed is added to
+that day's file, never written over it. <dir>/state.json holds the items open now. ended_collection() lists the
+items that ended in the last ENDED_DAYS days: a file a program serves beside its feed (data/ended.geojson), not
+drawn on the map and not in the feed, for readers such as COP's outage triage that ask what happened in a window, not
+what is active.
 
 Which sources were read well. An item ends only when its lane was read successfully on this run. A lane is the item's
 first source id, the key of that source in the program's health record. The health record comes from --health, or
@@ -333,15 +334,13 @@ def save_state(root: Path, state: dict) -> None:
 
 
 def append_log(root: Path, lines: list) -> None:
-    """Append each line to its own day's file (the day of its `at`). A closed day is never reopened: a late line for
-    a closed day goes to the open file of the day it is written."""
+    """Append each line to its own day's file (the day of its `at`). A late line for a day already closed goes to a
+    plain file beside the closed one, which close_days then adds to the closed day."""
     by_day = {}
     for x in lines:
         by_day.setdefault(x["at"][:10], []).append(x)
     for day, rows in sorted(by_day.items()):
         p = log_path(root, day)
-        if log_path(root, day, closed=True).exists():
-            p = log_path(root, rows[-1]["at"][:10])
         p.parent.mkdir(parents=True, exist_ok=True)
         with p.open("a", encoding="utf-8", newline="\n") as fh:
             for x in rows:
@@ -349,14 +348,18 @@ def append_log(root: Path, lines: list) -> None:
 
 
 def close_days(root: Path, today: str) -> list:
-    """Gzip every plain day file before today (written once, byte for byte the same on any machine)."""
+    """Gzip every plain day file before today (byte for byte the same on any machine). A plain file beside a day
+    already closed (a late line) is added to it at once, whatever today is: the closed day keeps its lines and the new
+    ones follow them, never written over them."""
     done = []
     for p in sorted((Path(root) / "log").glob("*/*/*.jsonl")):
         day = f"{p.parent.parent.name}-{p.parent.name}-{p.name[:2]}"
-        if day >= today:
-            continue
         gz = p.with_suffix(".jsonl.gz")
+        if day >= today and not gz.exists():
+            continue
         data = p.read_bytes()
+        if gz.exists():                                # a late line for a closed day: keep what the day holds
+            data = gzip.decompress(gz.read_bytes()) + data
         with open(gz, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as fh:
             fh.write(data)
         p.unlink()
