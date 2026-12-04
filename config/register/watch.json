@@ -32,7 +32,8 @@
   "reporter_hosts": [
     "https://dfrlab.org/",
     "https://checkfirst.network/",
-    "https://international.canada.ca/"
+    "https://international.canada.ca/",
+    "https://about.iftas.org/"
   ],
   "rows": [
     {
@@ -244,7 +245,7 @@
       "attribution_wording": "Russian state-aligned",
       "promoted_by": "tic-analyst",
       "promoted_on": "2026-11-18",
-      "note": "Hand-entered (candidate 6); the page shows no publication date (Date modified 2026-05-11), so the date is Global Affairs Canada's news release of 17 Apr 2026. Monitoring Nov 2024 to Oct 2025, months only (election 28 Sep 2025). Also names Operation Undercut, which Undertow does not track, and calls Doppelg\u00e4nger 'Russian state-directed'; neither is recorded as origin. The report says Undercut's X network was removed on 22 Sep 2025, by an unnamed party. 'State-aligned' is recorded as alignment, never origin.",
+      "note": "Hand-entered (candidate 6); the page shows no publication date (Date modified 2026-05-11), so the date is Global Affairs Canada's news release of 17 Apr 2026. Monitoring Nov 2024 to Oct 2025, months only (election 28 Sep 2025). Also names Operation Undercut, which Undertow does not track, and calls Doppelgänger 'Russian state-directed'; neither is recorded as origin. The report says Undercut's X network was removed on 22 Sep 2025, by an unnamed party. 'State-aligned' is recorded as alignment, never origin.",
       "label_starts_with_name": true
     },
     {
@@ -274,6 +275,36 @@
       "promoted_by": "tic-analyst",
       "promoted_on": "2026-11-18",
       "note": "Hand-entered (read 18 Nov 2026). A G7 RRM Secretariat statement relaying the Government of Poland's investigations; it names the Pravda Network (Portal Kombat) only, and no platforms or takedowns. The period starts on 30 Jul 2026, the night of the incident; its end is the statement's date, not a reported end. 'Favourable to Russia's political aims' is not recorded as alignment or origin."
+    },
+    {
+      "id": "iftas-fediverse-network-2025",
+      "operation": "Coordinated pro-Russian propaganda network targeting ActivityPub and ATProto services",
+      "tracked_operations": [
+        "portal-kombat"
+      ],
+      "reporter": {
+        "name": "IFTAS",
+        "grade": "B3",
+        "terms": "about.iftas.org terms of service, read 4 Dec 2026: material may be quoted or referenced for non-commercial or academic use with attribution and without modification. Undertow keeps the label, date and link only",
+        "source_type": "independent research"
+      },
+      "first_report": {
+        "date": "2025-10-05",
+        "url": "https://about.iftas.org/2025/10/05/coordinated-pro-russian-propaganda-network-targeting-activitypub-and-atproto-services/"
+      },
+      "countries": [],
+      "activity_period": {
+        "from": "2025-09-15",
+        "to": "2026-09-30"
+      },
+      "platforms": [
+        "Mastodon",
+        "Bluesky"
+      ],
+      "attribution_wording": "pro-Russian",
+      "promoted_by": "tic-analyst",
+      "promoted_on": "2026-12-04",
+      "note": "Hand-entered (read 4 Dec 2026). IFTAS, a trust and safety nonprofit for fediverse moderators, tracks inauthentic Mastodon accounts bridged into Bluesky from 15 Sep 2025; its post (updated 1 Oct 2026) counts about 7,000 accounts by 30 Sep 2026, and says it 'may be connected' to the Pravda/Portal Kombat network, a hedged link, hence B3. It names no target countries (posts follow each server's language). The period's end is the last update the post gives, not a reported end. CheckFirst's Roska Bridge row describes similar activity on the same platforms from Sep 2025 and may be the same set; the rows are kept apart because neither report says so. No origin entered; not checked."
     }
   ]
 }
