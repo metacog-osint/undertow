@@ -22,7 +22,7 @@ from tic_doctrine import confidence  # noqa: E402
 
 GRADE = "A2"
 PUBLISHER_GROUP = {"meta": "meta", "google": "google", "openai": "openai", "tiktok": "tiktok", "eeas": "eu-eeas",
-                   "dfrlab": "dfrlab", "checkfirst": "checkfirst", "correctiv": "correctiv"}
+                   "dfrlab": "dfrlab", "checkfirst": "checkfirst", "correctiv": "correctiv", "ofac": "us-treasury-ofac"}
 
 
 def group(r: dict) -> str:

@@ -434,6 +434,34 @@
       "sha256_full": "c0597c1598e68d63d2f22376b0a7b9384b07f4eb2bfcfd51112a38e5f8f9af97",
       "bytes_full": 944669,
       "cut": "chapters 'Integrity of Services' and 'Crisis and Elections Response' only"
+    },
+    "ofac_sdn.csv": {
+      "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV",
+      "fetched_at": null,
+      "sha256_full": null,
+      "bytes_full": null,
+      "cut": "constructed in the official file's layout by tests/make_sanctions_fixtures.py; every person, other organisation and date is made up"
+    },
+    "ofac_alt.csv": {
+      "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/ALT.CSV",
+      "fetched_at": null,
+      "sha256_full": null,
+      "bytes_full": null,
+      "cut": "constructed in the official file's layout by tests/make_sanctions_fixtures.py; every person, other organisation and date is made up"
+    },
+    "ofac_add.csv": {
+      "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/ADD.CSV",
+      "fetched_at": null,
+      "sha256_full": null,
+      "bytes_full": null,
+      "cut": "constructed in the official file's layout by tests/make_sanctions_fixtures.py; every person, other organisation and date is made up"
+    },
+    "ofac_sdn_advanced.zip": {
+      "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN_ADVANCED.ZIP",
+      "fetched_at": null,
+      "sha256_full": null,
+      "bytes_full": null,
+      "cut": "constructed in the official file's layout by tests/make_sanctions_fixtures.py; every person, other organisation and date is made up"
     }
   }
 }

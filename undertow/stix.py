@@ -16,6 +16,11 @@ Mapping (plan section 3; STIX 2.1 OS, docs.oasis-open.org/cti/stix/v2.1/os/stix-
 - reported activity on a tracked operation (16 Nov 2026): a report (report_types ["threat-actor"]) by the reporter
   whose object_refs is the operation's intrusion-set, one external reference per report, x_tic_activity_state
   "active" or "quiet". No campaign, origin or relationship: a reporter acted on nothing and adds no origin
+- a sanctions designation (lanes ofac and the like): a report by the list's publisher (report_types ["threat-actor"]
+  for a hand-kept organisation, whose threat-actor it refers to, or ["identity"] for any other organisation, whose
+  identity of class organization it refers to), with the publisher's notice as external reference and x_tic_designation
+  holding the list, entry, programmes and date. No campaign, origin or relationship: a designation is a legal act
+  against the organisation, not a disclosure of an operation. Never a person
 - markings: TLP:CLEAR (TLP 2.0, copied from OASIS) plus a statement marking per source licence
 
 Never emitted: indicator, observed-data, any cyber-observable (user-account, url, domain-name), an identity for a
@@ -113,6 +118,11 @@ def build_bundle(records: list[dict], generated: str) -> dict:
                  "object_marking_refs": marks, "x_tic_source_grade": a["grade"], "x_tic_status_class": "reported",
                  "x_tic_activity_state": a["state"], "x_tic_reports": a["reports"],
                  "x_tic_first_report": first, "x_tic_quiet_after_days": a["quiet_after_days"]})
+            continue
+        if r.get("designation"):
+            add(_designation_report(r, marks, tlp["id"]))
+            for o in _designation_objects(r, tlp["id"]):
+                add(o)
             continue
         cid = sid("campaign", r["key"])
         when = ts(r.get("disclosed_at"))
@@ -214,6 +224,50 @@ def build_bundle(records: list[dict], generated: str) -> dict:
     ordered = sorted(objs.values(), key=lambda o: (o["type"], o["id"]))
     bundle_id = f"bundle--{uuid.uuid5(NAMESPACE, 'bundle:' + '|'.join(o['id'] for o in ordered))}"
     return {"type": "bundle", "id": bundle_id, "objects": ordered}
+
+
+def _designated_ref(r: dict) -> str:
+    org = (r.get("orgs") or [{}])[0].get("name")
+    if org and org in named_organisations():
+        return sid("threat-actor", org)
+    return sid("identity", "designated:" + r["designation"]["list"] + ":" + r["designation"]["entry_id"])
+
+
+def _designation_objects(r: dict, tlp_id: str) -> list[dict]:
+    """The organisation a designation is about: the hand-kept organisation's threat-actor, or an identity of class
+    organization named as the list prints it (an entity's name, never a person's: the lane keeps no individual)."""
+    org = (r.get("orgs") or [{}])[0].get("name")
+    ref = _designated_ref(r)
+    if ref.startswith("threat-actor--"):
+        ta = {"type": "threat-actor", "spec_version": "2.1", "id": ref, "created_by_ref": SUITE, "created": EPOCH,
+              "modified": EPOCH, "name": org, "threat_actor_types": ["unknown"], "resource_level": "organization",
+              "description": ORG_NOTE, "object_marking_refs": [tlp_id]}
+        ext = listing_references(org)
+        if ext:
+            ta["external_references"] = ext
+        return [ta]
+    return [{"type": "identity", "spec_version": "2.1", "id": ref, "created_by_ref": SUITE, "created": EPOCH,
+             "modified": EPOCH, "name": r["designation"]["printed_name"], "identity_class": "organization",
+             "description": "An organisation as a sanctions list prints it. Its designation is the government's legal "
+                            "act; it is not Undertow's finding of who directed any operation.",
+             "object_marking_refs": [tlp_id]}]
+
+
+def _designation_report(r: dict, marks: list[str], tlp_id: str) -> dict:
+    d = r["designation"]
+    when = ts(r.get("disclosed_at"))
+    ref = _designated_ref(r)
+    return {"type": "report", "spec_version": "2.1", "id": sid("report", r["key"]), "created_by_ref": SUITE,
+            "created": when, "modified": when, "name": r["title"], "description": summary(r),
+            "report_types": ["threat-actor" if ref.startswith("threat-actor--") else "identity"],
+            "published": when, "object_refs": [ref],
+            "external_references": [{"source_name": SOURCES[r["publisher"]]["publisher"], "url": r["url"],
+                                     "description": r["disclosure"]["title"]},
+                                    {"source_name": "undertow", "external_id": item_id(r["key"]),
+                                     "url": f"https://undertow.theintelligence.company/#{item_id(r['key'])}"}],
+            "object_marking_refs": marks, "x_tic_source_grade": SOURCES[r["publisher"]].get("grade", "A2"),
+            "x_tic_status_class": "reported",
+            "x_tic_designation": {k: d[k] for k in ("list", "entry_id", "programmes", "designated", "basis")}}
 
 
 ORG_NOTE = ("An organisation that a publisher names in its disclosure of an influence operation. Undertow records the "

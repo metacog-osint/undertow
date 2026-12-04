@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 
-from . import activity, disarm, eventtime, listings, openai_rss, targets, text  # noqa: E402
+from . import activity, disarm, eventtime, listings, openai_rss, sanctions, targets, text  # noqa: E402
 
 SITE = "https://undertow.theintelligence.company"
 METHOD = "undertow-1.0"
@@ -72,6 +72,13 @@ SOURCES = {
                   "descriptor": "Stories by CORRECTIV, a German investigative newsroom, that name an operation "
                                 "Undertow tracks. A newsroom often reports other researchers' findings, so it is "
                                 "graded B3; Undertow does not read its attribution."},
+    "ofac": {"id": "ofac-sdn", "publisher": "US Treasury, Office of Foreign Assets Control (OFAC)", "grade": "A1",
+             "licence": "US government work, public domain (CC0 in OFAC's data catalogue); organisations only, no person named",
+             "independence_group": "us-treasury-ofac", "source_type": "official list",
+             "descriptor": "OFAC's Specially Designated Nationals (SDN) list, read whole each run: organisations "
+                           "designated under the US programme on foreign interference in elections, and organisations a "
+                           "publisher names as running an operation Undertow tracks. A designation is the government's "
+                           "legal act, not a disclosure of an operation: it adds no origin and no confidence."},
     "watch": {"id": "undertow-watch-register", "publisher": "Undertow watch register", "grade": "B3",
               "licence": "Each row keeps its reporter's terms (config/register/watch.json); names, dates and links only",
               "independence_group": "watch", "source_type": "independent research",
@@ -81,7 +88,9 @@ SOURCES = {
 }
 REQUIREMENT = {"meta": ["UT-PIR-1", "UT-PIR-2"], "google": ["UT-PIR-1"], "openai": ["UT-PIR-1", "UT-PIR-3"],
                "tiktok": ["UT-PIR-1", "UT-PIR-2"], "eeas": ["UT-PIR-1", "UT-PIR-2", "UT-PIR-3"],
-               "dfrlab": ["UT-PIR-1"], "checkfirst": ["UT-PIR-1"], "correctiv": ["UT-PIR-1"], "watch": ["UT-PIR-1"]}
+               "dfrlab": ["UT-PIR-1"], "checkfirst": ["UT-PIR-1"], "correctiv": ["UT-PIR-1"], "ofac": ["UT-PIR-4"],
+               "watch": ["UT-PIR-1"]}
+SANCTIONS_LANES = ("ofac",)
 
 
 def item_id(key: str) -> str:
@@ -117,6 +126,8 @@ def _counts_text(c: dict) -> str:
 
 
 def summary(r: dict) -> str:
+    if r["publisher"] in SANCTIONS_LANES:
+        return sanctions.summary(r)
     pub = SOURCES[r["publisher"]]["publisher"].split(",")[0]
     bits = []
     if r.get("activity"):
@@ -216,6 +227,15 @@ def summary(r: dict) -> str:
 
 
 def actors(r: dict, sid: str) -> list[dict]:
+    if r.get("designation"):
+        d = r["designation"]
+        o = (r.get("orgs") or [None])[0]
+        return [{"name": o["name"] if o else d["printed_name"], "role": "responsible",
+                 "actor_type": "company" if o else "unknown", "status_class": "reported",
+                 "country": (o or {}).get("country") or (d["countries"][0] if len(d.get("countries") or []) == 1 else None),
+                 "source_ids": [sid],
+                 "designations": [{"by": SOURCES[r["publisher"]]["publisher"], "label": p, "source_id": sid}
+                                  for p in d["programmes"]]}]
     out = []
     if r.get("origin"):
         out.append({"name": f"Operators of this network (origin as reported: {', '.join(_names(r['origin']))})",
@@ -257,7 +277,7 @@ def feature(r: dict, generated: str) -> dict:
         "status": "actual",
         "msg_type": "new",
         "human_review": targets.human_review(r),
-        "us_person_data": "organizations" if r.get("orgs") else "none",
+        "us_person_data": "organizations" if r.get("orgs") or r.get("designation") else "none",
         "status_class": "reported",
         "product_category": "current",
         "data_as_of": r.get("disclosed_at") or generated,
@@ -305,6 +325,9 @@ def feature(r: dict, generated: str) -> dict:
             "withheld": r.get("withheld", 0),
         },
     }
+    if r.get("designation"):
+        props["designation"] = r["designation"]
+        props["operation"]["operations_via_org"] = r.get("operations_via_org") or []
     if r.get("languages"):
         props["operation"]["languages"] = r["languages"]
     if r.get("activity"):
@@ -459,11 +482,11 @@ def build_feed(records: list[dict], generated: str, health_record: dict | None =
                     "Meta MIT; Google facts and counts only; OpenAI RSS quoted with credit; TikTok via the EU Code of "
                     "Conduct Transparency Centre; EEAS reuse with acknowledgement; DFRLab (Atlantic Council) names, dates and links "
                     "only, noncommercial, with credit; CheckFirst and CORRECTIV names, dates and links only, with "
-                    "credit. DISARM technique names CC BY-SA 4.0 "
+                    "credit; OFAC's SDN list public domain (organisations only). DISARM technique names CC BY-SA 4.0 "
                     "(DISARM Foundation)."),
         "attribution": ("Undertow, The Intelligence Company. Sources: Meta threat-research repository; Google Influence "
                         "Operations Bulletin; OpenAI news RSS; TikTok's reports to the EU Code of Conduct on "
-                        "Disinformation; EEAS 4th report on FIMI threats; Atlantic Council's Digital Forensic Research Lab (DFRLab); CheckFirst; CORRECTIV. DISARM Framework v1.6.1, DISARM Foundation, "
+                        "Disinformation; EEAS 4th report on FIMI threats; Atlantic Council's Digital Forensic Research Lab (DFRLab); CheckFirst; CORRECTIV; US Treasury OFAC SDN list. DISARM Framework v1.6.1, DISARM Foundation, "
                         "CC BY-SA 4.0."),
         "language_key": LANGUAGE_KEY,
         "note": ("Operation level only: no indicator values, account handles, URLs, domains or names of individuals. "
