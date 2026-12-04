@@ -1,4 +1,5 @@
-"""Write the constructed sanctions-list fixtures (tests/fixtures/ofac_*) and their MANIFEST entries.
+"""Write the constructed sanctions-list fixtures (tests/fixtures/ofac_*, tests/fixtures/eu_fsf.xml) and their
+MANIFEST entries.
 
 These files are made up, in the layout of the official files, because the tests must run offline and must never hold
 a real person's name. The organisation entries use names a publisher gives for organisations Undertow tracks; every
@@ -74,9 +75,50 @@ def advanced_zip() -> bytes:
     return buf.getvalue()
 
 
+# The EU file: (logicalId, subject type, names (first is strong), [(programme, publication date)], country)
+EU = [
+    ("2001", "enterprise", ["Social Design Agency (Агентство социального проектирования)"],
+     [("UKR", "2023-07-28"), ("RUSDA", "2026-11-16")], "RU"),
+    ("2002", "enterprise", ["Example Hybrid Media Group"], [("RUSDA", "2025-05-20")], "RU"),
+    ("2003", "person", ["Testperson Epsilon"], [("RUSDA", "2025-05-20")], "RU"),
+    ("2004", "person", ["Testperson Zeta", "Testalias Eta"], [("RUSDA", "2025-05-20")], "RU"),
+    ("2005", "enterprise", ["Structura National Technologies"], [("UKR", "2023-07-28")], "RU"),
+    ("2006", "enterprise", ["Example Bank"], [("RUS", "2022-02-25")], "RU"),
+    ("2007", "enterprise", ["Dialog"], [("IRN", "2019-01-08")], "IR"),
+]
+
+
+def eu_xml() -> bytes:
+    from xml.sax.saxutils import quoteattr
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<export xmlns="http://eu.europa.ec/fpi/fsd/export" generationDate="2026-11-28T18:00:00.000+01:00" '
+           'globalFileId="999">']
+    for lid, kind, names, regs, cc in EU:
+        out.append(f'<sanctionEntity designationDate="{regs[0][1]}" designationDetails="" unitedNationId="" '
+                   f'euReferenceNumber="EU.{lid}.1" logicalId="{lid}">')
+        out.append("<remark>Constructed for a test.</remark>")
+        for i, (prog, day) in enumerate(regs):
+            n = f"{day[:4]}/{lid}{i}"
+            out.append(f'<regulation regulationType="amendment" organisationType="council" publicationDate="{day}" '
+                       f'entryIntoForceDate="{day}" numberTitle="{n} (OJ L)" programme="{prog}" logicalId="{lid}{i}">'
+                       f"<publicationUrl>https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:3{day[:4]}R{lid}{i}"
+                       "</publicationUrl></regulation>")
+        out.append(f'<subjectType code="{kind}" classificationCode="{"P" if kind == "person" else "E"}"/>')
+        for i, nm in enumerate(names):
+            out.append(f'<nameAlias firstName="" middleName="" lastName="" wholeName={quoteattr(nm)} function="" '
+                       f'gender="" title="" nameLanguage="" strong="{"true" if i == 0 else "false"}" '
+                       f'regulationLanguage="en" logicalId="{lid}{i}"/>')
+        out.append(f'<address city="Example" street="" poBox="" zipCode="" region="" place="" asAtListingTime="false" '
+                   f'countryIso2Code="{cc}" countryDescription="" logicalId="{lid}9"/>')
+        out.append("</sanctionEntity>")
+    out.append("</export>")
+    return ("\n".join(out) + "\n").encode("utf-8")
+
+
 FILES = {"ofac_sdn.csv": (sanctions.OFAC_SDN_CSV, sdn_csv), "ofac_alt.csv": (sanctions.OFAC_ALT_CSV, alt_csv),
          "ofac_add.csv": (sanctions.OFAC_ADD_CSV, add_csv),
-         "ofac_sdn_advanced.zip": (sanctions.OFAC_ADVANCED_ZIP, advanced_zip)}
+         "ofac_sdn_advanced.zip": (sanctions.OFAC_ADVANCED_ZIP, advanced_zip),
+         "eu_fsf.xml": (sanctions.EU_XML, eu_xml)}
 
 
 def main() -> None:

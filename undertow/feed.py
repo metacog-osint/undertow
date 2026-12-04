@@ -79,6 +79,16 @@ SOURCES = {
                            "designated under the US programme on foreign interference in elections, and organisations a "
                            "publisher names as running an operation Undertow tracks. A designation is the government's "
                            "legal act, not a disclosure of an operation: it adds no origin and no confidence."},
+    "eusanctions": {"id": "eu-fsf", "publisher": "Council of the European Union, consolidated financial sanctions list",
+                    "grade": "A1",
+                    "licence": ("European Commission reuse notice (Decision 2011/833/EU): reuse with acknowledgement. "
+                                "Source: EU Financial Sanctions Files, © European Union. Organisations only, no person named"),
+                    "independence_group": "eu-council", "source_type": "official list",
+                    "descriptor": "The EU's consolidated list of persons, groups and entities under financial sanctions "
+                                  "(Financial Sanctions Files), read whole each run: organisations designated under the "
+                                  "EU regime on Russia's destabilising activities, and organisations a publisher names "
+                                  "as running an operation Undertow tracks. A designation is the Council's legal act, "
+                                  "not a disclosure of an operation: it adds no origin and no confidence."},
     "watch": {"id": "undertow-watch-register", "publisher": "Undertow watch register", "grade": "B3",
               "licence": "Each row keeps its reporter's terms (config/register/watch.json); names, dates and links only",
               "independence_group": "watch", "source_type": "independent research",
@@ -89,8 +99,8 @@ SOURCES = {
 REQUIREMENT = {"meta": ["UT-PIR-1", "UT-PIR-2"], "google": ["UT-PIR-1"], "openai": ["UT-PIR-1", "UT-PIR-3"],
                "tiktok": ["UT-PIR-1", "UT-PIR-2"], "eeas": ["UT-PIR-1", "UT-PIR-2", "UT-PIR-3"],
                "dfrlab": ["UT-PIR-1"], "checkfirst": ["UT-PIR-1"], "correctiv": ["UT-PIR-1"], "ofac": ["UT-PIR-4"],
-               "watch": ["UT-PIR-1"]}
-SANCTIONS_LANES = ("ofac",)
+               "eusanctions": ["UT-PIR-4"], "watch": ["UT-PIR-1"]}
+SANCTIONS_LANES = ("ofac", "eusanctions")
 
 
 def item_id(key: str) -> str:
@@ -482,11 +492,12 @@ def build_feed(records: list[dict], generated: str, health_record: dict | None =
                     "Meta MIT; Google facts and counts only; OpenAI RSS quoted with credit; TikTok via the EU Code of "
                     "Conduct Transparency Centre; EEAS reuse with acknowledgement; DFRLab (Atlantic Council) names, dates and links "
                     "only, noncommercial, with credit; CheckFirst and CORRECTIV names, dates and links only, with "
-                    "credit; OFAC's SDN list public domain (organisations only). DISARM technique names CC BY-SA 4.0 "
+                    "credit; OFAC's SDN list public domain; the EU consolidated sanctions list reuse with acknowledgement "
+                    "(organisations only). DISARM technique names CC BY-SA 4.0 "
                     "(DISARM Foundation)."),
         "attribution": ("Undertow, The Intelligence Company. Sources: Meta threat-research repository; Google Influence "
                         "Operations Bulletin; OpenAI news RSS; TikTok's reports to the EU Code of Conduct on "
-                        "Disinformation; EEAS 4th report on FIMI threats; Atlantic Council's Digital Forensic Research Lab (DFRLab); CheckFirst; CORRECTIV; US Treasury OFAC SDN list. DISARM Framework v1.6.1, DISARM Foundation, "
+                        "Disinformation; EEAS 4th report on FIMI threats; Atlantic Council's Digital Forensic Research Lab (DFRLab); CheckFirst; CORRECTIV; US Treasury OFAC SDN list; EU Financial Sanctions Files, © European Union. DISARM Framework v1.6.1, DISARM Foundation, "
                         "CC BY-SA 4.0."),
         "language_key": LANGUAGE_KEY,
         "note": ("Operation level only: no indicator values, account handles, URLs, domains or names of individuals. "

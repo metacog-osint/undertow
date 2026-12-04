@@ -20,6 +20,7 @@ individuals. It states no probability.
 | `checkfirst` | CheckFirst, a Finnish research firm (from 16 Nov 2026) | `checkfirst.network/feed/` RSS pages, as DFRLab's | A few a month | Reporter lane. Grade B2 |
 | `correctiv` | CORRECTIV, a German investigative newsroom, English feed (from 16 Nov 2026) | `correctiv.org/en/feed/` RSS pages, as DFRLab's | Several a week, few on influence operations | Reporter lane. Grade B3: a newsroom often reports other researchers' findings |
 | `ofac` | US Treasury, Office of Foreign Assets Control: the SDN list (from 29 Nov 2026) | `SDN.CSV`, `ALT.CSV`, `ADD.CSV` and `SDN_ADVANCED.ZIP` from OFAC's Sanctions List Service, read whole each run | Changes several times a month | Sanctions lane (below). Grade A1 |
+| `eusanctions` | The EU's consolidated list of persons, groups and entities subject to financial sanctions (from 29 Nov 2026) | Financial Sanctions Files XML v1.1 (public download token), read whole each run | Changes several times a month | Sanctions lane (below). Grade A1 |
 | `watch` | Undertow's watch register, `config/register/watch.json` (from 16 Nov 2026) | Entered by hand from the private triage list (below) | When a row is promoted by hand | Reported activity entered by hand after review: activity a reporter lane does not match by title (unnamed, or naming tracked operations only in the report's text) |
 
 **Reporter lanes** keep an article only when its title or one-line description names an operation already listed in
@@ -30,11 +31,14 @@ operation, not that it found the operation running.
 
 **The sanctions lane** keeps one item per designated **organisation**, read from the official list itself. It keeps
 every organisation designated under a programme listed in `config/sanctions.json` because the programme is about
-election interference (for OFAC, E.O. 13848, tag `ELECTION-EO13848`), and any organisation, on any programme, whose
+election interference or information manipulation (for OFAC, E.O. 13848, tag `ELECTION-EO13848`; for the EU, the
+regime on Russia's destabilising activities, code `RUSDA`, Decision (CFSP) 2024/2643, which also covers sabotage and
+other hybrid activity), and any organisation, on any programme, whose
 printed name or alias is one `config/sanctions.json` gives for an organisation a publisher names as running a tracked
 operation, at the country and under a programme that table gives (Social Design Agency, ANO Dialog and Struktura are
-listed under `RUSSIA-EO14024`, not E.O. 13848). It keeps the list's entry number, printed name, programmes, address
-countries and entry date, and links the publisher's notice for that day. A person on the list is never kept: the item
+listed under `RUSSIA-EO14024`, not E.O. 13848, and by the EU under `UKR`). It keeps the list's entry number, printed name, programmes, address
+countries and entry date, and links the publisher's notice for that day (OFAC's Recent Actions page; for the EU, the earliest Official Journal
+act that lists the organisation under the programme, whose publication date is the date shown). A person on the list is never kept: the item
 says how many individuals were designated the same day under the same programme, nothing more. An entry whose printed
 name reads as a person's own business ("IP ...") is counted as withheld. Birth dates, identity documents, addresses
 and remarks are never kept. A designation is the government's legal act, not a disclosure of an operation: it names no

@@ -462,6 +462,13 @@
       "sha256_full": null,
       "bytes_full": null,
       "cut": "constructed in the official file's layout by tests/make_sanctions_fixtures.py; every person, other organisation and date is made up"
+    },
+    "eu_fsf.xml": {
+      "url": "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw",
+      "fetched_at": null,
+      "sha256_full": null,
+      "bytes_full": null,
+      "cut": "constructed in the official file's layout by tests/make_sanctions_fixtures.py; every person, other organisation and date is made up"
     }
   }
 }
