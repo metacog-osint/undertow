@@ -123,6 +123,18 @@ class EU(unittest.TestCase):
                                              ["RU"], ["UKR"]), "Social Design Agency")
         self.assertIsNone(sanctions.match_org("eusanctions", ["Dialog"], ["IR"], ["IRN"]))
 
+    def test_name_shown_is_english_in_latin_letters(self):
+        ns = sanctions.EU_NS["e"]
+        body = (f'<export xmlns="{ns}" generationDate="2026-01-01T00:00:00"><sanctionEntity logicalId="1" '
+                'designationDate="2025-07-15"><subjectType code="enterprise"/>'
+                '<nameAlias wholeName="Asociația Jurnaliștilor" nameLanguage="RO" strong="true" logicalId="10"/>'
+                '<nameAlias wholeName="Example  Journalist Association" nameLanguage="EN" strong="true" logicalId="12"/>'
+                '<nameAlias wholeName="АФА Media" nameLanguage="EN" strong="true" logicalId="11"/>'
+                '</sanctionEntity></export>').encode("utf-8")
+        _, entries = sanctions.parse_eu_xml(body)
+        self.assertEqual(entries[0]["name"], "Example Journalist Association")
+        self.assertEqual(sanctions._dmy("2025-07-05"), "5 Jul 2025")
+
     def test_notice_falls_back_to_the_list_page(self):
         url, title = sanctions.eu_notice({"acts": {"RUSDA": {"day": "2025-05-20", "url": None, "title": None}}}, "RUSDA")
         self.assertEqual(url, sanctions.EU_PAGE)

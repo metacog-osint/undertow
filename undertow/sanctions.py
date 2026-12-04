@@ -216,14 +216,18 @@ def _iso_day(text: str | None) -> str | None:
 
 
 def _alias_order(a) -> tuple:
+    """English first, then a name in Latin letters, then the lowest alias id. The list gives each name in many EU
+    languages, and its lowest id is often a Romanian or Russian one."""
     lid = (a.get("logicalId") or "").strip()
-    return (0, int(lid)) if lid.isdigit() else (1, 0)
+    lang = (a.get("nameLanguage") or "").strip().upper()
+    latin = not re.search(r"[Ͱ-ϿЀ-ԯ]", a.get("wholeName") or "")
+    return (lang not in ("EN", ""), not latin, 0 if lid.isdigit() else 1, int(lid) if lid.isdigit() else 0)
 
 
 def parse_eu_xml(body: bytes) -> tuple[str | None, list[dict]]:
     """The EU Financial Sanctions Files, XML v1.1: one sanctionEntity per entry, keyed on its logicalId. Kept per
-    entry: type, its printed names (nameAlias wholeName; the name shown is the strong alias with the lowest alias id,
-    as Headwind picks it, so it does not move between files), programmes, address and citizenship countries, the
+    entry: type, its printed names (nameAlias wholeName; the name shown is the strong English alias in Latin letters
+    with the lowest alias id, so it does not move between files), programmes, address and citizenship countries, the
     entry's designation date, and for each programme the earliest act that lists it (its Official Journal address on
     eur-lex, its title and publication date). Remarks, birth dates and identity documents are never read."""
     root = ET.fromstring(body)
@@ -250,7 +254,7 @@ def parse_eu_xml(body: bytes) -> tuple[str | None, list[dict]]:
                 acts[prog] = act
         cs = [x.get("countryIso2Code") for tag in ("e:citizenship", "e:address") for x in e.findall(tag, EU_NS)]
         out.append({"id": lid, "type": {"person": "individual", "enterprise": "entity"}.get(code, code or "unknown"),
-                    "name": pick.get("wholeName").strip() if pick is not None else None,
+                    "name": " ".join(pick.get("wholeName").split()) if pick is not None else None,
                     "aliases": [a.get("wholeName").strip() for a in aliases], "programmes": sorted(acts),
                     "countries": sorted({c for c in cs if c and c != "00"}),
                     "designated": _iso_day(e.get("designationDate")), "acts": acts})
@@ -269,7 +273,8 @@ def eu_notice(e: dict, prog: str | None) -> tuple[str, str]:
 # --- Selection and records ----------------------------------------------------------------------------------------
 
 def _dmy(day: str) -> str:
-    return datetime.strptime(day, "%Y-%m-%d").strftime("%-d %b %Y")
+    d = datetime.strptime(day, "%Y-%m-%d")
+    return f"{d.day} {d:%b %Y}"
 
 
 def day_of(e: dict, prog: str | None) -> str | None:
