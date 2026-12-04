@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from undertow import archive, reporters  # noqa: E402
 
 FORMAT = "tic-history/1"
-CHANGES = {"new", "changed", "ended"}
+CHANGES = {"new", "changed", "ended", "edited"}
 # Fields that would hold a reporter's own words. (Early lines carry Undertow's own "title", and "summary": null.)
 REPORTER_TEXT = ("description", "author", "creator", "categories", "content")
 
@@ -102,6 +102,12 @@ class HistoryLog(unittest.TestCase):
             self.assertEqual(x["at"][:10], day_of(p), where)
             stamp(x["at"])
             self.assertLessEqual(stamp(x["first_seen"]), stamp(x["last_seen"]), where)
+            if x["change"] == "edited":
+                # kit 0.6.20 --log-edits: the changed fields only, never the full item
+                self.assertNotIn("item", x, where)
+                self.assertTrue(x.get("fields") or x.get("removed"), where)
+                self.assertTrue(x.get("was_hash") and x.get("hash"), where)
+                continue
             self.assertEqual(x["item"]["properties"]["id"], x["id"], where)
             if x["change"] == "ended":
                 stamp(x["ended_at"])
