@@ -450,7 +450,7 @@ def build_feed(records: list[dict], generated: str, health_record: dict | None =
     doc = {
         "type": "FeatureCollection",
         "contract": CONTRACT,
-        "contract_rev": "2.1",
+        "contract_rev": "2.2",
         "kit": KIT_VERSION,
         "program": "undertow",
         "generated_at": generated,
