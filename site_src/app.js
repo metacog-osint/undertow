@@ -83,6 +83,7 @@
     document.getElementById("reading").innerHTML = parts.length ? '<span class="tic-reading-k">Today’s reading</span>' + parts.join(" ") : "";
   }
 
+  var drawnWidth = 0;
   function timeline(items) {
     var groups = {};
     items.forEach(function (it) {
@@ -96,7 +97,11 @@
     if (!list.length) { return; }
     var t0 = Date.parse("2024-01-01"), t1 = Date.now() + 30 * 864e5;
     list.forEach(function (g) { var t = Date.parse(g.date); if (t < t0) { t0 = t; } });
-    var W = 1000, L = 76, R = 16, rowH = 44, top = 18, H = top + rowH * ORDER.length + 26;
+    // On a phone the chart is drawn at the box's own width, so its labels keep their CSS size (11-12 px) instead of
+    // shrinking with a 1000-unit viewBox.
+    var box = document.getElementById("timeline").clientWidth;
+    var W = box > 0 ? Math.max(300, Math.min(1000, Math.round(box))) : 1000, small = W < 640;
+    var L = small ? 84 : 76, R = 16, rowH = small ? 36 : 44, top = 18, H = top + rowH * ORDER.length + 26;
     function x(t) { return L + (W - L - R) * (t - t0) / (t1 - t0); }
     var svg = ['<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Disclosures by publisher over time">'];
     ORDER.forEach(function (p, i) {
@@ -105,7 +110,7 @@
       svg.push('<text class="lane-label" x="0" y="' + (y + 4) + '">' + esc(PUB[p]) + "</text>");
     });
     for (var yr = new Date(t0).getUTCFullYear(); yr <= new Date(t1).getUTCFullYear(); yr++) {
-      [0, 6].forEach(function (m) {
+      (small ? [0] : [0, 6]).forEach(function (m) {
         var t = Date.UTC(yr, m, 1);
         if (t < t0 || t > t1) { return; }
         var xx = x(t);
@@ -122,6 +127,7 @@
     });
     svg.push("</svg>");
     document.getElementById("timeline").innerHTML = svg.join("");
+    drawnWidth = W;
   }
 
   function matrix(items) {
@@ -269,7 +275,9 @@
   }
   function drawRows() {
     document.getElementById("rows").innerHTML = filtered.map(row).join("") || '<p class="small muted">Nothing matches.</p>';
-    document.getElementById("f-count").textContent = filtered.length === S.items.length ? S.items.length + " networks" :
+    var nAct = S.items.filter(function (it) { return it.activity; }).length;
+    document.getElementById("f-count").textContent = filtered.length === S.items.length ?
+      S.items.length + " entries (" + (S.items.length - nAct) + " networks and operations, " + nAct + " reported activities)" :
       filtered.length + " of " + S.items.length + " match";
   }
   function fillRow(e) {
@@ -420,6 +428,10 @@
     reading(S.items);
     tiles(S.items);
     timeline(S.items);
+    window.addEventListener("resize", function () {
+      var w = document.getElementById("timeline").clientWidth;
+      if (w > 0 && Math.min(1000, w) !== drawnWidth) { timeline(S.items); }
+    });
     matrix(S.items);
     namedOps(S.items);
     method();

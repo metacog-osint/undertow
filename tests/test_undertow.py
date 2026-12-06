@@ -824,6 +824,10 @@ class Lanes(unittest.TestCase):
         ua = next(r for r in recs if r["key"] == "tiktok:r9:ua:45:47114")
         self.assertIn("[name withheld]", ua["summary"])
         self.assertNotIn("Orbán", json.dumps(recs, ensure_ascii=False))
+        # The report's own text ends "targeted a Ukrainian." (no noun); the title ends with the audience like the others.
+        ru = next(r for r in recs if r["key"] == "tiktok:r9:ru:38:124008")
+        self.assertTrue(ru["title"].endswith("that targeted a Ukrainian audience"), ru["title"])
+        self.assertEqual(ru["targets"], ["UA"])
         rep8 = tiktok.parse_report(json.loads((FIX / "tiktok_report_8.json").read_text(encoding="utf-8")))
         by = next(r for r in tiktok.build_records([rep8]) if r["origin"] == ["BY"])
         self.assertEqual(by["targets"], ["UA"])        # "Russian-speaking audience within Ukraine"
