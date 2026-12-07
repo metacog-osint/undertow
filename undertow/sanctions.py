@@ -187,7 +187,30 @@ def parse_sdn_advanced_dates(body: bytes) -> dict[str, str]:
     return dates
 
 
-ISO_COUNTRY = {"Russia": "RU", "Iran": "IR", "China": "CN", "Belarus": "BY", "Moldova": "MD", "Ukraine": "UA"}
+# OFAC's address country names (ADD.CSV) as ISO 3166-1 alpha-2 codes. A name not in the table stays as printed in
+# the designation's countries and is never used as an actor's country (feed.actors keeps only two-letter codes).
+ISO_COUNTRY = {
+    "Afghanistan": "AF", "Algeria": "DZ", "Argentina": "AR", "Armenia": "AM", "Austria": "AT", "Azerbaijan": "AZ",
+    "Bahrain": "BH", "Bangladesh": "BD", "Belarus": "BY", "Belgium": "BE", "Bosnia and Herzegovina": "BA",
+    "Brazil": "BR", "British Virgin Islands": "VG", "Bulgaria": "BG", "Burma": "MM", "Cambodia": "KH", "Canada": "CA",
+    "Central African Republic": "CF", "China": "CN", "Colombia": "CO", "Cuba": "CU", "Cyprus": "CY",
+    "Czech Republic": "CZ", "Czechia": "CZ", "Congo, Democratic Republic of the": "CD", "Denmark": "DK",
+    "Egypt": "EG", "Eritrea": "ER", "Estonia": "EE", "Ethiopia": "ET", "Finland": "FI", "France": "FR",
+    "Georgia": "GE", "Germany": "DE", "Greece": "GR", "Hong Kong": "HK", "Hungary": "HU", "India": "IN",
+    "Indonesia": "ID", "Iran": "IR", "Iraq": "IQ", "Ireland": "IE", "Israel": "IL", "Italy": "IT", "Japan": "JP",
+    "Jordan": "JO", "Kazakhstan": "KZ", "Kenya": "KE", "Korea, North": "KP", "Korea, South": "KR", "Kuwait": "KW",
+    "Kyrgyzstan": "KG", "Latvia": "LV", "Lebanon": "LB", "Libya": "LY", "Liechtenstein": "LI", "Lithuania": "LT",
+    "Luxembourg": "LU", "Malaysia": "MY", "Mali": "ML", "Malta": "MT", "Marshall Islands": "MH", "Mexico": "MX",
+    "Moldova": "MD", "Mongolia": "MN", "Montenegro": "ME", "Netherlands": "NL", "Nicaragua": "NI", "Nigeria": "NG",
+    "North Macedonia, The Republic of": "MK", "Norway": "NO", "Oman": "OM", "Pakistan": "PK", "Panama": "PA",
+    "Philippines": "PH", "Poland": "PL", "Portugal": "PT", "Qatar": "QA", "Romania": "RO", "Russia": "RU",
+    "Saudi Arabia": "SA", "Serbia": "RS", "Seychelles": "SC", "Singapore": "SG", "Slovakia": "SK", "Slovenia": "SI",
+    "Somalia": "SO", "South Africa": "ZA", "South Sudan": "SS", "Spain": "ES", "Sri Lanka": "LK", "Sudan": "SD",
+    "Sweden": "SE", "Switzerland": "CH", "Syria": "SY", "Taiwan": "TW", "Tajikistan": "TJ", "Thailand": "TH",
+    "Turkey": "TR", "Turkmenistan": "TM", "Uganda": "UG", "Ukraine": "UA", "United Arab Emirates": "AE",
+    "United Kingdom": "GB", "United States": "US", "Uzbekistan": "UZ", "Venezuela": "VE", "Vietnam": "VN",
+    "Yemen": "YE", "Zimbabwe": "ZW",
+}
 
 
 def ofac_entries(sdn: dict, alt: dict, add: dict, dates: dict) -> list[dict]:

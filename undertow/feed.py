@@ -236,13 +236,19 @@ def summary(r: dict) -> str:
     return " ".join(bits)
 
 
+def _iso2(cc):
+    """A two-letter ISO 3166-1 code, else None (a list's printed country name is never an actor's country)."""
+    return cc if isinstance(cc, str) and len(cc) == 2 and cc.isascii() and cc.isupper() else None
+
+
 def actors(r: dict, sid: str) -> list[dict]:
     if r.get("designation"):
         d = r["designation"]
         o = (r.get("orgs") or [None])[0]
         return [{"name": o["name"] if o else d["printed_name"], "role": "responsible",
                  "actor_type": "company" if o else "unknown", "status_class": "reported",
-                 "country": (o or {}).get("country") or (d["countries"][0] if len(d.get("countries") or []) == 1 else None),
+                 "country": (o or {}).get("country") or _iso2(d["countries"][0] if len(d.get("countries") or []) == 1
+                                                              else None),
                  "source_ids": [sid],
                  "designations": [{"by": SOURCES[r["publisher"]]["publisher"], "label": p, "source_id": sid}
                                   for p in d["programmes"]]}]
