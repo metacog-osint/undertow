@@ -28,6 +28,20 @@ def entries():
     return sanctions.ofac_entries(sdn, alt, add, dates)
 
 
+class Countries(unittest.TestCase):
+    def test_address_country_names_map_to_codes(self):
+        e = sanctions.ofac_entries({"1": {"type": "entity", "name": "X", "programmes": ["RUSSIA-EO14024"]}}, {},
+                                   {"1": ["Pakistan", "Seychelles", "Sudan", "Central African Republic"]}, {})[0]
+        self.assertEqual(e["countries"], ["CF", "PK", "SC", "SD"])
+
+    def test_actor_country_only_iso_codes(self):
+        from undertow import feed
+        for countries, want in ((["Atlantis"], None), (["PK"], "PK"), (["PK", "SD"], None), ([], None)):
+            r = {"publisher": "ofac", "orgs": [], "designation": {"printed_name": "X", "programmes": ["P"],
+                                                                   "countries": countries}}
+            self.assertEqual(feed.actors(r, "s")[0]["country"], want, countries)
+
+
 class Parse(unittest.TestCase):
     def test_sdn_csv_types_and_programmes(self):
         sdn = sanctions.parse_sdn_csv((FIX / "ofac_sdn.csv").read_text(encoding="utf-8"))
