@@ -31,7 +31,7 @@ from undertow import (activity, analysis, archive, baseline, disarm, eeas, feed,
 from tic_doctrine import contract, registers  # noqa: E402
 from tic_doctrine.lint import check_header  # noqa: E402
 
-LANES = ["meta", "google", "openai", "tiktok", "eeas", "dfrlab", "checkfirst", "correctiv", "ofac", "watch"]
+LANES = ["meta", "google", "openai", "tiktok", "eeas", "dfrlab", "checkfirst", "correctiv", "ofac", "eusanctions", "watch"]
 REPORTER_LANES = list(reporters.REPORTERS)          # report records; folded into reported-activity items at build
 TRIAGE_PATH = ROOT / "data" / "triage.jsonl"         # private: reporters' headlines; never published, never in Actions
 
@@ -209,6 +209,19 @@ def _lane_ofac(raw_dir, prev, getter):
             "extra": {"entries": len(sdn), "kept": len(kept), "counts": counts, "not_read": missing}}, recs
 
 
+def _lane_eusanctions(raw_dir, prev, getter):
+    """The EU's consolidated financial sanctions list, XML v1.1 (raw copy kept gzipped)."""
+    body, rec = fetch.fetch("eu-fsf", sanctions.EU_XML, raw_dir, "xml", timeout=300, getter=getter, gz=True)
+    generated, entries = sanctions.parse_eu_xml(body)
+    if not entries:
+        raise ValueError("EU list parsed to no entries")
+    if not any(set(e["programmes"]) & set(sanctions.config()["eusanctions"]["programmes"]) for e in entries):
+        raise ValueError("no entry on the EU list carries a kept programme: has the file's layout changed?")
+    kept, counts = sanctions.select("eusanctions", entries)
+    return {"records": sanctions.build_records("eusanctions", kept, counts),
+            "extra": {"generated": generated, "entries": len(entries), "kept": len(kept), "counts": counts}}, [rec]
+
+
 def _lane_watch(raw_dir, prev, getter):
     reg = activity.load_watch()
     errs = activity.check_watch(reg)
@@ -219,7 +232,8 @@ def _lane_watch(raw_dir, prev, getter):
 
 
 LANE_FN = {"meta": _lane_meta, "google": _lane_google, "openai": _lane_openai, "tiktok": _lane_tiktok, "eeas": _lane_eeas,
-           **{lane: _reporter_lane(lane) for lane in REPORTER_LANES}, "ofac": _lane_ofac, "watch": _lane_watch}
+           **{lane: _reporter_lane(lane) for lane in REPORTER_LANES}, "ofac": _lane_ofac, "eusanctions": _lane_eusanctions,
+           "watch": _lane_watch}
 
 
 def collect(root: Path = ROOT, getter=None, only: list[str] | None = None) -> dict:
@@ -380,6 +394,8 @@ ALLOWED_URL_PREFIXES = (
     "https://www.disarm.foundation/", "https://disarm.foundation/", "https://dfrlab.org/",
     "https://checkfirst.network/", "https://correctiv.org/en/",
     "https://ofac.treasury.gov/recent-actions", "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/",
+    "https://eur-lex.europa.eu/", "https://webgate.ec.europa.eu/fsd/fsf/public/files/",
+    "https://data.europa.eu/data/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions",
 )
 
 

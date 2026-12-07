@@ -104,6 +104,7 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(counts["checkfirst"], 5)
         self.assertEqual(counts["correctiv"], 3)
         self.assertEqual(counts["ofac"], 3)           # constructed list files: two matched organisations, one under E.O. 13848
+        self.assertEqual(counts["eusanctions"], 3)    # constructed: two under the hybrid regime, one matched by name
         self.assertEqual(counts["watch"], len(activity.load_watch()["rows"]))   # 1 since 16 Nov 2026 (Armenia)
 
     def test_health_keyed_by_item_source_ids(self):
