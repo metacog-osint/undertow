@@ -107,6 +107,9 @@ signal.
 2. **Where were the operators?** The publisher's judgment, kept verbatim (`origin_wording`) with the publisher's
    stated level (`origin_level_stated`: high, moderate or none; see `confidence-mapping.md`).
 3. **Who directed it?** Recorded only when a publisher names an operator (`sponsor`, as reported actors).
+   An organisation the publisher ties to an operation in weaker words ("linked to", "leveraged by") is kept apart
+   as `linked_orgs`, with the publisher's words: an actor whose part is not established (role `unknown`), a STIX
+   identity with `related-to`, never an operator, and with a country only where the publisher gives one.
    **Origin is never read as sponsorship.** "Aligned with Russia" (EEAS on Storm-1516 and Operation Overload, which
    it calls non-attributed) is recorded as alignment, never as origin.
 

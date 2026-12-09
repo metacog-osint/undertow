@@ -241,12 +241,87 @@ class Pipeline(unittest.TestCase):
         refs = tas["Social Design Agency"]["external_references"]
         self.assertIn("https://ofac.treasury.gov/recent-actions/20240320", [r["url"] for r in refs])
         for name in ("Haimai", "China Global Television Network"):
-            if name in tas:
-                self.assertNotIn("external_references", tas[name])
+            self.assertNotIn(name, tas)       # linked in the EEAS's words, not named as operators
         # A listing adds a reference only: the threat-actor's relationships are still attributed-to and located-at.
         kinds = {o["relationship_type"] for o in self.stix["objects"] if o["type"] == "relationship"
                  and tas["Social Design Agency"]["id"] in (o["source_ref"], o["target_ref"])}
         self.assertLessEqual(kinds, {"attributed-to", "located-at"})
+
+    def test_a_linked_organisation_is_never_an_operator(self):
+        """The EEAS writes that Paperwall's websites are "leveraged by" a public relations firm and that Falsos
+        Amigos is "linked to" a state-controlled outlet. Neither is "operated by", so neither organisation is an
+        operator, a sponsor, a responsible actor or a STIX threat-actor, and the firm has no country because the
+        report gives none."""
+        props = {f["properties"]["operation"]["key"]: f["properties"] for f in self.feed["features"]}
+        pw, fa = props["eeas:fimi-4:paperwall"], props["eeas:fimi-4:falsos-amigos"]
+        # Paperwall: aligned, no origin, so no confidence and no "operators" actor
+        self.assertEqual((pw["operation"]["origin"], pw["operation"]["alignment"]), ([], ["CN"]))
+        self.assertEqual(pw["operation"]["origin_level_stated"], "none")
+        self.assertNotIn("confidence", pw)
+        self.assertEqual(pw["operation"]["sponsor"], [])
+        self.assertEqual(pw["operation"]["linked_orgs"],
+                         [{"name": "Haimai", "type": "company",
+                           "wording": "leveraged by the public relations firm Haimai", "page": 34}])
+        self.assertEqual([(a["name"], a["role"], a["actor_type"], a["country"]) for a in pw["actors"]],
+                         [("Haimai", "unknown", "company", None)])
+        self.assertIn("No origin attributed; the publisher calls it aligned with China.", pw["summary"])
+        self.assertIn('links Haimai to it in its own words ("leveraged by the public relations firm Haimai", p. 34), '
+                      "and does not name it as the operator.", pw["summary"])
+        self.assertEqual(pw["us_person_data"], "organizations")
+        # Falsos Amigos: an origin at the "linked to" level, the outlet linked, no operator
+        self.assertEqual((fa["operation"]["origin"], fa["operation"]["origin_level_stated"]), (["CN"], "moderate"))
+        self.assertEqual(fa["operation"]["sponsor"], [])
+        self.assertEqual([(a["role"], a["actor_type"], a["country"]) for a in fa["actors"]],
+                         [("responsible", "unknown", "CN"), ("unknown", "media", "CN")])
+        self.assertEqual(fa["actors"][1]["name"], "China Global Television Network")
+        self.assertEqual(fa["operation"]["linked_orgs"][0]["wording"], "linked to Chinese state-controlled media CGTN")
+        self.assertEqual(fa["operation"]["linked_orgs"][0]["page"], 29)
+        for p in (pw, fa):
+            self.assertEqual([e for e in contract.check({"type": "Feature", "geometry": None, "properties": p},
+                                                        registers.ids(ROOT / "doctrine")) if e[1] == "error"], [])
+        # No feed item names either as an operator
+        for p in props.values():
+            self.assertFalse({"Haimai", "China Global Television Network"} & set(p["operation"]["sponsor"]), p["id"])
+        # The page shows them as linked
+        rows = {r["id"]: r for r in self.page["items"]}
+        self.assertEqual(rows[pw["id"]]["orgs"], [])
+        self.assertEqual([o["name"] for o in rows[pw["id"]]["linked_orgs"]], ["Haimai"])
+        self.assertEqual([o["name"] for o in rows[fa["id"]]["linked_orgs"]], ["China Global Television Network"])
+        # STIX: an identity and related-to with the publisher's words; no threat-actor, attributed-to or location
+        objs = self.stix["objects"]
+        self.assertFalse([o for o in objs if o["type"] == "threat-actor"
+                          and o["name"] in ("Haimai", "China Global Television Network")])
+        ids = {o["name"]: o["id"] for o in objs if o["type"] == "identity"
+               and o["name"] in ("Haimai", "China Global Television Network")}
+        self.assertEqual(set(ids), {"Haimai", "China Global Television Network"})
+        self.assertEqual(ids["Haimai"], stix.sid("identity", "linked:Haimai"))
+        for name, oid in ids.items():
+            rels = [o for o in objs if o["type"] == "relationship" and oid in (o["source_ref"], o["target_ref"])]
+            self.assertEqual([(r["relationship_type"], r["source_ref"].split("--")[0], r["target_ref"]) for r in rels],
+                             [("related-to", "campaign", oid)], name)
+            self.assertIn("does not name it as the operator", rels[0]["description"])
+        haimai = next(o for o in objs if o["type"] == "relationship" and o["target_ref"] == ids["Haimai"])
+        self.assertIn('"leveraged by the public relations firm Haimai", p. 34', haimai["description"])
+        self.assertEqual(haimai["source_ref"], stix.sid("campaign", "eeas:fimi-4:paperwall"))
+        camp = next(o for o in objs if o["id"] == stix.sid("campaign", "eeas:fimi-4:paperwall"))
+        self.assertNotIn("confidence", camp)
+        self.assertFalse([o for o in objs if o["type"] == "relationship" and o["source_ref"] == camp["id"]
+                          and o["relationship_type"] in ("originates-from", "attributed-to")
+                          and not o["target_ref"].startswith("intrusion-set--")])
+        self.assertEqual(stix.validate(self.stix), [])
+
+    def test_a_free_text_linked_org_never_becomes_an_identity(self):
+        recs = json.loads(json.dumps(cli.all_records(self.snap)))
+        recs = [r for r in recs if not r.get("activity") and not r.get("designation")]
+        recs[0]["linked_orgs"] = [{"name": "Jane Example", "wording": "linked to Jane Example"}]
+        b = stix.build_bundle(recs, "2026-11-16T00:00:00Z")
+        self.assertNotIn("Jane Example", [o.get("name") for o in b["objects"]])
+        self.assertEqual(stix.validate(b), [])
+        # an organisation kept only as linked can never be a threat-actor
+        self.assertFalse(stix.linked_organisations() & stix.named_organisations())
+        recs[0]["orgs"] = [{"name": "Haimai", "country": "CN"}]
+        b = stix.build_bundle(recs, "2026-11-16T00:00:00Z")
+        self.assertNotIn("Haimai", [o.get("name") for o in b["objects"] if o["type"] == "threat-actor"])
 
     def test_listings_change_no_confidence_or_origin(self):
         from unittest import mock
@@ -887,6 +962,26 @@ class Lanes(unittest.TestCase):
                 self.assertTrue(b["page"])
             if "aligned" in o["attribution_wording"] and not o.get("orgs"):
                 self.assertEqual(o["origin"], [], o["id"])
+            # The stated level is high only where the report names who runs the set; "linked to" and "leveraged by"
+            # are weaker words, so they name no operator and never give level high.
+            if o["origin_level"] == "high":
+                self.assertTrue(o.get("orgs"), o["id"])
+                self.assertRegex(o["attribution_wording"], r"operated by|-run\b", o["id"])
+            if re.search(r"\blinked to\b|\bleveraged by\b", o["attribution_wording"]):
+                self.assertFalse(o.get("orgs"), o["id"])
+                self.assertNotEqual(o["origin_level"], "high", o["id"])
+            if not o["origin"]:
+                self.assertEqual(o["origin_level"], "none", o["id"])
+            for g in o.get("linked_orgs") or []:
+                self.assertTrue(g["wording"] and g["page"], o["id"])
+                self.assertNotIn(g["name"], [x["name"] for x in o.get("orgs") or []], o["id"])
+                self.assertIn(g.get("type", "company"), ("company", "media"), o["id"])
+                if "country" not in g:
+                    self.assertNotIn("Chinese", g["wording"])
+        by_id = {o["id"]: o for o in reg["operations"]}
+        self.assertEqual((by_id["paperwall"]["origin"], by_id["paperwall"]["alignment"]), ([], ["CN"]))
+        self.assertNotIn("country", by_id["paperwall"]["linked_orgs"][0])      # the report gives the firm no country
+        self.assertEqual(by_id["falsos-amigos"]["origin_level"], "moderate")
         pg = eeas.check_page((FIX / "eeas_fimi_page.html").read_bytes(), reg)
         self.assertEqual(pg, {"listed": True, "newer_report": None})
         self.assertEqual(eeas.check_page(b"<a>Read the 5th EEAS Report on FIMI threats</a>", reg)["newer_report"], 5)
@@ -910,7 +1005,7 @@ class Lanes(unittest.TestCase):
 class Guards(unittest.TestCase):
     def test_listings_table_passes_its_check(self):
         from undertow import listings
-        self.assertEqual(listings.check(known=stix.named_organisations()), [])
+        self.assertEqual(listings.check(known=stix.named_organisations() | stix.linked_organisations()), [])
         # Organisations only: every listed name is a hand-kept organisation, and the three Russian ones are listed.
         self.assertEqual({e for e in listings._by_name() if listings._by_name()[e]},
                          {"Social Design Agency", "ANO Dialog", "Struktura"})

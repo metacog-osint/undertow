@@ -16,7 +16,7 @@ The publisher's wording is kept verbatim (`origin_wording`, STIX `x_tic_attribut
 |---|---|
 | "high confidence", "very high confidence", or a named state body or company that runs it | High |
 | "originated in", "operated from", "-origin", "we assess that this network operated from" | Moderate |
-| "linked to" (Google) | Moderate for origin; nothing for sponsor |
+| "linked to" (Google; the EEAS of a named state body) | Moderate for origin; nothing for sponsor. A named body is recorded as linked (`linked_orgs`), never as the operator |
 | "could not attribute", "unattributed", "non-attributed", or only "aligned" | None |
 
 ## Our confidence (tic-confidence-1.0)

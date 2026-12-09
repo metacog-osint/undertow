@@ -99,7 +99,7 @@ def known_phrases() -> list[str]:
     for o in ops["operations"]:
         phrases.add(o["name"])
         phrases.update(o.get("aliases") or [])
-        for org in o.get("orgs") or []:
+        for org in (o.get("orgs") or []) + (o.get("linked_orgs") or []):
             phrases.add(org["name"])
     names, regions = _places()
     phrases.update(n for n in names if " " in n)
