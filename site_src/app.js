@@ -3,8 +3,8 @@
   "use strict";
 
   var PUB = { meta: "Meta", google: "Google", openai: "OpenAI", tiktok: "TikTok", eeas: "EEAS", dfrlab: "DFRLab",
-    checkfirst: "CheckFirst", correctiv: "CORRECTIV", watch: "Watch register" };
-  var ORDER = ["meta", "google", "openai", "tiktok", "eeas", "dfrlab", "checkfirst", "correctiv", "watch"];
+    checkfirst: "CheckFirst", correctiv: "CORRECTIV", ofac: "OFAC", eusanctions: "EU sanctions", watch: "Watch register" };
+  var ORDER = ["meta", "google", "openai", "tiktok", "eeas", "dfrlab", "checkfirst", "correctiv", "ofac", "eusanctions", "watch"];
   var T = window.TicTime;
 
   function esc(v) {
@@ -68,13 +68,14 @@
     var multi = Object.keys(ops).filter(function (o) { return Object.keys(ops[o]).length > 1; }).length;
     var withTech = items.filter(function (it) { return (it.disarm || []).length; }).length;
     var act = items.filter(function (it) { return it.activity; });
+    var des = items.filter(function (it) { return it.designation; }).length;
     document.getElementById("tiles").innerHTML = [
-      ["Disclosed networks and operations", num(items.length - act.length)],
+      ["Disclosed networks and operations", num(items.length - act.length - des)],
       ["Reported activity (active / quiet)", num(act.filter(function (it) { return it.activity.state === "active"; }).length) + " / " +
         num(act.filter(function (it) { return it.activity.state !== "active"; }).length)], ["Publishers", ORDER.filter(function (p) { return items.some(function (i) { return i.publisher === p; }); }).length],
       ["Origin countries stated", Object.keys(origins).length], ["Named operations with 2+ publishers", multi],
       ["With a DISARM technique", num(withTech)]
-    ].map(function (t) { return '<div class="tile"><span class="k">' + esc(t[0]) + '</span><span class="v">' + esc(t[1]) + "</span></div>"; }).join("");
+    ].concat(des ? [["Organisations under sanctions designations", num(des)]] : []).map(function (t) { return '<div class="tile"><span class="k">' + esc(t[0]) + '</span><span class="v">' + esc(t[1]) + "</span></div>"; }).join("");
   }
 
   // Today's reading (tic-shell): one sentence from the data, no fixed counts. It counts reported-activity records, as
@@ -87,7 +88,7 @@
     var all = items.filter(function (it) { return it.activity; });
     var act = all.filter(function (it) { return it.activity.state === "active"; }).map(function (it) { return it.activity; });
     var last = act.slice().sort(function (a, b) { return String(b.last_report).localeCompare(String(a.last_report)); })[0];
-    var take = items.filter(function (it) { return !it.activity && it.disclosed_at && it.publisher !== "watch"; })
+    var take = items.filter(function (it) { return !it.activity && !it.designation && it.disclosed_at && it.publisher !== "watch"; })
       .sort(function (a, b) { return String(b.disclosed_at).localeCompare(String(a.disclosed_at)); })[0];
     var days = (last && last.quiet_after_days) || 180, parts = [];
     if (last) {
@@ -102,6 +103,7 @@
     document.getElementById("reading").innerHTML = parts.length ? '<span class="tic-reading-k">Today’s reading</span>' + parts.join(" ") : "";
   }
 
+  var drawnWidth = 0;
   function timeline(items) {
     var groups = {};
     items.forEach(function (it) {
@@ -115,7 +117,11 @@
     if (!list.length) { return; }
     var t0 = Date.parse("2024-01-01"), t1 = Date.now() + 30 * 864e5;
     list.forEach(function (g) { var t = Date.parse(g.date); if (t < t0) { t0 = t; } });
-    var W = 1000, L = 76, R = 16, rowH = 44, top = 18, H = top + rowH * ORDER.length + 26;
+    // On a phone the chart is drawn at the box's own width, so its labels keep their CSS size (11-12 px) instead of
+    // shrinking with a 1000-unit viewBox.
+    var box = document.getElementById("timeline").clientWidth;
+    var W = box > 0 ? Math.max(300, Math.min(1000, Math.round(box))) : 1000, small = W < 640;
+    var L = small ? 84 : 76, R = 16, rowH = small ? 36 : 44, top = 18, H = top + rowH * ORDER.length + 26;
     function x(t) { return L + (W - L - R) * (t - t0) / (t1 - t0); }
     var svg = ['<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Disclosures by publisher over time">'];
     ORDER.forEach(function (p, i) {
@@ -124,7 +130,7 @@
       svg.push('<text class="lane-label" x="0" y="' + (y + 4) + '">' + esc(PUB[p]) + "</text>");
     });
     for (var yr = new Date(t0).getUTCFullYear(); yr <= new Date(t1).getUTCFullYear(); yr++) {
-      [0, 6].forEach(function (m) {
+      (small ? [0] : [0, 6]).forEach(function (m) {
         var t = Date.UTC(yr, m, 1);
         if (t < t0 || t > t1) { return; }
         var xx = x(t);
@@ -141,6 +147,7 @@
     });
     svg.push("</svg>");
     document.getElementById("timeline").innerHTML = svg.join("");
+    drawnWidth = W;
   }
 
   function matrix(items) {
@@ -241,6 +248,23 @@
     ].filter(function (f) { return f[1]; });
   }
 
+  // A sanctions designation: the list's own facts. Organisations only; the count of individuals designated the same
+  // day under the same programme is all the page says about people.
+  function designationFacts(it) {
+    var d = it.designation, ops = (S.operations || []).filter(function (o) { return (it.operations_via_org || []).indexOf(o.id) >= 0; });
+    return [
+      ["List", '<span class="pub pub-' + it.publisher + '">' + esc(PUB[it.publisher]) + "</span>, " + link(it.url, it.disclosure.title) + " · entry " + esc(d.entry_id)],
+      ["Designated", esc(d.designated ? stamp(d.designated, "day") : "the list gives no date")],
+      ["Organisation", esc(it.orgs.length ? it.orgs.join(", ") : d.printed_name) + (it.orgs.length && d.printed_name !== it.orgs[0] ? ' <span class="small muted">(printed as ' + esc(d.printed_name) + ")</span>" : "")],
+      ["Programmes", esc(d.programmes.join(", "))],
+      ["Kept because", d.basis === "programme" ? "designated under " + esc(d.programme_label) : "publishers name it as running a tracked operation"],
+      ["Operations it is named as running", ops.length ? esc(ops.map(function (o) { return o.name; }).join(", ")) + ' <span class="small muted">named by publishers, not by the designation</span>' : ""],
+      ["Individuals the same day", d.individuals_same_day ? esc(d.individuals_same_day) + " under the same programme (no names kept)" : ""],
+      ["Address countries on the list", esc(places(d.countries || []))],
+      ["Origin, confidence", "none: a designation is a legal act, not an origin, and changes no confidence"]
+    ].filter(function (f) { return f[1]; });
+  }
+
   function rowBody(it) {
     var target = places(it.targets) + ((it.target_regions || []).length ? (it.targets.length ? "; " : "") + it.target_regions.join(", ") : "");
     var facts = [
@@ -257,6 +281,7 @@
       ["DISARM", (it.disarm || []).map(function (d) { return esc(d.id + " " + d.name) + (d.phrase ? ' (rule ' + esc(d.rule) + ': "' + esc(d.phrase) + '")' : " (rule " + esc(d.rule) + ")"); }).join("; ") || "no rule matched"]
     ].filter(function (f) { return f[1]; });
     if (it.activity) { facts = activityFacts(it); }
+    if (it.designation) { facts = designationFacts(it); }
     var body = "<p>" + esc(it.summary) + "</p>" +
       (it.publisher_text ? "<blockquote>" + esc(it.publisher_text) + "<br><span class=\"small\">" + esc(it.publisher_text_note) + "</span></blockquote>" : "") +
       ((it.behaviours || []).length ? "<blockquote>" + it.behaviours.map(function (b) { return '"' + esc(b.text) + '" (p. ' + esc(b.page) + ")"; }).join("<br>") + '<br><span class="small">Source: European External Action Service, 4th report on FIMI threats.</span></blockquote>' : "") +
@@ -271,7 +296,7 @@
   function row(it) {
     var tech = whoBadge(it) + (it.disarm || []).map(function (d) { return '<span class="badge" title="' + esc(d.name + (d.phrase ? ': "' + d.phrase + '"' : "")) + '">' + esc(d.id) + "</span>"; }).join("");
     return '<details class="op" id="' + esc(it.id) + '"><summary><span class="small muted">' + esc(itemDate(it).slice(0, 7)) + '</span><span class="pub pub-' + it.publisher + '">' + esc(PUB[it.publisher]) +
-      '</span><span class="t">' + esc(it.title) + ' <span class="small muted">' + esc(it.activity ? it.activity.reports + (it.activity.reports === 1 ? " report" : " reports") : it.origin.length ? "origin " + places(it.origin) : "no origin stated") + "</span> " + tech + "</span></summary><div class=\"body\"></div></details>";
+      '</span><span class="t">' + esc(it.title) + ' <span class="small muted">' + esc(it.activity ? it.activity.reports + (it.activity.reports === 1 ? " report" : " reports") : it.designation ? "designation" : it.origin.length ? "origin " + places(it.origin) : "no origin stated") + "</span> " + tech + "</span></summary><div class=\"body\"></div></details>";
   }
 
   function applyFilter() {
@@ -288,7 +313,9 @@
   }
   function drawRows() {
     document.getElementById("rows").innerHTML = filtered.map(row).join("") || '<p class="small muted">Nothing matches.</p>';
-    document.getElementById("f-count").textContent = filtered.length === S.items.length ? S.items.length + " networks" :
+    var nAct = S.items.filter(function (it) { return it.activity; }).length;
+    document.getElementById("f-count").textContent = filtered.length === S.items.length ?
+      S.items.length + " entries (" + (S.items.length - nAct) + " networks and operations, " + nAct + " reported activities)" :
       filtered.length + " of " + S.items.length + " match";
   }
   function fillRow(e) {
@@ -305,7 +332,7 @@
     document.getElementById("withheld-n").textContent = "In this collection " + w + " span" + (w === 1 ? " was" : "s were") + " withheld.";
     document.getElementById("disarm-v").textContent = S.disarm_version;
     document.getElementById("rules-status").textContent = S.disarm_rules_status === "reviewed" ?
-      "The rule table is reviewed. A technique is still Undertow's reading of the publisher's words, not the publisher's claim." :
+      "The rule table is reviewed." :
       "The rule table is proposed and not yet reviewed by an analyst: read every technique here as provisional.";
     var used = {};
     S.items.forEach(function (it) { (it.disarm || []).forEach(function (d) { used[d.rule] = (used[d.rule] || 0) + 1; }); });
@@ -314,7 +341,7 @@
     var labels = { meta: "Meta threat-research repository", google: "Google Influence Operations Bulletin", openai: "OpenAI news RSS",
       tiktok: "TikTok via the EU Code of Conduct Transparency Centre", eeas: "EEAS FIMI report (register) and FIMI page", dfrlab: "DFRLab RSS feed (reported activity)",
       checkfirst: "CheckFirst RSS feed (reported activity)", correctiv: "CORRECTIV English RSS feed (reported activity)",
-      watch: "Watch register (hand-kept)" };
+      ofac: "OFAC SDN list (sanctions designations)", eusanctions: "EU consolidated financial sanctions list (designations)", watch: "Watch register (hand-kept)" };
     document.getElementById("lanes").innerHTML = ORDER.map(function (k) {
       var l = (S.lanes || {})[k] || {}, ok = l.status === "ok";
       var note = ok ? "collected " + when(l.fetched_at) + ", " + (l.items || 0) + " items" : (l.from_previous && l.fetched_at ? "failed; showing the copy from " + when(l.fetched_at) : "failed; no data");
@@ -327,6 +354,8 @@
       if (k === "eeas" && ex.page) { note += ". 4th report still listed: " + (ex.page.listed ? "yes" : "no") + (ex.page.newer_report ? "; a newer report (" + ex.page.newer_report + "th) is listed: its register needs extracting" : "; no newer report listed"); }
       if (k === "watch") { note = ok ? (ex.rows || 0) + " rows, entered by hand after an analyst's review" : note; }
       if ((k === "dfrlab" || k === "checkfirst" || k === "correctiv") && ex.items_read) { note += ". " + ex.items_read + " feed items read this run (" + ex.pages_read + (ex.pages_read === 1 ? " page" : " pages") + "); only articles naming a tracked operation are kept"; }
+      if (k === "eusanctions" && ex.entries) { note += ". " + ex.entries + " list entries read (file of " + esc(String(ex.generated || "").slice(0, 10)) + "); " + ex.kept + " organisations kept"; }
+      if (k === "ofac" && ex.entries) { note += ". " + ex.entries + " list entries read; " + ex.kept + " organisations kept" + ((ex.counts || {}).withheld_personal_business ? "; " + ex.counts.withheld_personal_business + " withheld as a person's business" : "") + ((ex.not_read || []).length ? "; not read this run: " + ex.not_read.map(function (x) { return x.split(":")[0]; }).join(", ") : ""); }
       if (k === "openai" && ex.roundups) { note += ". " + ex.roundups.length + " report round-ups kept as disclosures, not operations"; }
       return '<p class="small"><strong>' + esc(labels[k]) + '</strong> <span class="badge' + (ok ? "" : " badge-warn") + '">' + (ok ? "current" : "not current") + "</span><br>" + esc(note) + "</p>";
     }).join("");
@@ -439,6 +468,10 @@
     reading(S.items);
     tiles(S.items);
     timeline(S.items);
+    window.addEventListener("resize", function () {
+      var w = document.getElementById("timeline").clientWidth;
+      if (w > 0 && Math.min(1000, w) !== drawnWidth) { timeline(S.items); }
+    });
     matrix(S.items);
     namedOps(S.items);
     method();

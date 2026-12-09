@@ -40,7 +40,8 @@
     <div class="tiles tic-tiles" id="tiles" aria-live="polite"></div>
     <p class="lede">Each row is a network or operation that Meta, Google, OpenAI, TikTok or the EEAS has publicly disrupted
       or named. Apart from those, reported activity: independent reporters (DFRLab, CheckFirst, CORRECTIV) that have
-      reported a tracked operation while it runs, active or quiet. The origin is the publisher's
+      reported a tracked operation while it runs, active or quiet; and organisations that governments have designated
+      under sanctions for election interference, or that publishers name as running a tracked operation. The origin is the publisher's
       judgment of where the operators worked. It is never read as who directed
       them. Undertow keeps operations only: no account handles, links, domains or names of individuals.</p>
     <p class="small muted caveat">Every row is the publisher's own report, and the counts show what publishers chose to
@@ -71,8 +72,13 @@
           Research Lab, the research company CheckFirst, and the German non-profit newsroom CORRECTIV.</dd>
         <dt>G7 RRM</dt><dd>The G7 Rapid Response Mechanism, coordinated by Canada, which publishes statements on foreign
           threats to democracies. Its statements enter as hand-checked rows.</dd>
-        <dt>A2, B2, B3</dt><dd>Source grades. The letter is how reliable the source is (A completely, B usually), the
-          figure how likely the report is true (2 probably, 3 possibly).</dd>
+        <dt>Designation, OFAC, SDN</dt><dd>A designation is a government's legal act putting an organisation under
+          sanctions. OFAC, the US Treasury's Office of Foreign Assets Control, keeps the Specially Designated Nationals
+          (SDN) list; the EU's is the consolidated list of persons, groups and entities under financial sanctions. A
+          designation is not an origin and changes no confidence; Undertow keeps organisations only.</dd>
+        <dt>A1, A2, B2, B3</dt><dd>Source grades. The letter is how reliable the source is (A completely, B usually), the
+          figure how likely the report is true (1 confirmed, 2 probably, 3 possibly). A sanctions list is graded A1: the
+          list is the act itself.</dd>
         <dt>Q1 to Q4, H1, H2</dt><dd>Quarters and half-years of the calendar year (2026-H1 is January to June 2026).</dd>
         <dt>STIX 2.1</dt><dd>A standard file format for sharing threat intelligence between tools; linked at the top.</dd>
         <dt>RSS</dt><dd>A site's machine-readable list of its newest posts. Undertow reads reporters' RSS feeds, never
@@ -175,6 +181,8 @@
           <tr><td>DFRLab</td><td>The Atlantic Council's Digital Forensic Research Lab RSS feed. Only articles that name an operation listed here are kept, as reported activity; DFRLab's attribution, titles, text and authors are not kept</td><td>Atlantic Council terms: noncommercial use with credit. Source: Atlantic Council's Digital Forensic Research Lab</td></tr>
           <tr><td>CheckFirst</td><td>CheckFirst's RSS feed, read the same way: operation names, dates and links only</td><td>No terms of use published; CheckFirst asks to be cited with a link. Source: CheckFirst</td></tr>
           <tr><td>CORRECTIV</td><td>CORRECTIV's English RSS feed, read the same way: operation names, dates and links only (grade B3: a newsroom often reports others' findings)</td><td>No terms published: facts only, no text. Source: CORRECTIV</td></tr>
+          <tr><td>OFAC</td><td>The SDN list, read whole from OFAC's Sanctions List Service each run (the list, its other names, address countries and entry dates). Kept: organisations designated under E.O. 13848 (foreign interference in a US election), and organisations a publisher names as running a tracked operation, matched by hand-kept names. Individuals are counted, never named</td><td>US government work, public domain. Source: US Treasury, Office of Foreign Assets Control</td></tr>
+          <tr><td>EU sanctions</td><td>The EU's consolidated financial sanctions list (Financial Sanctions Files, XML), read whole each run. Kept: organisations designated under the EU regime on Russia's destabilising activities (Decision (CFSP) 2024/2643), and organisations a publisher names as running a tracked operation, matched by hand-kept names. Each links the Official Journal act that listed it. Individuals are counted, never named</td><td>Reuse with acknowledgement (Commission Decision 2011/833/EU). Source: EU Financial Sanctions Files, © European Union</td></tr>
           <tr><td>Watch register</td><td>Reported activity entered by hand after review: activity a reporter lane does not match by title (unnamed, or naming tracked operations only in the report's text); each row cites its reporter</td><td>Each row's reporter terms</td></tr>
         </tbody>
       </table></div>

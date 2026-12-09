@@ -103,6 +103,8 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(counts["dfrlab"], 15)        # report records, folded into reported-activity items at build
         self.assertEqual(counts["checkfirst"], 5)
         self.assertEqual(counts["correctiv"], 3)
+        self.assertEqual(counts["ofac"], 3)           # constructed list files: two matched organisations, one under E.O. 13848
+        self.assertEqual(counts["eusanctions"], 3)    # constructed: two under the hybrid regime, one matched by name
         self.assertEqual(counts["watch"], len(activity.load_watch()["rows"]))   # 1 since 16 Nov 2026 (Armenia)
 
     def test_health_keyed_by_item_source_ids(self):
@@ -824,6 +826,10 @@ class Lanes(unittest.TestCase):
         ua = next(r for r in recs if r["key"] == "tiktok:r9:ua:45:47114")
         self.assertIn("[name withheld]", ua["summary"])
         self.assertNotIn("Orbán", json.dumps(recs, ensure_ascii=False))
+        # The report's own text ends "targeted a Ukrainian." (no noun); the title ends with the audience like the others.
+        ru = next(r for r in recs if r["key"] == "tiktok:r9:ru:38:124008")
+        self.assertTrue(ru["title"].endswith("that targeted a Ukrainian audience"), ru["title"])
+        self.assertEqual(ru["targets"], ["UA"])
         rep8 = tiktok.parse_report(json.loads((FIX / "tiktok_report_8.json").read_text(encoding="utf-8")))
         by = next(r for r in tiktok.build_records([rep8]) if r["origin"] == ["BY"])
         self.assertEqual(by["targets"], ["UA"])        # "Russian-speaking audience within Ukraine"

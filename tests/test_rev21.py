@@ -60,7 +60,7 @@ class EventTimes(unittest.TestCase):
 class Feed(unittest.TestCase):
     def test_item_and_header(self):
         doc = feed.build_feed([record()], GENERATED, feed.health({}, [], GENERATED))
-        self.assertEqual((doc["contract_rev"], doc["kit"]), ("2.1", KIT))
+        self.assertEqual((doc["contract_rev"], doc["kit"]), ("2.2", KIT))
         p = doc["features"][0]["properties"]
         self.assertEqual(p["subject_id"], p["id"])
         self.assertEqual(p["id"], feed.item_id("google:2026-q3:2026-07:01"))

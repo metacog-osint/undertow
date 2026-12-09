@@ -1,0 +1,77 @@
+{
+  "note": "Read by undertow/sanctions.py. Programmes: the sanctions programmes under which every designated organisation is kept, because the programme itself is about election interference or information manipulation. Organisations: the names the official lists print for organisations that a publisher names as running an operation Undertow tracks (config/operations.json), with the country of the organisation and the programmes it is listed under. An entry matches only when a printed name or alias is one given here (after dropping accents, punctuation and legal forms), its address country is the one given here (or it has none), and it carries one of the programmes given here for that list. Entered by hand; never a person.",
+  "ofac": {
+    "short": "OFAC",
+    "publisher": "The US Treasury's Office of Foreign Assets Control (OFAC)",
+    "programmes": {
+      "ELECTION-EO13848": "E.O. 13848 (foreign interference in a United States election)"
+    }
+  },
+  "eusanctions": {
+    "short": "EU",
+    "publisher": "The Council of the European Union",
+    "programmes": {
+      "RUSDA": "the EU regime on Russia's destabilising activities (Decision (CFSP) 2024/2643, Regulation (EU) 2024/2642), which covers information manipulation"
+    }
+  },
+  "organisations": {
+    "Social Design Agency": {
+      "country": "RU",
+      "names": [
+        "Social Design Agency",
+        "Agentstvo Sotsialnogo Proektirovaniya",
+        "Агентство социального проектирования",
+        "Agentstvo Sotsialnogo Proektirovaniya (ASP)"
+      ],
+      "programmes": {
+        "ofac": [
+          "RUSSIA-EO14024"
+        ],
+        "eusanctions": [
+          "UKR",
+          "RUSDA"
+        ]
+      }
+    },
+    "ANO Dialog": {
+      "country": "RU",
+      "names": [
+        "ANO Dialog",
+        "Autonomous Non-Profit Organization Dialog",
+        "АНО Диалог",
+        "Autonomous Non-Profit Organisation Dialog",
+        "Dialog Autonomous Non-Profit Organisation"
+      ],
+      "programmes": {
+        "ofac": [
+          "RUSSIA-EO14024"
+        ],
+        "eusanctions": [
+          "UKR",
+          "RUSDA"
+        ]
+      }
+    },
+    "Struktura": {
+      "country": "RU",
+      "names": [
+        "Struktura",
+        "Structura",
+        "Company Group Structura LLC",
+        "OOO Struktura",
+        "Группа компаний Структура",
+        "Structura National Technologies",
+        "GK Struktura"
+      ],
+      "programmes": {
+        "ofac": [
+          "RUSSIA-EO14024"
+        ],
+        "eusanctions": [
+          "UKR",
+          "RUSDA"
+        ]
+      }
+    }
+  }
+}

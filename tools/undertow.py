@@ -27,11 +27,11 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from undertow import (activity, analysis, archive, baseline, disarm, eeas, feed, fetch, google, listings, meta, openai_rss, reporters, targets,  # noqa: E402
-                      stix, tiktok)
+                      sanctions, stix, tiktok)
 from tic_doctrine import contract, registers  # noqa: E402
 from tic_doctrine.lint import check_header  # noqa: E402
 
-LANES = ["meta", "google", "openai", "tiktok", "eeas", "dfrlab", "checkfirst", "correctiv", "watch"]
+LANES = ["meta", "google", "openai", "tiktok", "eeas", "dfrlab", "checkfirst", "correctiv", "ofac", "eusanctions", "watch"]
 REPORTER_LANES = list(reporters.REPORTERS)          # report records; folded into reported-activity items at build
 TRIAGE_PATH = ROOT / "data" / "triage.jsonl"         # private: reporters' headlines; never published, never in Actions
 
@@ -178,6 +178,50 @@ def _reporter_lane(lane: str):
     return run
 
 
+def _lane_ofac(raw_dir, prev, getter):
+    """The SDN list, its other names, address countries and entry dates. Only the list itself must be read: without
+    the other files an entry is matched on its printed name alone, has no country, or has no date (its notice is then
+    the Recent Actions index)."""
+    body, rec = fetch.fetch("ofac-sdn", sanctions.OFAC_SDN_CSV, raw_dir, "csv", timeout=180, getter=getter)
+    recs, missing = [rec], []
+    sdn = sanctions.parse_sdn_csv(body.decode("utf-8", errors="replace"))
+    if not sdn:
+        raise ValueError("SDN list parsed to no entries")
+
+    def extra(source_id, url, ext, parse):
+        try:
+            b, rr = fetch.fetch(source_id, url, raw_dir, ext, timeout=180, getter=getter)
+            out = parse(b)
+        except Exception as exc:  # noqa: BLE001 - the list itself was read
+            missing.append(f"{source_id}: {type(exc).__name__}: {exc}"[:200])
+            return {}
+        recs.append(rr)
+        return out
+
+    alt = extra("ofac-alt", sanctions.OFAC_ALT_CSV, "csv", lambda b: sanctions.parse_alt_csv(b.decode("utf-8", errors="replace")))
+    add = extra("ofac-add", sanctions.OFAC_ADD_CSV, "csv", lambda b: sanctions.parse_add_csv(b.decode("utf-8", errors="replace")))
+    dates = extra("ofac-sdn-advanced", sanctions.OFAC_ADVANCED_ZIP, "zip", sanctions.parse_sdn_advanced_dates)
+    entries = sanctions.ofac_entries(sdn, alt, add, dates)
+    kept, counts = sanctions.select("ofac", entries)
+    if not any(e["programmes"] and set(e["programmes"]) & set(sanctions.config()["ofac"]["programmes"]) for e in entries):
+        raise ValueError("no entry on the SDN list carries a kept programme: has the file's layout changed?")
+    return {"records": sanctions.build_records("ofac", kept, counts),
+            "extra": {"entries": len(sdn), "kept": len(kept), "counts": counts, "not_read": missing}}, recs
+
+
+def _lane_eusanctions(raw_dir, prev, getter):
+    """The EU's consolidated financial sanctions list, XML v1.1 (raw copy kept gzipped)."""
+    body, rec = fetch.fetch("eu-fsf", sanctions.EU_XML, raw_dir, "xml", timeout=300, getter=getter, gz=True)
+    generated, entries = sanctions.parse_eu_xml(body)
+    if not entries:
+        raise ValueError("EU list parsed to no entries")
+    if not any(set(e["programmes"]) & set(sanctions.config()["eusanctions"]["programmes"]) for e in entries):
+        raise ValueError("no entry on the EU list carries a kept programme: has the file's layout changed?")
+    kept, counts = sanctions.select("eusanctions", entries)
+    return {"records": sanctions.build_records("eusanctions", kept, counts),
+            "extra": {"generated": generated, "entries": len(entries), "kept": len(kept), "counts": counts}}, [rec]
+
+
 def _lane_watch(raw_dir, prev, getter):
     reg = activity.load_watch()
     errs = activity.check_watch(reg)
@@ -188,7 +232,8 @@ def _lane_watch(raw_dir, prev, getter):
 
 
 LANE_FN = {"meta": _lane_meta, "google": _lane_google, "openai": _lane_openai, "tiktok": _lane_tiktok, "eeas": _lane_eeas,
-           **{lane: _reporter_lane(lane) for lane in REPORTER_LANES}, "watch": _lane_watch}
+           **{lane: _reporter_lane(lane) for lane in REPORTER_LANES}, "ofac": _lane_ofac, "eusanctions": _lane_eusanctions,
+           "watch": _lane_watch}
 
 
 def collect(root: Path = ROOT, getter=None, only: list[str] | None = None) -> dict:
@@ -278,7 +323,8 @@ def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict
                      "url": r["url"], "disclosure": r["disclosure"], "languages": r.get("languages") or [],
                      "orgs": [o["name"] for o in r.get("orgs") or []], "grade": p["sources"][0]["grade"],
                      "listed_by": p["operation"]["listed_by"],
-                     "reporter": p["sources"][0]["publisher"], "activity": r.get("activity")})
+                     "reporter": p["sources"][0]["publisher"], "activity": r.get("activity"),
+                     "designation": r.get("designation"), "operations_via_org": r.get("operations_via_org") or []})
     ccs = {c for row in rows for c in row["origin"] + row["targets"] + row["countries_named"] + row["alignment"]}
     return {"generated_at": snap["generated_at"], "method_version": snap["method_version"],
             "disarm_version": snap["disarm_version"], "disarm_rules_status": "reviewed" if disarm.reviewed() else "proposed",
@@ -347,6 +393,9 @@ ALLOWED_URL_PREFIXES = (
     "https://docs.oasis-open.org/", "https://github.com/metacog-osint/tic-doctrine", "https://creativecommons.org/",
     "https://www.disarm.foundation/", "https://disarm.foundation/", "https://dfrlab.org/",
     "https://checkfirst.network/", "https://correctiv.org/en/",
+    "https://ofac.treasury.gov/recent-actions", "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/",
+    "https://eur-lex.europa.eu/", "https://webgate.ec.europa.eu/fsd/fsf/public/files/",
+    "https://data.europa.eu/data/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions",
 )
 
 

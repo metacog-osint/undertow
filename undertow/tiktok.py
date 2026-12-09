@@ -216,9 +216,11 @@ def build_records(reports: list[dict]) -> list[dict]:
             if origin:
                 from tic_doctrine import geo
                 origin_name = geo.name(origin[0])
+            # TikTok's report 9 text ends "targeted a Ukrainian." with no noun; the title says "audience" like the others.
+            where_title = re.sub(r"^(targeted an? [\w-]+)$", r"\1 audience", where) if where else where
             title = (f"TikTok removed a network of {e['accounts']:,} accounts"
                      + (f" operated from {origin_name}" if origin_name else "")
-                     + (f" that {where}" if where else ""))
+                     + (f" that {where_title}" if where_title else ""))
             tg, named, audience = list(e["targets"]), [], None
             split = _diaspora_split(where, tg) if where else None
             if split:
