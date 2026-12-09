@@ -217,6 +217,9 @@ def summary(r: dict) -> str:
         bits.append(f"No origin attributed; the publisher calls it aligned with {', '.join(_names(r['alignment']))}.")
     else:
         bits.append("No origin stated.")
+    for g in r.get("linked_orgs") or []:
+        bits.append(f"{pub} links {g['name']} to it in its own words (\"{g['wording']}\""
+                    + (f", p. {g['page']}" if g.get("page") else "") + "), and does not name it as the operator.")
     if r.get("targets") or r.get("target_regions"):
         bits.append("Targets as stated: " + ", ".join(_names(r.get("targets") or []) + (r.get("target_regions") or [])) + ".")
     if r.get("audience"):
@@ -260,6 +263,11 @@ def actors(r: dict, sid: str) -> list[dict]:
     for o in r.get("orgs") or []:
         out.append({"name": o["name"], "role": "responsible", "actor_type": "company", "status_class": "reported",
                     "country": o.get("country"), "source_ids": [sid]})
+    # An organisation the publisher links to the operation without naming it as the operator: named in the
+    # source, its part not established (role "unknown"), never "responsible".
+    for o in r.get("linked_orgs") or []:
+        out.append({"name": o["name"], "role": "unknown", "actor_type": o.get("type") or "company",
+                    "status_class": "reported", "country": o.get("country"), "source_ids": [sid]})
     return out
 
 
@@ -293,7 +301,7 @@ def feature(r: dict, generated: str) -> dict:
         "status": "actual",
         "msg_type": "new",
         "human_review": targets.human_review(r),
-        "us_person_data": "organizations" if r.get("orgs") or r.get("designation") else "none",
+        "us_person_data": "organizations" if r.get("orgs") or r.get("linked_orgs") or r.get("designation") else "none",
         "status_class": "reported",
         "product_category": "current",
         "data_as_of": r.get("disclosed_at") or generated,
@@ -329,6 +337,8 @@ def feature(r: dict, generated: str) -> dict:
             "origin_level_stated": r.get("origin_level"),
             "alignment": r.get("alignment") or [],
             "sponsor": [o["name"] for o in r.get("orgs") or []],
+            # only where the publisher links an organisation, so every other item's record is unchanged
+            **({"linked_orgs": [dict(o) for o in r["linked_orgs"]]} if r.get("linked_orgs") else {}),
             "listed_by": listings.for_orgs(r.get("orgs")),
             "targets": r.get("targets") or [],
             "target_regions": r.get("target_regions") or [],

@@ -18,10 +18,11 @@
                        "Pravda Network": "DFRLab, 3 Apr 2026 (the same alias, capitalised)"}},
     {"id": "spamouflage", "name": "Spamouflage", "aliases": [], "origin": "CN"},
     {"id": "paperwall", "name": "Paperwall", "aliases": [], "origin": "CN",
-     "orgs": [{"name": "Haimai", "country": "CN", "named_by": ["eeas"]}]},
+     "linked_orgs": [{"name": "Haimai", "named_by": ["eeas"]}]},
     {"id": "haienergy", "name": "HaiEnergy", "aliases": [], "origin": "CN"},
     {"id": "falsos-amigos", "name": "Falsos Amigos", "aliases": ["CGTN-linked network"], "origin": "CN",
-     "alias_sources": {"CGTN-linked network": "EEAS 4th FIMI report, p. 31 (graph legend)"}},
+     "alias_sources": {"CGTN-linked network": "EEAS 4th FIMI report, p. 31 (graph legend)"},
+     "linked_orgs": [{"name": "China Global Television Network", "country": "CN", "named_by": ["eeas"]}]},
     {"id": "storm-2035", "name": "STORM-2035", "aliases": [], "origin": "IR"},
     {"id": "iuvm", "name": "IUVM", "aliases": [], "origin": "IR"},
     {"id": "endless-mayfly", "name": "Endless Mayfly", "aliases": [], "origin": "IR"},
@@ -40,7 +41,7 @@
     {"id": "cyber-special-operations", "name": "Cyber Special Operations", "aliases": [], "origin": "CN"}
   ],
   "organisations": {
-    "note": "Standing listings of the organisations above, one row per list, each read from the publisher's own notice on 16 Nov 2026 (16 Nov 2026). Lists: OFAC SDN, EU, UK, France and Canada. France's register restates the EU's act for all three Russian organisations (its legal basis is (UE) 2023/1563), so it has no row of its own. Haimai and China Global Television Network are on none of the five lists (Headwind's copies of 12 to 16 Nov 2026). A listing says a government acted against the organisation; it corroborates the operator a publisher names, never an origin, and changes no confidence. Organisations only: never a person named in the same notice.",
+    "note": "Standing listings of the organisations above, one row per list, each read from the publisher's own notice on 16 Nov 2026 (16 Nov 2026). Lists: OFAC SDN, EU, UK, France and Canada. France's register restates the EU's act for all three Russian organisations (its legal basis is (UE) 2023/1563), so it has no row of its own. Haimai and China Global Television Network, which the EEAS links to an operation without naming them as operators, are on none of the five lists (Headwind's copies of 12 to 16 Nov 2026). A listing says a government acted against the organisation; it corroborates the operator a publisher names, never an origin, and changes no confidence. Organisations only: never a person named in the same notice.",
     "read_on": "2026-11-16",
     "entries": [
       {"name": "Social Design Agency",

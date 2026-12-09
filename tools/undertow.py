@@ -322,6 +322,7 @@ def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict
                      "corroborated_by": r.get("corroborated_by") or [], "withheld": r.get("withheld", 0),
                      "url": r["url"], "disclosure": r["disclosure"], "languages": r.get("languages") or [],
                      "orgs": [o["name"] for o in r.get("orgs") or []], "grade": p["sources"][0]["grade"],
+                     **({"linked_orgs": r["linked_orgs"]} if r.get("linked_orgs") else {}),
                      "listed_by": p["operation"]["listed_by"],
                      "reporter": p["sources"][0]["publisher"], "activity": r.get("activity"),
                      "designation": r.get("designation"), "operations_via_org": r.get("operations_via_org") or []})
@@ -453,7 +454,7 @@ def check_all(root: Path = ROOT) -> list[str]:
         published.append(data / "ended.geojson")
     errs += leak_scan(published)
     errs += [f"watch register: {e}" for e in activity.check_watch(activity.load_watch())]
-    errs += [f"listings: {e}" for e in listings.check(root, known=stix.named_organisations())]
+    errs += [f"listings: {e}" for e in listings.check(root, known=stix.named_organisations() | stix.linked_organisations())]
     if TRIAGE_PATH.exists():
         # The triage list holds reporters' headlines; none may reach a published file.
         heads = [json.loads(x).get("title") or "" for x in TRIAGE_PATH.read_text(encoding="utf-8").splitlines() if x.strip()]

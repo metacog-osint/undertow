@@ -59,6 +59,15 @@ def build_records(reg: dict) -> list[dict]:
         withheld += w
         tt, w = text.scrub(o.get("target_text") or "")
         withheld += w
+        # Organisations the report ties to the IMS in words weaker than "operated by": kept apart from `orgs`,
+        # with the report's words and page, and a country only where the report gives one.
+        linked = []
+        for g in o.get("linked_orgs") or []:
+            words, w = text.scrub(g["wording"])
+            withheld += w
+            linked.append({k: v for k, v in (("name", g["name"]), ("type", g.get("type") or "company"),
+                                            ("country", g.get("country")), ("wording", words),
+                                            ("page", g.get("page"))) if v is not None})
         out.append({
             "key": f"eeas:fimi-4:{o['id']}", "lane": "eeas", "publisher": "eeas",
             "disclosure": {"id": "eeas:fimi-4", "title": rep["title"], "url": rep["landing_url"]},
@@ -79,6 +88,7 @@ def build_records(reg: dict) -> list[dict]:
             "behaviours": behaviours,
             "summary": None, "summary_note": None,
             "orgs": o.get("orgs") or [],
+            "linked_orgs": linked,
             "url": rep["landing_url"],
             "page": o["page"],
             "register": {"file": f"config/register/{reg['register']}.json", "entered_by": reg["entered_by"],

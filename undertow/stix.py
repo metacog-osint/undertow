@@ -13,6 +13,9 @@ Mapping (plan section 3; STIX 2.1 OS, docs.oasis-open.org/cti/stix/v2.1/os/stix-
   name hand-kept in config/operations.json or config/register/ (curated organisations, never a person).
   threat_actor_types is ["unknown"] and resource_level "organization": the publisher's naming is not a finding of
   who directed it, and the country is where the publisher places the organisation.
+- an organisation the publisher links to the operation in weaker words ("linked to", "leveraged by"), kept by hand
+  as `linked_orgs`: identity (class organization) + relationship related-to (campaign -> identity) whose description
+  quotes the publisher's words. Never a threat-actor, never attributed-to, and no location.
 - reported activity on a tracked operation (16 Nov 2026): a report (report_types ["threat-actor"]) by the reporter
   whose object_refs is the operation's intrusion-set, one external reference per report, x_tic_activity_state
   "active" or "quiet". No campaign, origin or relationship: a reporter acted on nothing and adds no origin
@@ -204,6 +207,18 @@ def build_bundle(records: list[dict], generated: str) -> dict:
                       "description": "Where the publisher places the organisation; not a finding of sponsorship."}
                 add(lr)
                 refs.append(lr["id"])
+        for org in r.get("linked_orgs") or []:
+            if org.get("name") not in linked_organisations():
+                continue   # only a hand-kept organisation name, never free text
+            oid = sid("identity", "linked:" + org["name"])
+            add({"type": "identity", "spec_version": "2.1", "id": oid, "created_by_ref": SUITE, "created": EPOCH,
+                 "modified": EPOCH, "name": org["name"], "identity_class": "organization",
+                 "description": LINKED_NOTE, "object_marking_refs": [tlp["id"]]})
+            refs.append(oid)
+            rel("related-to", oid,
+                f"{SOURCES[lane]['publisher']} links this organisation to the operation in its own words "
+                f"(\"{org.get('wording')}\"" + (f", p. {org['page']}" if org.get("page") else "")
+                + "); it does not name it as the operator.")
         d = r["disclosure"]
         disclosures.setdefault(d["id"], {"d": d, "lane": lane, "published": when})
         by_disclosure.setdefault(d["id"], []).extend(refs)
@@ -274,6 +289,11 @@ ORG_NOTE = ("An organisation that a publisher names in its disclosure of an infl
             "name as the publisher gives it; it is not Undertow's finding of who directed the operation.")
 
 
+LINKED_NOTE = ("An organisation that a publisher links to an influence operation without naming it as the operator. "
+               "Undertow records the name and the publisher's words; it is not a finding of who ran or directed the "
+               "operation.")
+
+
 def listing_references(name: str) -> list[dict]:
     """A hand-kept organisation's standing listings as STIX external references: the notice, nothing more. A listing
     corroborates the operator; it adds no relationship, no origin and no confidence."""
@@ -297,6 +317,21 @@ def named_organisations() -> frozenset[str]:
     return frozenset(names)
 
 
+@lru_cache(maxsize=1)
+def linked_organisations() -> frozenset[str]:
+    """The organisation names kept by hand as linked to an operation in a publisher's words (`linked_orgs` in
+    config/operations.json and the registers). One of these gets an identity and a related-to relationship, never a
+    threat-actor, unless a publisher also names it as an operator elsewhere."""
+    names = set()
+    for o in json.loads((ROOT / "config" / "operations.json").read_text(encoding="utf-8"))["operations"]:
+        names.update(g["name"] for g in o.get("linked_orgs") or [])
+    for f in sorted((ROOT / "config" / "register").glob("*.json")):
+        reg = json.loads(f.read_text(encoding="utf-8"))
+        for o in reg.get("operations") or []:
+            names.update(g["name"] for g in o.get("linked_orgs") or [])
+    return frozenset(names)
+
+
 def _location(add, cc: str) -> str:
     from tic_doctrine import geo
     lid = sid("location", cc)
@@ -317,7 +352,8 @@ FORBIDDEN = {"indicator", "observed-data", "user-account", "url", "domain-name",
              "email-addr", "sighting"}
 RELS = {("campaign", "originates-from", "location"), ("campaign", "targets", "location"),
         ("campaign", "uses", "attack-pattern"), ("campaign", "attributed-to", "intrusion-set"),
-        ("campaign", "attributed-to", "threat-actor"), ("threat-actor", "located-at", "location")}
+        ("campaign", "attributed-to", "threat-actor"), ("threat-actor", "located-at", "location"),
+        ("campaign", "related-to", "identity")}
 
 
 def validate(bundle: dict) -> list[str]:
