@@ -31,6 +31,25 @@
   function num(n) { return Number(n).toLocaleString("en-US"); }
   function link(url, label) { return '<a href="' + esc(url) + '" rel="noopener">' + esc(label) + "</a>"; }
 
+  // Who reported a row, in plain words, from its publisher and source grade (the item's own `grade` and `reporter`).
+  // Platforms report their own takedowns; the EEAS its official report; reporters their research or stories. Nothing
+  // here is confirmed from outside, so no label says confirmed. The scheme word and grade are the hover text.
+  var KIND = { meta: "platform", google: "platform", openai: "platform", tiktok: "platform", eeas: "official",
+    dfrlab: "research", checkfirst: "research", correctiv: "news" };
+  function whoBadge(it) {
+    var who = it.publisher === "watch" ? (it.reporter || "a reporter") : PUB[it.publisher] || it.publisher;
+    var k = it.publisher === "watch" ? "watch" : KIND[it.publisher], g = it.grade ? "source grade " + it.grade + ". " : "";
+    var text, title;
+    if (it.designation) { text = "Official record (" + who + ")"; title = "Reported: the list's own designation. " + g + "A designation is a legal act, not an origin."; }
+    else if (k === "platform") { text = "Reported by " + who; title = "Reported: the platform's own takedown report, " + g + "Reliable on its own enforcement; not confirmable from outside."; }
+    else if (k === "official") { text = "Reported by the EEAS"; title = "Reported: the EU diplomatic service's official report, " + g + "Its register was read by machine and is not yet checked against the report by an analyst."; }
+    else if (k === "news") { text = "News report (" + who + ")"; title = "Reported: a newsroom's story, " + g + "A newsroom often reports others' findings."; }
+    else if (k === "watch") { text = "Reported by " + who; title = "Reported: entered by hand from the reporter's own publication after review, " + g + "Not an enforcement action."; }
+    else if (k === "research") { text = "Researcher's report (" + who + ")"; title = "Reported: independent research, " + g + "Not an enforcement action."; }
+    else { text = "Reported by " + who; title = "Reported. " + g; }
+    return '<span class="badge" title="' + esc(title) + '">' + esc(text) + "</span> ";
+  }
+
   var S, NAMES, BY = {}, filtered = [];
   function cname(c) { return NAMES[c] || c; }
   function places(list) { return (list || []).map(cname).join(", "); }
@@ -215,7 +234,7 @@
         ((it.targets || []).length ? places(it.targets) + " (" + (a.reports_read ? a.mapped_at : "targets that a disclosure of this operation records") + ")" : "none (no target that a disclosure of this operation records)") :
       "none named";
     return [
-      ["Reporter", '<span class="pub pub-' + it.publisher + '">' + esc(who) + "</span>" + (it.reporter && it.reporter !== who ? ", " + esc(it.reporter) : "") + " (grade " + esc(a.grade) + "; a reporter, not the platform that acted)"],
+      ["Reporter", '<span class="pub pub-' + it.publisher + '">' + esc(who) + "</span>" + (it.reporter && it.reporter !== who ? ", " + esc(it.reporter) : "") + ' (<a href="https://theintelligence.company/glossary/#source-grade">source grade</a> ' + esc(a.grade) + "; a reporter, not the platform that acted)"],
       ["Reported activity", '<span class="badge' + (a.state === "active" ? "" : " badge-warn") + '">' + esc(a.state) + "</span> " +
         esc(a.reports + (a.reports === 1 ? " report" : " reports") + ", first " + day(a.first_report) + ", last " + day(a.last_report) +
         "; quiet after " + a.quiet_after_days + " days without a report (never \u201cended\u201d), as of " + a.state_as_of)],
@@ -275,7 +294,7 @@
   // Every network is drawn (tic-fold.js shows the first ones); each row's details are built on first opening, so a
   // filter redraws only summaries.
   function row(it) {
-    var tech = (it.disarm || []).map(function (d) { return '<span class="badge" title="' + esc(d.name + (d.phrase ? ': "' + d.phrase + '"' : "")) + '">' + esc(d.id) + "</span>"; }).join("");
+    var tech = whoBadge(it) + (it.disarm || []).map(function (d) { return '<span class="badge" title="' + esc(d.name + (d.phrase ? ': "' + d.phrase + '"' : "")) + '">' + esc(d.id) + "</span>"; }).join("");
     return '<details class="op" id="' + esc(it.id) + '"><summary><span class="small muted">' + esc(itemDate(it).slice(0, 7)) + '</span><span class="pub pub-' + it.publisher + '">' + esc(PUB[it.publisher]) +
       '</span><span class="t">' + esc(it.title) + ' <span class="small muted">' + esc(it.activity ? it.activity.reports + (it.activity.reports === 1 ? " report" : " reports") : it.designation ? "designation" : it.origin.length ? "origin " + places(it.origin) : "no origin stated") + "</span> " + tech + "</span></summary><div class=\"body\"></div></details>";
   }

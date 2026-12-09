@@ -45,21 +45,27 @@
       judgment of where the operators worked. It is never read as who directed
       them. Undertow keeps operations only: no account handles, links, domains or names of individuals.</p>
     <p class="small muted caveat">Every row is the publisher's own report, and the counts show what publishers chose to
-      disclose, not how much influence activity there is. <a href="doctrine/method.md">How Undertow reads them</a>.</p>
+      disclose, not how much influence activity there is. Each row's label says who reported it: <strong>Reported by</strong>
+      a platform on its own takedown, the EU's diplomatic service on the operations it names, a <strong>researcher</strong>
+      or a <strong>newsroom</strong>. None is confirmed from outside; hover a label for its
+      <a href="https://theintelligence.company/glossary/#source-grade">source grade</a>. <a href="doctrine/method.md">How Undertow reads them</a>.</p>
     <details class="terms" id="terms">
       <summary>Terms on this page</summary>
       <dl>
-        <dt>EEAS, FIMI</dt><dd>The European External Action Service, the EU's diplomatic service. It reports on foreign
-          information manipulation and interference (FIMI), its term for these operations.</dd>
+        <dt><a href="https://theintelligence.company/glossary/#eeas">EEAS</a>, FIMI</dt><dd>The European External Action Service, the EU's diplomatic service. It reports on foreign
+          information manipulation and interference (FIMI), its term for these
+          <a href="https://theintelligence.company/glossary/#influence-operation">influence operations</a>.</dd>
         <dt>Origin, alignment, our confidence</dt><dd>Origin is where the publisher says the operators worked, never who
           directed them. Alignment is whose interests the publisher says an operation served, where it makes no
-          attribution. Our confidence is about origin only: Low when one publisher states it, Moderate when two
+          attribution. Our <a href="https://theintelligence.company/glossary/#confidence">confidence</a> is about origin only: Low when one publisher states it, Moderate when two
           independent publishers state the same origin; never High.</dd>
-        <dt>DISARM, T0085.001</dt><dd>DISARM is an open catalogue of disinformation tactics and techniques. An id such as
+        <dt><a href="https://theintelligence.company/glossary/#disarm">DISARM</a>, T0085.001</dt><dd>DISARM is an open catalogue of disinformation tactics and techniques. An id such as
           T0085.001 names one technique (here, "Develop AI-Generated Text"). Open a row to see each technique's name
           and the publisher's words that matched; the Method tab lists every rule.</dd>
-        <dt>Disclosure, takedown</dt><dd>A disclosure is one report, bulletin or announcement; it may list several
-          networks the publisher took down or named.</dd>
+        <dt>Disclosure, <a href="https://theintelligence.company/glossary/#takedown">takedown</a>, CIB</dt><dd>A disclosure is one report, bulletin or announcement; it may list several
+          networks the publisher took down or named. A takedown is a platform removing a network's accounts. Meta calls
+          the networks it removes <a href="https://theintelligence.company/glossary/#cib">coordinated inauthentic behaviour</a> (CIB): fake accounts working
+          together to mislead people about who is behind them.</dd>
         <dt>Reported activity: active, quiet</dt><dd>An independent reporter wrote about a tracked operation. Active
           means a report in the last 180 days; quiet means none since, which is not evidence that it stopped.</dd>
         <dt>DFRLab, CheckFirst, CORRECTIV</dt><dd>Independent researchers: the Atlantic Council's Digital Forensic
@@ -97,7 +103,7 @@
   </section>
 
   <section class="card" aria-labelledby="mx-h">
-    <div class="card-head"><h2 id="mx-h">Origin by target</h2>
+    <div class="card-head"><h2 id="mx-h" title="Origin by target">Where operators worked, by country targeted</h2>
       <p class="muted small">Networks counted by the origin the publisher states (rows) and the target countries it names
         (columns). Google names no targets, so its networks count under "none named", as do OpenAI's unless its feed summary
         states a target country. Regions such as "Sub-Saharan Africa" are in the table below.</p></div>
@@ -156,7 +162,7 @@
         A technique is attached only when a rule below matches the publisher's own words. It is Undertow's reading
         ("mapped"), not the publisher's claim. <strong id="rules-status"></strong></p>
       <div class="scroll" tabindex="0" role="region" aria-labelledby="dis-h"><table id="rules" class="plain" data-tic-fold></table></div>
-      <h3 id="bl-h">Baseline: each publisher against its own record</h3>
+      <h3 id="bl-h" title="Baseline: each publisher against its own record">Each publisher against its own record (<a href="https://theintelligence.company/glossary/#baseline">baseline</a>)</h3>
       <p>These are counts of what each publisher chose to disclose, not of influence activity. Each publisher is read at
         its own grain and is never added to another's. A period whose count is outside the range of its own previous 8
         periods is marked “above” or “below”. A marked period is rated unusual only while the rule marks no more than
@@ -191,13 +197,14 @@
 </main>
 
 <footer class="wrap foot small muted">
-  <p>Undertow, The Intelligence Company. Public information only, non-commercial. A STIX 2.1 bundle and a tic-feed/2 feed
+  <p>Undertow, The Intelligence Company. Public information only, non-commercial. A <a href="https://theintelligence.company/glossary/#stix">STIX 2.1</a> bundle and a tic-feed/2 feed
     are linked below. Not affiliated with any publisher named here.</p>
   <nav class="tic-data" aria-label="Data and downloads"><span class="tic-data-k">Data and downloads</span>
     <a href="data/feed.geojson">Feed (GeoJSON)</a>
     <a href="data/stix.json">STIX 2.1 (JSON)</a>
     <a href="data/events.json">Calendar (JSON)</a>
-    <a href="https://github.com/metacog-osint/undertow">Source code</a></nav>
+    <a href="https://github.com/metacog-osint/undertow">Source code</a>
+    <a href="https://theintelligence.company/glossary/">Plain-language glossary</a></nav>
 </footer>
 <script src="app.js"></script>
 </body>
