@@ -42,7 +42,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # No token is left in .git/config: later steps run third-party code (wrangler, from npm). Only the History
+      # step's push is given one, for that one command.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - uses: actions/setup-node@v7
@@ -93,6 +97,8 @@ jobs:
       # never the working tree, which holds the build's site/ files). No rebase, so nothing unstaged can stop it.
       - name: History (history/, and site/data/ended.geojson)
         id: history
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git fetch -q --depth=1 origin main && git checkout -q FETCH_HEAD -- history 2>/dev/null \
             || echo "::warning::could not take history/ from main's tip; using this checkout's"
@@ -104,11 +110,17 @@ jobs:
           git config user.name "undertow-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           stamp="history: $(date -u +%Y-%m-%dT%H:%MZ)"
+          # The checkout left no credentials, so the push carries the workflow's token itself, as a header on that
+          # one command (never written to .git/config). The fetches need none: the repository is public.
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
           for i in 1 2 3; do
             git fetch -q --depth=1 origin main && git reset -q --mixed FETCH_HEAD || { sleep $((i * 15)); continue; }
             git add history
             git diff --cached --quiet -- history && { echo "history: nothing new"; exit 0; }
-            git commit -q -m "$stamp" && git push -q origin HEAD:main && exit 0
+            git commit -q -m "$stamp" \
+              && git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push -q origin HEAD:main \
+              && exit 0
             echo "::warning::history push attempt $i failed"
             sleep $((i * 15))
           done
@@ -158,7 +170,21 @@ jobs:
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::secret TIC_ARCHIVE_TOKEN is not set, so nothing went to the private archive"; exit 1
           fi
-          python tools/tic_archive.py put --program undertow --lane raw --src data/raw \
+          # GitHub's API fails now and then with nothing wrong here (HTTP 502 on a read of the archive's releases
+          # failed one run after a good deploy). Each put is tried three times, 20 s and 60 s apart. A try that
+          # fails before the last shows its ::error:: lines as warnings, so a green run carries no error. A put
+          # replaces nothing, so a second try after a half-finished one only adds a snapshot.
+          retry() {
+            err="$RUNNER_TEMP/archive-put.err"
+            for wait in 0 20 60; do
+              if [ "$wait" != 0 ]; then echo "::warning::private archive: that put failed; trying again in ${wait} s"; sleep "$wait"; fi
+              if "$@" 2> "$err"; then cat "$err" >&2; return 0; fi
+              if [ "$wait" != 60 ]; then sed 's/^::error::/::warning::/' "$err" >&2; fi
+            done
+            cat "$err" >&2
+            return 1
+          }
+          retry python tools/tic_archive.py put --program undertow --lane raw --src data/raw \
             --exclude 'meta-network/*' \
             --exclude 'dfrlab-rss/*' --exclude 'checkfirst-rss/*' --exclude 'correctiv-rss/*'
       # What this public repository keeps only for a while or replaces, to the same private archive, one lane each
@@ -192,20 +218,31 @@ jobs:
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::secret TIC_ARCHIVE_TOKEN is not set, so history/, the run snapshot and site/ did not reach the private archive"; exit 1
           fi
+          # Each put is tried three times, as in the step above.
+          retry() {
+            err="$RUNNER_TEMP/archive-put.err"
+            for wait in 0 20 60; do
+              if [ "$wait" != 0 ]; then echo "::warning::private archive: that put failed; trying again in ${wait} s"; sleep "$wait"; fi
+              if "$@" 2> "$err"; then cat "$err" >&2; return 0; fi
+              if [ "$wait" != 60 ]; then sed 's/^::error::/::warning::/' "$err" >&2; fi
+            done
+            cat "$err" >&2
+            return 1
+          }
           failed=0
           if [ "$HISTORY" = "success" ]; then
-            python tools/tic_archive.py put --program undertow --lane history --src history || failed=1
+            retry python tools/tic_archive.py put --program undertow --lane history --src history || failed=1
           else
             echo "history: the History step did not run, so history/ was not archived"
           fi
           if [ "$CHECKED" = "success" ]; then
-            python tools/tic_archive.py put --program undertow --lane state --src data \
+            retry python tools/tic_archive.py put --program undertow --lane state --src data \
               --exclude 'raw/*' --exclude 'triage.jsonl' || failed=1
           else
             echo "state: the last check did not pass this run, so the snapshot was not archived"
           fi
           if [ "$DEPLOYED" = "true" ]; then
-            python tools/tic_archive.py put --program undertow --lane site --src site || failed=1
+            retry python tools/tic_archive.py put --program undertow --lane site --src site || failed=1
           else
             echo "site: not deployed this run (the deploy failed or was skipped), so not archived"
           fi
