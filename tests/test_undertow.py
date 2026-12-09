@@ -270,6 +270,7 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(pw["us_person_data"], "organizations")
         # Falsos Amigos: an origin at the "linked to" level, the outlet linked, no operator
         self.assertEqual((fa["operation"]["origin"], fa["operation"]["origin_level_stated"]), (["CN"], "moderate"))
+        self.assertEqual(fa["operation"]["alignment"], [])
         self.assertEqual(fa["operation"]["sponsor"], [])
         self.assertEqual([(a["role"], a["actor_type"], a["country"]) for a in fa["actors"]],
                          [("responsible", "unknown", "CN"), ("unknown", "media", "CN")])
@@ -286,6 +287,7 @@ class Pipeline(unittest.TestCase):
         rows = {r["id"]: r for r in self.page["items"]}
         self.assertEqual(rows[pw["id"]]["orgs"], [])
         self.assertEqual([o["name"] for o in rows[pw["id"]]["linked_orgs"]], ["Haimai"])
+        self.assertEqual(sum("linked_orgs" in r for r in rows.values()), 2)      # only where there is one
         self.assertEqual([o["name"] for o in rows[fa["id"]]["linked_orgs"]], ["China Global Television Network"])
         # STIX: an identity and related-to with the publisher's words; no threat-actor, attributed-to or location
         objs = self.stix["objects"]
@@ -982,6 +984,8 @@ class Lanes(unittest.TestCase):
         self.assertEqual((by_id["paperwall"]["origin"], by_id["paperwall"]["alignment"]), ([], ["CN"]))
         self.assertNotIn("country", by_id["paperwall"]["linked_orgs"][0])      # the report gives the firm no country
         self.assertEqual(by_id["falsos-amigos"]["origin_level"], "moderate")
+        # "Aligned" is the report's word for sets it leaves unattributed; it says "linked", never "aligned", of this one.
+        self.assertEqual(by_id["falsos-amigos"]["alignment"], [])
         pg = eeas.check_page((FIX / "eeas_fimi_page.html").read_bytes(), reg)
         self.assertEqual(pg, {"listed": True, "newer_report": None})
         self.assertEqual(eeas.check_page(b"<a>Read the 5th EEAS Report on FIMI threats</a>", reg)["newer_report"], 5)

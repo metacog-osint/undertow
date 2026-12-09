@@ -322,7 +322,7 @@ def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict
                      "corroborated_by": r.get("corroborated_by") or [], "withheld": r.get("withheld", 0),
                      "url": r["url"], "disclosure": r["disclosure"], "languages": r.get("languages") or [],
                      "orgs": [o["name"] for o in r.get("orgs") or []], "grade": p["sources"][0]["grade"],
-                     "linked_orgs": r.get("linked_orgs") or [],
+                     **({"linked_orgs": r["linked_orgs"]} if r.get("linked_orgs") else {}),
                      "listed_by": p["operation"]["listed_by"],
                      "reporter": p["sources"][0]["publisher"], "activity": r.get("activity"),
                      "designation": r.get("designation"), "operations_via_org": r.get("operations_via_org") or []})
