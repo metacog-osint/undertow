@@ -16,7 +16,8 @@
    rated periods before a single flag can stay within 5%. A period still being filled (`closed` false) is never
    rated "below", since its count can still grow; "above" can only stay true. The takedown items stay routine.
 2. Ongoing (named operations): persistence per operation: distinct disclosures and reports, publishers acting,
-   last sighting, months since; state "active" or "quiet" at a fixed 6-month window, never "ended".
+   last sighting, months since; state "active" or "quiet" at the reported-activity items' own window
+   (activity.QUIET_DAYS, 180 days), never "ended".
 3. Emerging: the watch register's closing (UT-IND-3, UT-IND-4) stays in analysis/activity; nothing here.
 Across layers: a half-year technique mix from the DISARM rules (share of platform items each technique was mapped
 on). No warning tier anywhere.
@@ -33,12 +34,13 @@ from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 
+from .activity import QUIET_DAYS, state as activity_state
+
 ROOT = Path(__file__).resolve().parents[1]
 REGISTER = ROOT / "config" / "register" / "google-tag-2024-2025.json"
 TAG_URL = "https://blog.google/threat-analysis-group/tag-bulletin-q{q}-{y}/"
 TAG_QUARTERS = [(y, q) for y in (2024, 2025) for q in (1, 2, 3, 4)]
 TRAILING = 8
-QUIET_MONTHS = 6
 PLATFORMS = ("meta", "google", "openai", "tiktok")
 GRAIN = {"google": "bulletin (quarter)", "meta": "report", "tiktok": "report", "openai": "calendar quarter"}
 ZERO_FILL = ("openai",)   # a calendar quarter of a feed read whole: a quarter with no posts counts 0
@@ -248,7 +250,8 @@ def ongoing(records: list[dict], today: date) -> list[dict]:
         out.append({"operation": name, "disclosures": len(o["disclosures"]), "reports": o["reports"],
                     "publishers_acting": sorted(o["publishers"]), "reporters": sorted(o["reporters"]),
                     "last_sighting": o["last"], "months_since": months,
-                    "state": "active" if months is not None and months < QUIET_MONTHS else "quiet"})
+                    # the same window as the operation's reported-activity items, so the two never disagree
+                    "state": activity_state(o["last"], today) if o["last"] else "quiet"})
     return out
 
 
@@ -285,7 +288,7 @@ def build(records: list[dict], today: date, reg: dict | None = None, read_on: di
                  "activity. Dismantled only: " + RULE + " No warning tier."),
         "rule": RULE,
         "dismantled": dismantled(records, reg, today, read_on),
-        "ongoing": {"quiet_after_months": QUIET_MONTHS, "operations": ongoing(records, today)},
+        "ongoing": {"quiet_after_days": QUIET_DAYS, "operations": ongoing(records, today)},
         "technique_mix": technique_mix(records),
         "google_tag_register": [{"year": p["year"], "quarter": p["quarter"], "url": p["url"], "updated": p["updated"],
                                  "entries": len(p["entries"]), "unparsed": p["unparsed"]}
