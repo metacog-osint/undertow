@@ -320,6 +320,13 @@ def check_watch(reg: dict) -> list[str]:
                                    and re.fullmatch(r"\d{4}-\d{2}(-\d{2})?", ap.get("to") or "")
                                    and ap["from"] <= ap["to"]):
             errs.append(f"{rid}: activity_period needs from and to as YYYY-MM or YYYY-MM-DD, from not after to")
+        elif ap is not None:
+            # A report cannot cover activity later than itself: a period that runs past the last report means the
+            # reporter updated its page, and that update's date belongs in last_report (else the item reads quiet).
+            newest = ((row.get("last_report") or row.get("first_report") or {}).get("date") or "")[:len(ap["to"])]
+            if newest and ap["to"] > newest:
+                errs.append(f"{rid}: activity_period ends {ap['to']}, after the last report ({newest}); "
+                            "enter the report's update as last_report")
     return errs
 
 

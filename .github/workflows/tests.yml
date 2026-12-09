@@ -1,5 +1,7 @@
 name: tests
 # Runs the same tests as update.yml on every pull request to main, so a PR has a check to read at its head sha.
+# The tests include a full build and `check` (registers, feed linter, STIX, leak scan) on the recorded replies
+# (tests/test_site_build.py), so a change that would fail update.yml's check on that data fails here first.
 # No secrets, no deploy, no release writes, and a read-only token.
 on:
   pull_request:

@@ -163,6 +163,31 @@ class SiteBuild(unittest.TestCase):
         ids = [o["id"] for o in self.data["data/stix.json"]["objects"]]
         self.assertEqual(len(ids), len(set(ids)))
 
+    def test_check_passes_on_the_recorded_build(self):
+        """`check` as update.yml runs it after the build (registers, feed linter, STIX, leak scan, watch register,
+        listings), on the site built from the recorded replies: a pull request that would fail that step on this
+        data fails its own check first."""
+        root = Path(tempfile.mkdtemp(prefix="undertow-site-check-"))
+        self.addCleanup(shutil.rmtree, root, True)
+        shutil.copytree(ROOT / "doctrine", root / "doctrine", ignore=shutil.ignore_patterns("kit"))
+        shutil.copytree(ROOT / "config", root / "config")
+        shutil.copytree(self.site, root / "site")
+        self.assertEqual(cli.check_all(root), [])
+
+    def test_check_reports_a_feed_item_the_linter_refuses(self):
+        root = Path(tempfile.mkdtemp(prefix="undertow-site-check-bad-"))
+        self.addCleanup(shutil.rmtree, root, True)
+        shutil.copytree(ROOT / "doctrine", root / "doctrine", ignore=shutil.ignore_patterns("kit"))
+        shutil.copytree(ROOT / "config", root / "config")
+        shutil.copytree(self.site, root / "site")
+        feed_path = root / "site" / "data" / "feed.geojson"
+        doc = json.loads(feed_path.read_text(encoding="utf-8"))
+        feat = next(f for f in doc["features"] if f["properties"].get("actors"))
+        feat["properties"]["actors"][0]["country"] = "Russia"        # a printed name where a code belongs
+        feed_path.write_text(json.dumps(doc), encoding="utf-8")
+        errs = cli.check_all(root)
+        self.assertTrue(any(feat["properties"]["id"] in e and "country" in e for e in errs), errs[:3])
+
     def test_check_fails_when_there_is_no_build(self):
         empty = Path(tempfile.mkdtemp(prefix="undertow-site-empty-"))
         self.addCleanup(shutil.rmtree, empty, True)

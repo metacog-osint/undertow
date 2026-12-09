@@ -96,6 +96,21 @@ class OngoingAndMixTest(unittest.TestCase):
         self.assertEqual(rows["op-b"]["state"], "quiet")       # 8 months since 12 Mar
         self.assertEqual({o["state"] for o in rows.values()} - {"active", "quiet"}, set())
 
+    def test_ongoing_state_is_the_reported_activity_items_state(self):
+        """One window: an operation is never active in the Ongoing table and quiet on its own item, or the other
+        way round. 1 Mar to 29 Aug 2026 is 181 days but under six calendar months."""
+        from undertow import activity
+        for last, today in (("2026-03-01", date(2026, 8, 28)), ("2026-03-01", date(2026, 8, 29)),
+                            ("2026-01-10", date(2026, 7, 9)), ("2026-01-10", date(2026, 7, 10)),
+                            ("2025-08-31", date(2026, 2, 27)), ("2025-08-31", date(2026, 2, 28))):
+            records = [rec("dfrlab", "-", last + "T00:00:00Z", ops=["op-a"], lane="dfrlab",
+                           activity={"reporter": "dfrlab", "reports": 1, "last_report": last + "T00:00:00Z"})]
+            (row,) = baseline.ongoing(records, today)
+            self.assertEqual(row["state"], activity.state(last, today), (last, today))
+        doc = baseline.build([], date(2026, 11, 19))
+        self.assertEqual(doc["ongoing"]["quiet_after_days"], activity.QUIET_DAYS)
+        self.assertNotIn("quiet_after_months", doc["ongoing"])
+
     def test_technique_mix_per_publisher(self):
         records = [rec("openai", "o", "2025-02-01T00:00:00Z", disarm=["T0085.001"], key="o1"),
                    rec("openai", "o", "2025-03-01T00:00:00Z", key="o2"),

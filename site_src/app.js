@@ -395,7 +395,7 @@
     html += '<p class="small muted">Google’s 2024 and 2025 bulletins come from a counts-only register (the bulletin’s month, linked-to country and asset counts; no bulletin text). Counts of what the publisher chose to disclose, not of activity.</p>';
     var ops = (B.ongoing || {}).operations || [];
     html += "<h4>Ongoing: named operations</h4>";
-    html += '<p class="small muted">Active means a disclosure or report in the last ' + esc((B.ongoing || {}).quiet_after_months || 6) + ' months; quiet means none since. Never “ended”: a quiet operation may simply not have been reported on.</p>';
+    html += '<p class="small muted">Active means a disclosure or report in the last ' + esc((B.ongoing || {}).quiet_after_days || 180) + ' days; quiet means none since. Never “ended”: a quiet operation may simply not have been reported on.</p>';
     html += '<div class="scroll" tabindex="0" role="region" aria-label="Named operations, persistence"><table class="plain"><thead><tr><th scope="col">Operation</th><th scope="col">Publishers acting</th><th scope="col">Disclosures</th><th scope="col">Reports</th><th scope="col">Last sighting</th><th scope="col">State</th></tr></thead><tbody>' +
       ops.map(function (o) {
         return "<tr><td>" + esc(o.operation) + "</td><td>" + esc((o.publishers_acting || []).map(function (x) { return PUB[x] || x; }).join(", ") || "none") + "</td><td>" + o.disclosures + "</td><td>" + o.reports + "</td><td>" + esc(o.last_sighting) + " (" + plural(o.months_since, "month") + " ago)</td><td><span class=\"badge" + (o.state === "active" ? "" : " badge-warn") + '">' + esc(o.state) + "</span></td></tr>";

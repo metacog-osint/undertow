@@ -191,7 +191,7 @@ class TestWorkflowLanes(unittest.TestCase):
         flat = re.sub(r"\\\n\s*", " ", text)
         for var, value, lane in (("HISTORY", "success", "history"), ("CHECKED", "success", "state"),
                                  ("DEPLOYED", "true", "site")):
-            self.assertRegex(flat, rf'if \[ "\${var}" = "{value}" \]; then\s+python tools/tic_archive\.py put '
+            self.assertRegex(flat, rf'if \[ "\${var}" = "{value}" \]; then\s+retry python tools/tic_archive\.py put '
                                    rf'--program undertow --lane {lane} ')
 
     def test_what_the_workflow_keeps_for_a_while_is_inside_the_archived_folders(self):
@@ -204,6 +204,100 @@ class TestWorkflowLanes(unittest.TestCase):
         self.assertTrue(cached.startswith("data/") and not cached.startswith("data/raw"))
         self.assertIn("git add history\n", step("History"))
         self.assertIn("pages deploy site --project-name", step("Deploy site/"))
+
+
+def bash_works() -> bool:
+    try:
+        r = subprocess.run(["bash", "-c", "echo ok"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0 and r.stdout.strip() == "ok"
+
+
+class TestArchivePutsAreRetried(unittest.TestCase):
+    """GitHub's API fails now and then (an HTTP 502 failed one run after a good deploy), so each put to the private
+    archive is tried three times before the run turns red."""
+
+    STEP_NAMES = ("Private archive (raw replies, to tic-archive)", NEW_STEP)
+
+    def retry_function(self, name: str) -> str:
+        m = re.search(r"(?m)^ +retry\(\) \{\n(?:.*\n)*? +\}\n", STEPS[name])
+        self.assertIsNotNone(m, name)
+        return m.group(0)
+
+    def test_every_put_goes_through_retry(self):
+        puts = 0
+        for name in self.STEP_NAMES:
+            body = STEPS[name].split("retry() {", 1)[1]
+            for m in re.finditer(r"(\S+) python tools/tic_archive\.py put\b", body):
+                self.assertEqual(m.group(1), "retry", name)
+                puts += 1
+        self.assertEqual(puts, 4)                              # raw, history, state, site
+        self.assertEqual(len(put_calls()), 4)
+        self.assertEqual(self.retry_function(self.STEP_NAMES[0]), self.retry_function(self.STEP_NAMES[1]))
+
+    def run_retry(self, fail_times: int) -> subprocess.CompletedProcess:
+        """The workflow's own retry function around a command that fails `fail_times` times, with sleep stubbed."""
+        with tempfile.TemporaryDirectory() as td:
+            script = "\n".join([
+                "sleep() { echo \"slept $1\"; }",
+                self.retry_function(self.STEP_NAMES[0]),
+                "n=0",
+                "cmd() { n=$((n + 1)); if [ \"$n\" -le \"$FAILS\" ]; then echo \"::error::try $n failed\" >&2; return 1; fi; "
+                "echo \"try $n worked\"; }",
+                "retry cmd",                                   # a plain call under -e, as the raw step makes it
+                "echo \"status 0 after $n tries\"",
+            ])
+            env = dict(os.environ, RUNNER_TEMP=Path(td).as_posix(), FAILS=str(fail_times))
+            return subprocess.run(["bash", "-e", "-c", script], capture_output=True, text=True, timeout=60, env=env)
+
+    @unittest.skipUnless(bash_works(), "needs bash")
+    def test_retry_tries_three_times_and_errors_only_on_the_last(self):
+        ok = self.run_retry(0)
+        self.assertIn("status 0 after 1 tries", ok.stdout)
+        self.assertNotIn("slept", ok.stdout)
+        twice = self.run_retry(2)
+        self.assertIn("status 0 after 3 tries", twice.stdout)
+        self.assertEqual(re.findall(r"slept (\d+)", twice.stdout), ["20", "60"])
+        self.assertNotIn("::error::", twice.stdout + twice.stderr)        # a green run carries no error annotation
+        self.assertEqual(twice.stderr.count("::warning::try"), 2)
+        never = self.run_retry(9)
+        self.assertEqual(never.returncode, 1)                             # the step fails, so the run turns red
+        self.assertNotIn("status", never.stdout)
+        self.assertEqual(re.findall(r"::warning::try (\d)", never.stderr), ["1", "2"])
+        self.assertEqual(never.stderr.count("::error::try 3 failed"), 1)
+        self.assertEqual(never.stderr.count("::error::"), 1)
+
+
+class TestNoTokenLeftForLaterSteps(unittest.TestCase):
+    """The checkout keeps no token in .git/config (a later step runs wrangler from npm); the History step's push
+    carries the workflow's token itself."""
+
+    def test_checkout_keeps_no_credentials(self):
+        (name,) = [n for n in STEPS if n.startswith("actions/checkout@")]
+        self.assertRegex(STEPS[name], r"with:\n\s+persist-credentials: false\n")
+
+    def test_only_the_history_push_and_the_collect_call_get_the_workflow_token(self):
+        holders = [n for n, body in STEPS.items() if "github.token" in body or "secrets.GITHUB_TOKEN" in body]
+        self.assertEqual(sorted(holders), sorted([
+            "History (history/, and site/data/ended.geojson)",
+            "Live collection (a failed lane keeps its last good copy and says so on the page)"]))
+        deploy = STEPS["Deploy site/ to Cloudflare Pages"]
+        self.assertIn("npx --yes wrangler@", deploy)
+        self.assertNotIn("GH_TOKEN", deploy)
+        self.assertNotIn("GITHUB_TOKEN", deploy)
+
+    def test_history_push_authenticates_on_the_command_only(self):
+        text = step("History")
+        self.assertIn("GH_TOKEN: ${{ github.token }}", text)
+        self.assertIn('echo "::add-mask::$auth"', text)
+        flat = re.sub(r"\\\n\s*", " ", text)
+        (push,) = re.findall(r"git [^\n&]*push[^\n&]*", flat)
+        self.assertIn('-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth"', push)
+        self.assertIn("origin HEAD:main", push)
+        self.assertNotIn("git config http", text)               # never written to .git/config
+        self.assertNotIn("git remote set-url", text)
+        self.assertNotIn("x-access-token:$GH_TOKEN@", text)     # nor put in a URL
 
 
 def run_script(text: str) -> str:

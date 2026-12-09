@@ -543,6 +543,31 @@ class Lanes(unittest.TestCase):
         analysis.assess(recs)
         self.assertEqual(recs[0]["confidence"]["confidence"], "low")
 
+    def test_watch_row_period_cannot_run_past_its_last_report(self):
+        """A report cannot cover activity later than itself. A period that ends after the last report means the
+        reporter updated its page; without that update as last_report the item reads quiet while it is active."""
+        row = {"id": "example-net", "operation": "an unnamed network on two platforms",
+               "reporter": {"name": "Example Lab", "grade": "B3", "terms": "read 4 Dec 2026"},
+               "first_report": {"date": "2025-10-05", "url": "https://lab.example/a/"},
+               "countries": [], "activity_period": {"from": "2025-09-15", "to": "2026-09-30"}}
+        reg = {"reporter_hosts": ["https://lab.example/"], "rows": [row]}
+        errs = activity.check_watch(reg)
+        self.assertTrue(any("after the last report" in e for e in errs), errs)
+        today = date(2026, 12, 9)
+        self.assertEqual(activity.watch_records(reg, today)[0]["activity"]["state"], "quiet")
+        row["last_report"] = {"date": "2026-10-01", "url": "https://lab.example/a/"}
+        self.assertEqual(activity.check_watch(reg), [])
+        rec = activity.watch_records(reg, today)[0]
+        self.assertEqual((rec["activity"]["state"], rec["activity"]["last_report"]), ("active", "2026-10-01"))
+        self.assertIn("2026-10-01 (active)", rec["title"])
+        # month precision: a period to 2025-10 is inside a report of October 2025, one to 2025-11 is not
+        for to, ok in (("2025-10", True), ("2025-11", False)):
+            r2 = dict(row, activity_period={"from": "2025-09", "to": to})
+            del r2["last_report"]
+            self.assertEqual(activity.check_watch({"reporter_hosts": reg["reporter_hosts"], "rows": [r2]}) == [], ok, to)
+        # every row of the register itself
+        self.assertEqual(activity.check_watch(activity.load_watch()), [])
+
     def test_watch_label_mid_sentence(self):
         """A watch row's label starts its title capitalised and reads lower-case mid-sentence; acronyms keep theirs.
         Its targets are said to be entered from the report (entered at triage)."""
