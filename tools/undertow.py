@@ -378,7 +378,30 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
         dest = out_dir / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(txt, encoding="utf-8", newline="\n")
+    files.update(build_feeds(feed_doc, out_dir / "feeds"))
     return files
+
+
+# The publishers (an item's first source) that get a feed of their own even when none of their items is in the feed
+# this run, so a subscription never breaks.
+FEED_SOURCES = ("meta-threat-research", "google-iob", "openai-news-rss", "disinfocode-tiktok", "eeas-fimi-4",
+                "dfrlab-rss", "checkfirst-rss", "correctiv-rss", "ofac-sdn", "eu-fsf", "undertow-watch-register")
+
+
+def build_feeds(feed_doc: dict, out: Path) -> dict[str, str]:
+    """Subscribable feeds (kit 0.6.36): Atom and JSON Feed of every item and one pair per publisher (the item's first
+    source), under site/feeds/. Returns the files written, by their path in site/."""
+    from tic_doctrine import feeds as tic_feeds
+    # The kit groups by an item property; the publisher is the first source's id, so it is set on a copy.
+    doc = {**feed_doc, "features": [
+        {**f, "properties": {**f["properties"],
+                             "feed_source": ((f["properties"].get("sources") or [{}])[0] or {}).get("id")}}
+        for f in feed_doc.get("features") or []]}
+    index = tic_feeds.build(doc, out, site=feed.SITE, title="Undertow", by=[("source", "feed_source")],
+                            known={"source": list(FEED_SOURCES)})
+    written = {e["path"]: (out.parent / e["path"]).read_text(encoding="utf-8") for e in index["feeds"]}
+    written[f"{out.name}/index.json"] = (out / "index.json").read_text(encoding="utf-8")
+    return written
 
 
 # Hosts a link in the published output may point to: publishers' disclosure pages and the references we cite.
@@ -397,6 +420,8 @@ ALLOWED_URL_PREFIXES = (
     "https://ofac.treasury.gov/recent-actions", "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/",
     "https://eur-lex.europa.eu/", "https://webgate.ec.europa.eu/fsd/fsf/public/files/",
     "https://data.europa.eu/data/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions",
+    # The format identifiers every Atom and JSON Feed file carries (site/feeds/), not links.
+    "http://www.w3.org/2005/Atom", "https://jsonfeed.org/version/1.1",
 )
 
 
@@ -446,12 +471,16 @@ def check_all(root: Path = ROOT) -> list[str]:
                 errs.append(f"{fid}: DISARM {t} is not in v{disarm.VERSION}")
         if p.get("confidence") == "high":
             errs.append(f"{fid}: confidence High is not possible in this slice (no scored Verdict record)")
+    # The subscribable feeds as built: every file valid and listed in feeds/index.json (kit feeds --check).
+    from tic_doctrine import feeds as tic_feeds
+    errs += [f"site/feeds: {e}" for e in tic_feeds.check_dir(root / "site" / "feeds")]
     bundle = json.loads((data / "stix.json").read_text(encoding="utf-8"))
     errs += [f"stix: {e}" for e in stix.validate(bundle)]
     published = [data / "feed.geojson", data / "stix.json", data / "events.json", data / "snapshot.json",
                  data / "baseline.json"]
     if (data / "ended.geojson").exists():  # written by the history step (tic.py history), served beside the feed
         published.append(data / "ended.geojson")
+    published += sorted(p for p in (root / "site" / "feeds").rglob("*") if p.suffix in (".xml", ".json"))
     errs += leak_scan(published)
     errs += [f"watch register: {e}" for e in activity.check_watch(activity.load_watch())]
     errs += [f"listings: {e}" for e in listings.check(root, known=stix.named_organisations() | stix.linked_organisations())]
