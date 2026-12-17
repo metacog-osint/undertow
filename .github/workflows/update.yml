@@ -128,6 +128,10 @@ jobs:
       - name: Check again, now with site/data/ended.geojson in the leak scan
         id: recheck
         run: python tools/undertow.py check
+      # The feed as it will be served, checked against the tradecraft contract (a NaN or Infinity makes a browser's
+      # JSON.parse refuse the whole file). A failure stops the deploy, so the last good site stays up.
+      - name: Lint the feed
+        run: python doctrine/kit/tic.py lint site/data/feed.geojson --doctrine doctrine
       - name: Keep this run's snapshot for the next run
         uses: actions/cache/save@v6
         with:
