@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from undertow import (activity, analysis, archive, baseline, disarm, eeas, feed, fetch, google, listings, meta, openai_rss, reporters, targets,  # noqa: E402
+from undertow import (activity, analysis, archive, baseline, disarm, eeas, evidence, feed, fetch, google, listings, meta, openai_rss, reporters, targets,  # noqa: E402
                       sanctions, stix, tiktok)
 from tic_doctrine import contract, registers  # noqa: E402
 from tic_doctrine.lint import check_header  # noqa: E402
@@ -296,6 +296,7 @@ def all_records(snap: dict) -> list[dict]:
     activity.place(out)
     targets.apply(out)
     analysis.assess(out)
+    evidence.apply(out)
     return out
 
 
@@ -320,6 +321,7 @@ def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict
                      "behaviours": r.get("behaviours") or [], "page": r.get("page"),
                      "disarm": p["disarm_mapping"], "confidence": p.get("confidence"),
                      "corroborated_by": r.get("corroborated_by") or [], "withheld": r.get("withheld", 0),
+                     "evidence": r.get("evidence_checklist"),
                      "url": r["url"], "disclosure": r["disclosure"], "languages": r.get("languages") or [],
                      "orgs": [o["name"] for o in r.get("orgs") or []], "grade": p["sources"][0]["grade"],
                      **({"linked_orgs": r["linked_orgs"]} if r.get("linked_orgs") else {}),

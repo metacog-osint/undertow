@@ -206,6 +206,18 @@
     return Object.keys(c || {}).filter(function (k) { return typeof c[k] === "number"; }).map(function (k) { return num(c[k]) + " " + (w[k] || k.replace(/_/g, " ")); }).join(", ");
   }
 
+  function evidenceFacts(ev) {
+    if (!ev) { return ""; }
+    var t = ev.technical_evidence, i = ev.independent_check, g = ev.government;
+    var gov = g.value === "attributed" ? "states an origin (" + esc(g.by.join(", ")) + ")" + (g.also_named_by.length ? "; named without one by " + esc(g.also_named_by.join(", ")) : "")
+      : g.value === "named" ? "names the operation, no origin (" + esc(g.by.join(", ")) + ")" : "none names it";
+    return "<ul class=\"small\">" +
+      "<li>Technical evidence published: " + esc(t.value) + " <span class=\"muted\">(" + esc(t.note) + ")</span></li>" +
+      "<li>Independent check: " + (i.value === "yes" ? "yes, also named by " + esc(i.by.join(", ")) : "no" + (i.note ? " <span class=\"muted\">(" + esc(i.note) + ")</span>" : "")) + "</li>" +
+      "<li>Government: " + gov + "</li></ul>" +
+      "<span class=\"small muted\">Recorded facts, not a score; no change to confidence.</span>";
+  }
+
   function activityFacts(it) {
     var a = it.activity, who = it.publisher === "watch" ? it.reporter : PUB[it.publisher];
     var links = (a.report_links || []).slice(0, 12).map(function (x) { return link(x.url, day(x.date)); }).join(", ") +
@@ -260,6 +272,7 @@
       ["Counts", esc(counts(it.counts)) || "none stated"],
       ["Languages", esc((it.languages || []).join(", "))],
       ["Our confidence in origin", it.confidence ? esc(it.confidence) + (it.corroborated_by.length ? " (also named by " + esc(it.corroborated_by.map(function (p) { return p === "eu-eeas" ? "EEAS" : PUB[p] || p; }).join(", ")) + ")" : " (one publisher)") : it.publisher === "dfrlab" ? "none (corroborates that the operation was reported, not its origin)" : "none (no origin stated)"],
+      ["Evidence checklist", evidenceFacts(it.evidence)],
       ["DISARM", (it.disarm || []).map(function (d) { return esc(d.id + " " + d.name) + (d.phrase ? ' (rule ' + esc(d.rule) + ': "' + esc(d.phrase) + '")' : " (rule " + esc(d.rule) + ")"); }).join("; ") || "no rule matched"]
     ].filter(function (f) { return f[1]; });
     if (it.activity) { facts = activityFacts(it); }

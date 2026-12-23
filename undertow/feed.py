@@ -356,6 +356,8 @@ def feature(r: dict, generated: str) -> dict:
         props["operation"]["operations_via_org"] = r.get("operations_via_org") or []
     if r.get("languages"):
         props["operation"]["languages"] = r["languages"]
+    if r.get("evidence_checklist"):
+        props["operation"]["evidence_checklist"] = r["evidence_checklist"]
     if r.get("activity"):
         props["activity"] = r["activity"]
     if r.get("confidence"):
