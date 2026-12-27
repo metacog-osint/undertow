@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config" / "sanctions.json"
 
 # OFAC's Sanctions List Service (the files moved here from www.treasury.gov/ofac/downloads/ in May 2024; it refuses a
-# request without a User-Agent, which fetch.get always sends). Public domain, CC0 in OFAC's own data.json.
+# request without a User-Agent, which fetch.get always sends). Public domain as a US government work.
 OFAC_EXPORTS = "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports"
 OFAC_SDN_CSV = f"{OFAC_EXPORTS}/SDN.CSV"
 OFAC_ALT_CSV = f"{OFAC_EXPORTS}/ALT.CSV"

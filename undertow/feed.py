@@ -73,7 +73,7 @@ SOURCES = {
                                 "Undertow tracks. A newsroom often reports other researchers' findings, so it is "
                                 "graded B3; Undertow does not read its attribution."},
     "ofac": {"id": "ofac-sdn", "publisher": "US Treasury, Office of Foreign Assets Control (OFAC)", "grade": "A1",
-             "licence": "US government work, public domain (CC0 in OFAC's data catalogue); organisations only, no person named",
+             "licence": "US government work, public domain by US law; organisations only, no person named",
              "independence_group": "us-treasury-ofac", "source_type": "official list",
              "descriptor": "OFAC's Specially Designated Nationals (SDN) list, read whole each run: organisations "
                            "designated under the US programme on foreign interference in elections, and organisations a "
