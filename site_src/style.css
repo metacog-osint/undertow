@@ -93,7 +93,7 @@ main a:hover, main a:focus { text-decoration: underline; }
 table { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
 th { color: var(--muted); font-weight: 600; }
-tr:last-child td { border-bottom: none; }
+tr:last-child td, tbody tr:last-child th { border-bottom: none; }
 table.plain td { vertical-align: top; min-width: 120px; }
 table.matrix th, table.matrix td { text-align: center; white-space: nowrap; padding: 4px 6px; font-size: 0.8rem; }
 table.matrix th.rowh { text-align: left; }
