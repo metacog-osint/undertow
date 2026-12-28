@@ -1,17 +1,40 @@
 # Undertow
 
-The Intelligence Company's influence-operations layer: covert influence operations that Meta, Google, OpenAI, TikTok
-and the EEAS have publicly disrupted or named, at operation level, with DISARM v1.6.1 techniques and a STIX 2.1
-export. Origin is the publisher's judgment of where the operators worked and is never read as sponsorship. No
-indicator values, account handles, URLs, domains or names of individuals are kept.
+Undertow is a register of the covert influence operations that Meta, Google, OpenAI, Anthropic, TikTok and the EU's
+diplomatic service (EEAS) have publicly disrupted or named.
+
+**Live site: <https://undertow.theintelligence.company>**
+
+[![A chart of disclosed influence operations since January 2024, one row per publisher](site_src/og-card.png)](https://undertow.theintelligence.company)
+
+Each entry records who disclosed the operation and when, where the publisher says the operators worked, whom they
+targeted, and which DISARM v1.6.1 techniques the publisher's words describe. The whole register is published as a
+[GeoJSON feed](https://undertow.theintelligence.company/data/feed.geojson) and a
+[STIX 2.1 bundle](https://undertow.theintelligence.company/data/stix.json).
+
+- **Origin is the publisher's judgment of where the operators worked.** It is never read as who directed them.
+- **Two other kinds of entry are kept apart:** reports by independent researchers (DFRLab, CheckFirst, CORRECTIV) and
+  the G7 Rapid Response Mechanism, and organisations under US or EU sanctions for this activity.
+- **Nothing identifies a person or an account.** No indicator values, account handles, URLs, domains or names of
+  individuals are kept.
+- **Counts show what publishers chose to disclose,** not how much influence activity there is.
+
+## Method
+
+[`doctrine/method.md`](doctrine/method.md) says how each source is read,
+[`doctrine/confidence-mapping.md`](doctrine/confidence-mapping.md) how confidence is set, and
+[`doctrine/sources.json`](doctrine/sources.json) lists every source with its terms and grade.
+
+## Run it
+
+Python 3.12 or later, standard library only.
 
 ```bash
 python tools/undertow.py collect && python tools/undertow.py build && python tools/undertow.py check
 python -m unittest discover -s tests
 ```
 
-Method: `doctrine/method.md`. Confidence: `doctrine/confidence-mapping.md`.
-Standard library only (Python 3.12+).
+The link-preview image is drawn by hand with `tools/make_card.py`, which needs Pillow.
 
 ## Licence
 

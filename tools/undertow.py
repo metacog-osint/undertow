@@ -26,12 +26,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from undertow import (activity, analysis, archive, baseline, disarm, eeas, evidence, feed, fetch, google, listings, meta, openai_rss, reporters, targets,  # noqa: E402
+from undertow import (activity, analysis, anthropic, archive, baseline, disarm, eeas, evidence, feed, fetch, google, listings, meta, openai_rss, reporters, targets,  # noqa: E402
                       sanctions, stix, tiktok)
 from tic_doctrine import contract, registers  # noqa: E402
 from tic_doctrine.lint import check_header  # noqa: E402
 
-LANES = ["meta", "google", "openai", "tiktok", "eeas", "dfrlab", "checkfirst", "correctiv", "ofac", "eusanctions", "watch"]
+LANES = ["meta", "google", "openai", "anthropic", "tiktok", "eeas", "dfrlab", "checkfirst", "correctiv", "ofac", "eusanctions", "watch"]
 REPORTER_LANES = list(reporters.REPORTERS)          # report records; folded into reported-activity items at build
 TRIAGE_PATH = ROOT / "data" / "triage.jsonl"         # private: reporters' headlines; never published, never in Actions
 
@@ -109,6 +109,17 @@ def _lane_openai(raw_dir, prev, getter):
         raise ValueError(f"RSS parsed to {len(items)} items")
     ops, roundups = openai_rss.build_records(items)
     return {"records": ops, "extra": {"rss_items": len(items), "roundups": roundups}}, [rec]
+
+
+def _lane_anthropic(raw_dir, prev, getter):
+    """The hand-entered register; nothing is fetched (anthropic.py says why)."""
+    reg = anthropic.load_register()
+    errs = anthropic.check_register(reg)
+    if errs:
+        raise ValueError("Anthropic register: " + "; ".join(errs[:5]))
+    return {"records": anthropic.build_records(reg),
+            "extra": {"reports": [{k: r[k] for k in ("id", "title", "published", "url", "read_on")} for r in reg["reports"]],
+                      "read_on": max(r["read_on"] for r in reg["reports"])}}, []
 
 
 def _lane_tiktok(raw_dir, prev, getter):
@@ -231,7 +242,8 @@ def _lane_watch(raw_dir, prev, getter):
                                                               "reporter_hosts": reg.get("reporter_hosts") or []}}, []
 
 
-LANE_FN = {"meta": _lane_meta, "google": _lane_google, "openai": _lane_openai, "tiktok": _lane_tiktok, "eeas": _lane_eeas,
+LANE_FN = {"meta": _lane_meta, "google": _lane_google, "openai": _lane_openai, "anthropic": _lane_anthropic,
+           "tiktok": _lane_tiktok, "eeas": _lane_eeas,
            **{lane: _reporter_lane(lane) for lane in REPORTER_LANES}, "ofac": _lane_ofac, "eusanctions": _lane_eusanctions,
            "watch": _lane_watch}
 
@@ -316,7 +328,8 @@ def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict
                      "target_regions": r.get("target_regions") or [], "countries_named": r.get("countries_named") or [],
                      "audience": r.get("audience"),
                      "operation_name": r.get("operation_name"), "named_operations": r.get("named_operations") or [],
-                     "counts": r.get("counts") or {}, "platforms": r.get("platforms") or [],
+                     "counts": r.get("counts") or {}, "counts_wording": r.get("counts_wording"),
+                     "breakout_category": r.get("breakout_category"), "platforms": r.get("platforms") or [],
                      "summary": p["summary"], "publisher_text": r.get("summary"), "publisher_text_note": r.get("summary_note"),
                      "behaviours": r.get("behaviours") or [], "page": r.get("page"),
                      "disarm": p["disarm_mapping"], "confidence": p.get("confidence"),
@@ -337,7 +350,7 @@ def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict
                                                              for o in __import__("undertow.text", fromlist=["x"]).operations()]}
 
 
-def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str]:
+def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str | bytes]:
     snap_path = root / "data" / "snapshot.json"
     if snapshot is None:
         if not snap_path.exists():
@@ -371,7 +384,9 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     if src_dir.exists():
         for p in sorted(src_dir.rglob("*")):
             if p.is_file():
-                files[p.relative_to(src_dir).as_posix()] = p.read_text(encoding="utf-8")
+                # The link-preview image is the one binary file; everything else is text.
+                files[p.relative_to(src_dir).as_posix()] = (p.read_bytes() if p.suffix == ".png"
+                                                            else p.read_text(encoding="utf-8"))
     for p in sorted((root / "doctrine").glob("*.md")):
         files[f"doctrine/{p.name}"] = p.read_text(encoding="utf-8")
     out_dir = root / "site"
@@ -379,14 +394,17 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     for rel, txt in files.items():
         dest = out_dir / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(txt, encoding="utf-8", newline="\n")
+        if isinstance(txt, bytes):
+            dest.write_bytes(txt)
+        else:
+            dest.write_text(txt, encoding="utf-8", newline="\n")
     files.update(build_feeds(feed_doc, out_dir / "feeds"))
     return files
 
 
 # The publishers (an item's first source) that get a feed of their own even when none of their items is in the feed
 # this run, so a subscription never breaks.
-FEED_SOURCES = ("meta-threat-research", "google-iob", "openai-news-rss", "disinfocode-tiktok", "eeas-fimi-4",
+FEED_SOURCES = ("meta-threat-research", "google-iob", "openai-news-rss", "anthropic-threat-reports", "disinfocode-tiktok", "eeas-fimi-4",
                 "dfrlab-rss", "checkfirst-rss", "correctiv-rss", "ofac-sdn", "eu-fsf", "undertow-watch-register")
 
 
@@ -414,6 +432,7 @@ ALLOWED_URL_PREFIXES = (
     "https://transparency.meta.com/", "https://blog.google/security/", "https://openai.com/index/",
     "https://blog.google/threat-analysis-group/tag-bulletin-",
     "https://openai.com/news/", "https://openai.com/global-affairs/", "https://disinfocode.eu/",
+    "https://www.anthropic.com/news/", "https://www.anthropic.com/threat-intelligence",
     "https://www.eeas.europa.eu/", "https://undertow.theintelligence.company", "https://theintelligence.company",
     "https://github.com/DISARMFoundation/", "https://raw.githubusercontent.com/DISARMFoundation/",
     "https://docs.oasis-open.org/", "https://github.com/metacog-osint/tic-doctrine", "https://creativecommons.org/",
@@ -484,6 +503,7 @@ def check_all(root: Path = ROOT) -> list[str]:
         published.append(data / "ended.geojson")
     published += sorted(p for p in (root / "site" / "feeds").rglob("*") if p.suffix in (".xml", ".json"))
     errs += leak_scan(published)
+    errs += [f"Anthropic register: {e}" for e in anthropic.check_register(anthropic.load_register())]
     errs += [f"watch register: {e}" for e in activity.check_watch(activity.load_watch())]
     errs += [f"listings: {e}" for e in listings.check(root, known=stix.named_organisations() | stix.linked_organisations())]
     if TRIAGE_PATH.exists():

@@ -38,7 +38,17 @@
     {"id": "sponsored-discontent", "name": "Sponsored Discontent", "aliases": [], "origin": "CN"},
     {"id": "data-center-bandwagon", "name": "Data Center Bandwagon", "aliases": [], "origin": "CN"},
     {"id": "tech-and-tariffs", "name": "Tech and Tariffs", "aliases": [], "origin": "CN"},
-    {"id": "cyber-special-operations", "name": "Cyber Special Operations", "aliases": [], "origin": "CN"}
+    {"id": "cyber-special-operations", "name": "Cyber Special Operations", "aliases": [], "origin": "CN"},
+    {"id": "gtg-04001", "name": "GTG-04001", "aliases": [], "origin": "RU"},
+    {"id": "gtg-54002", "name": "GTG-54002", "aliases": [], "origin": "FR"},
+    {"id": "gtg-84005", "name": "GTG-84005", "aliases": [], "origin": "TR"},
+    {"id": "gtg-24015", "name": "GTG-24015", "aliases": [], "origin": "RU"},
+    {"id": "gtg-34001", "name": "GTG-34001", "aliases": [], "origin": "IR"},
+    {"id": "gtg-54006", "name": "GTG-54006", "aliases": [], "origin": "BD"},
+    {"id": "gtg-84006", "name": "GTG-84006", "aliases": []},
+    {"id": "gtg-54004", "name": "GTG-54004", "aliases": [], "origin": "KE"},
+    {"id": "gtg-84002", "name": "GTG-84002", "aliases": [], "origin": "AE"},
+    {"id": "gtg-23003", "name": "GTG-23003", "aliases": [], "origin": "RU"}
   ],
   "organisations": {
     "note": "Standing listings of the organisations above, one row per list, each read from the publisher's own notice on 16 Nov 2026 (16 Nov 2026). Lists: OFAC SDN, EU, UK, France and Canada. France's register restates the EU's act for all three Russian organisations (its legal basis is (UE) 2023/1563), so it has no row of its own. Haimai and China Global Television Network, which the EEAS links to an operation without naming them as operators, are on none of the five lists (Headwind's copies of 12 to 16 Nov 2026). A listing says a government acted against the organisation; it corroborates the operator a publisher names, never an origin, and changes no confidence. Organisations only: never a person named in the same notice.",

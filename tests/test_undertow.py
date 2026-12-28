@@ -287,7 +287,8 @@ class Pipeline(unittest.TestCase):
         rows = {r["id"]: r for r in self.page["items"]}
         self.assertEqual(rows[pw["id"]]["orgs"], [])
         self.assertEqual([o["name"] for o in rows[pw["id"]]["linked_orgs"]], ["Haimai"])
-        self.assertEqual(sum("linked_orgs" in r for r in rows.values()), 2)      # only where there is one
+        linked = sorted(r["publisher"] for r in rows.values() if "linked_orgs" in r)
+        self.assertEqual(linked, ["anthropic", "anthropic", "eeas", "eeas"])     # only where there is one
         self.assertEqual([o["name"] for o in rows[fa["id"]]["linked_orgs"]], ["China Global Television Network"])
         # STIX: an identity and related-to with the publisher's words; no threat-actor, attributed-to or location
         objs = self.stix["objects"]

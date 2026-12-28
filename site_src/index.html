@@ -4,8 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23142235'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23e3a83b' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23e3a83b'/%3E%3C/svg%3E">
-<title>Undertow: influence operations</title>
-<meta name="description" content="Covert influence operations that Meta, Google, OpenAI, TikTok and the EEAS have publicly disrupted or named, at operation level, with DISARM techniques and a STIX 2.1 export. Origin is the publisher's judgment, never a finding of sponsorship.">
+<title>Undertow: a register of disclosed influence operations</title>
+<meta name="description" content="Covert influence operations that Meta, Google, OpenAI, Anthropic, TikTok and the EU's diplomatic service have disrupted or named, with techniques and a STIX export.">
+<link rel="canonical" href="https://undertow.theintelligence.company/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Intelligence Company">
+<meta property="og:title" content="Undertow: influence operations that platforms and governments have disclosed">
+<meta property="og:description" content="Covert influence operations that Meta, Google, OpenAI, Anthropic, TikTok and the EU's diplomatic service have disrupted or named, with techniques and a STIX export.">
+<meta property="og:url" content="https://undertow.theintelligence.company/">
+<meta property="og:image" content="https://undertow.theintelligence.company/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A chart of disclosed influence operations by publisher since January 2024, one row each for Meta, Google, OpenAI, Anthropic, TikTok and the EEAS.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://undertow.theintelligence.company/og-card.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tic-time.css">
 <link rel="stylesheet" href="tic-nav.css">
@@ -40,12 +52,10 @@
     <h1>Influence operations, as the platforms and governments that took them down report them.</h1>
     <p class="tic-reading" id="reading" aria-live="polite"></p>
     <div class="tiles tic-tiles" id="tiles" aria-live="polite"></div>
-    <p class="lede">Each row is a network or operation that Meta, Google, OpenAI, TikTok or the EEAS has publicly disrupted
-      or named. Apart from those, reported activity: independent reporters (DFRLab, CheckFirst, CORRECTIV) that have
-      reported a tracked operation while it runs, active or quiet; and organisations that governments have designated
-      under sanctions for election interference, or that publishers name as running a tracked operation. The origin is the publisher's
-      judgment of where the operators worked. It is never read as who directed
-      them. Undertow keeps operations only: no account handles, links, domains or names of individuals.</p>
+    <p class="lede">Undertow lists the influence operations that Meta, Google, OpenAI, Anthropic, TikTok and the EEAS have
+      publicly disrupted or named. It also lists, separately, what independent researchers report about those operations
+      and which organisations governments have put under sanctions for them. The origin is the publisher's judgment of
+      where the operators worked, and Undertow never reads it as who directed them.</p>
     <p class="small muted caveat">Every row is the publisher's own report, and the counts show what publishers chose to
       disclose, not how much influence activity there is. <a href="doctrine/method.md">How Undertow reads them</a>.</p>
     <details class="terms" id="terms">
@@ -71,7 +81,12 @@
         <dt>DFRLab, CheckFirst, CORRECTIV</dt><dd>Independent researchers: the Atlantic Council's Digital Forensic
           Research Lab, the research company CheckFirst, and the German non-profit newsroom CORRECTIV.</dd>
         <dt>G7 RRM</dt><dd>The G7 Rapid Response Mechanism, coordinated by Canada, which publishes statements on foreign
-          threats to democracies. Its statements enter as hand-checked rows.</dd>
+          threats to democracies. Its statements are entered by hand.</dd>
+        <dt>Watch register</dt><dd>Undertow's own short list of activity that a researcher or government has reported and
+          that no automatic match would catch. Each row is entered by hand and cites its reporter.</dd>
+        <dt>Breakout Scale</dt><dd>A six-step scale of how far an operation spread, from one community on one platform
+          (Category 1) upward. Anthropic rates most of its cases on it, and the category shown is Anthropic's.</dd>
+        <dt>GTG</dt><dd>Generative Threat Group, Anthropic's label for an actor it has seen misusing its models.</dd>
         <dt>Designation, OFAC, SDN</dt><dd>A designation is a government's legal act putting an organisation under
           sanctions. OFAC, the US Treasury's Office of Foreign Assets Control, keeps the Specially Designated Nationals
           (SDN) list; the EU's is the consolidated list of persons, groups and entities under financial sanctions. A
@@ -80,7 +95,7 @@
           figure how likely the report is true (1 confirmed, 2 probably, 3 possibly). A sanctions list is graded A1: the
           list is the act itself.</dd>
         <dt>Q1 to Q4, H1, H2</dt><dd>Quarters and half-years of the calendar year (2026-H1 is January to June 2026).</dd>
-        <dt>STIX 2.1</dt><dd>A standard file format for sharing threat intelligence between tools; linked at the top.</dd>
+        <dt>STIX 2.1</dt><dd>A standard file format for sharing threat intelligence between tools. The file is linked at the foot of the page.</dd>
         <dt>RSS</dt><dd>A site's machine-readable list of its newest posts. Undertow reads reporters' RSS feeds, never
           their article pages.</dd>
         <dt>In publishers' titles</dt><dd>SSA: sub-Saharan Africa. PRC: the People's Republic of China. CGTN: China
@@ -98,16 +113,15 @@
   <section class="card" aria-labelledby="tl-h">
     <div class="card-head"><h2 id="tl-h">Disclosures over time</h2>
       <p class="muted small">One mark per disclosure (a report, bulletin or announcement), sized by how many networks it lists.
-        Google's bulletins are monthly within each quarter.</p></div>
+        Google's bulletins are monthly within each quarter. <span id="tl-note"></span></p></div>
     <div id="timeline" class="timeline"></div>
   </section>
 
   <section class="card" aria-labelledby="mx-h">
     <div class="card-head"><h2 id="mx-h">Origin by target</h2>
-      <p class="muted small">Networks counted by the origin the publisher states (rows) and the target countries it names
-        (columns). Google names no targets, so its networks count under "none named", as do OpenAI's unless its feed summary
-        states a target country. Regions such as "Sub-Saharan Africa" are in the table below.</p></div>
-    <div class="scroll" tabindex="0" role="region" aria-labelledby="mx-h"><table id="matrix" class="matrix"></table></div>
+      <p class="muted small">Networks counted by the origin the publisher states and the target countries it names. Google names no targets, so its networks count under "none named", as do OpenAI's unless its feed summary
+        states a target country. Regions such as "Sub-Saharan Africa" are in the list of entries.</p></div>
+    <div class="scroll" id="matrix-box" tabindex="0" role="region" aria-labelledby="mx-h"><table id="matrix" class="matrix"></table></div>
   </section>
 
   <!-- Elsewhere today: the other layers' findings in the countries these operations target (tic-related.js from the hub) -->
@@ -127,7 +141,8 @@
 
   <div id="sec-networks" data-tab-label="Networks">
   <section class="card" aria-labelledby="tb-h">
-    <div class="card-head"><h2 id="tb-h">All disclosed networks</h2></div>
+    <div class="card-head"><h2 id="tb-h">Every entry</h2>
+      <p class="muted small">Disclosed networks and operations, reported activity and sanctions designations, newest first.</p></div>
     <div class="filters">
       <label>Publisher <select id="f-pub"><option value="">All</option></select></label>
       <label>Search <input id="f-q" type="search" placeholder="country, operation, technique"></label>
@@ -154,7 +169,7 @@
       </ol>
       <p>Our confidence follows the suite's rubric (tic-confidence-1.0): <a href="doctrine/confidence-mapping.md">confidence
         mapping</a>, <a href="doctrine/method.md">method</a>.</p>
-      <p class="small muted">Event times in the feed: a disclosure carries the period its publisher gives, ended no later than the month of the report. An OpenAI item carries its post date, because OpenAI gives no activity period. A reporter's item runs from its first report to its last, or over the activity period the report states. A report date is not when an operation began, and a reporter going quiet is not evidence that it stopped.</p>
+      <p class="small muted">Event times in the feed: a disclosure carries the period its publisher gives, ended no later than the month of the report. An OpenAI or Anthropic item carries its post or report date, because neither gives an activity period in a common form. A reporter's item runs from its first report to its last, or over the activity period the report states. A report date is not when an operation began, and a reporter going quiet is not evidence that it stopped.</p>
       <h3>What is never kept</h3>
       <p>Indicator values, account handles, URLs and domains, and the names of individuals. Meta's indicator tables are
         read only to count their rows. Every sentence kept from a publisher is scrubbed: links become "[link withheld]"
@@ -178,6 +193,7 @@
           <tr><td>Meta</td><td>Threat-research repository on GitHub: README table and network files</td><td>MIT. Network summaries quoted with the notice: Copyright (c) Meta Platforms, Inc. and affiliates</td></tr>
           <tr><td>Google</td><td>Influence Operations Bulletin pages, found from blog.google's security feed</td><td>Facts and counts only; no bulletin text republished</td></tr>
           <tr><td>OpenAI</td><td>News RSS feed only. Report pages are not read: OpenAI's terms bar programmatic extraction</td><td>Title and one-line summary quoted with credit</td></tr>
+          <tr><td>Anthropic</td><td>Threat reports and posts. Influence operations only: cases of fraud, malware, surveillance and other misuse are left out. Read once from the reports by machine, with page numbers. An analyst has not yet checked them against the reports. No run fetches Anthropic's site</td><td>Facts, counts and short quotes with credit. Anthropic's Consumer Terms bar crawling its Services and do not say whether its public website is one of them, so Undertow does not. Source: Anthropic</td></tr>
           <tr><td>TikTok</td><td>TikTok's reports to the EU Code of Conduct on Disinformation, from the Code's Transparency Centre. Never tiktok.com: TikTok's terms bar automated extraction</td><td>No terms of use stated by the Centre</td></tr>
           <tr><td>EEAS</td><td>4th report on FIMI threats (March 2026), named operations read once from the report's text by machine, with page numbers; not yet checked against the report by an analyst</td><td>Reuse authorised with acknowledgement. Source: European External Action Service</td></tr>
           <tr><td>DFRLab</td><td>The Atlantic Council's Digital Forensic Research Lab RSS feed. Only articles that name an operation listed here are kept, as reported activity; DFRLab's attribution, titles, text and authors are not kept</td><td>Atlantic Council terms: noncommercial use with credit. Source: Atlantic Council's Digital Forensic Research Lab</td></tr>
@@ -209,6 +225,7 @@
   <p class="subscribe">Subscribe: <a href="feeds/feed.xml">every new item and change</a> (Atom;
     <a href="feeds/feed.json">JSON Feed</a>), or one publisher: <a href="feeds/source/meta-threat-research.xml">Meta</a>,
     <a href="feeds/source/google-iob.xml">Google</a>, <a href="feeds/source/openai-news-rss.xml">OpenAI</a>,
+    <a href="feeds/source/anthropic-threat-reports.xml">Anthropic</a>,
     <a href="feeds/source/disinfocode-tiktok.xml">TikTok</a>, <a href="feeds/source/eeas-fimi-4.xml">EEAS</a>,
     <a href="feeds/source/dfrlab-rss.xml">DFRLab</a>. Every file is listed in
     <a href="feeds/index.json">feeds/index.json</a>.</p>

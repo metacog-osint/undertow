@@ -195,7 +195,7 @@ def place(records: list[dict], reviewed: dict | None = None) -> None:
 # --- closing: watch rows against later disclosures (UT-IND-3..4, 16 Nov 2026) --------------------------------
 
 CLOSE_MONTHS = 12
-TAKEDOWN_LANES = ("meta", "google", "openai", "tiktok")   # a platform acted; the EEAS's annual naming is "naming"
+TAKEDOWN_LANES = ("meta", "google", "openai", "anthropic", "tiktok")   # a platform acted; the EEAS's annual naming is "naming"
 
 
 def _date(s: str) -> date:

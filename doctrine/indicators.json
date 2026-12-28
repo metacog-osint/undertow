@@ -1,7 +1,7 @@
 {
   "program": "undertow",
   "version": "1.0",
-  "note": "No warning problem yet: there is no baseline of disclosures to measure against, so every item is tier routine (plan section 6). The indicators below are registered for when one is written; no item carries an indicator_id. UT-IND-3..4 (16 Nov 2026) measure the watch register against later takedowns (python tools/undertow.py closing); name-matched lead time is described, never rated, because platforms coin most operation names in the disclosure itself (measured 16 Nov 2026). No anomaly rule and no warning tier before 10 closed rows.",
+  "note": "No warning problem: takedowns are measured against each publisher's own record (doctrine/method.md, Unusual enforcement), which describes enforcement and warns of nothing. The indicators below are registered for when one is written; no item carries an indicator_id. UT-IND-3..4 (16 Nov 2026) measure the watch register against later takedowns (python tools/undertow.py closing); name-matched lead time is described, never rated, because platforms coin most operation names in the disclosure itself (measured 16 Nov 2026). No anomaly rule and no warning tier before 10 closed rows.",
   "warning_problems": [],
   "indicators": [
     {"id": "UT-IND-1",

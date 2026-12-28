@@ -18,12 +18,14 @@ Only disclosures (platform and EEAS lanes) get a checklist. Reported-activity an
 """
 from __future__ import annotations
 
-DISCLOSURE_LANES = ("meta", "google", "openai", "tiktok", "eeas")
+DISCLOSURE_LANES = ("meta", "google", "openai", "anthropic", "tiktok", "eeas")
 GOVERNMENT_GROUPS = {"eu-eeas", "us-treasury-ofac", "eu-council"}
-LABEL = {"meta": "Meta", "google": "Google", "openai": "OpenAI", "tiktok": "TikTok", "eu-eeas": "EEAS",
+LABEL = {"meta": "Meta", "google": "Google", "openai": "OpenAI", "anthropic": "Anthropic", "tiktok": "TikTok",
+         "eu-eeas": "EEAS",
          "dfrlab": "DFRLab", "checkfirst": "CheckFirst", "correctiv": "CORRECTIV", "us-treasury-ofac": "OFAC",
          "eu-council": "Council of the EU"}
-GROUP = {"meta": "meta", "google": "google", "openai": "openai", "tiktok": "tiktok", "eeas": "eu-eeas",
+GROUP = {"meta": "meta", "google": "google", "openai": "openai", "anthropic": "anthropic", "tiktok": "tiktok",
+         "eeas": "eu-eeas",
          "dfrlab": "dfrlab", "checkfirst": "checkfirst", "correctiv": "correctiv", "ofac": "us-treasury-ofac",
          "eusanctions": "eu-council"}
 BASIS = ("Undertow's evidence checklist: recorded facts, not a score; it changes no confidence level. "

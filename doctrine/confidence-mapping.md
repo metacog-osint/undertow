@@ -1,6 +1,6 @@
 # Confidence mapping (Undertow, `undertow-1.0`)
 
-Published as the plan's section 4 promised (the private planning notes).
+How Undertow turns a publisher's words about origin into a level, and how it sets its own confidence.
 
 ## Three questions, kept apart
 1. **Did the takedown happen?** The publisher reports its own enforcement action. Source grade **A2** (reliable on

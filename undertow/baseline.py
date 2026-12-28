@@ -2,7 +2,7 @@
 
 1. Dismantled (platform takedowns): items per period by publisher and stated origin, each publisher against its own
    trailing 8 periods, publishers kept apart. Each publisher at its own grain: Google per quarterly bulletin, Meta
-   and TikTok per report (about half-yearly), OpenAI per calendar quarter of its posts. OpenAI's lane reads its whole
+   and TikTok per report (about half-yearly), OpenAI per calendar quarter of its posts, Anthropic per report or post. OpenAI's lane reads its whole
    news feed (back to 2015), so a calendar quarter with no influence-operation post is a count of 0, not a gap: its
    series has every quarter from its first post to the last quarter that ended before the feed was last read, zeros
    marked `source` "no posts" (NO_POSTS). Google, Meta and TikTok get no zeros: a period exists only where a
@@ -41,8 +41,9 @@ REGISTER = ROOT / "config" / "register" / "google-tag-2024-2025.json"
 TAG_URL = "https://blog.google/threat-analysis-group/tag-bulletin-q{q}-{y}/"
 TAG_QUARTERS = [(y, q) for y in (2024, 2025) for q in (1, 2, 3, 4)]
 TRAILING = 8
-PLATFORMS = ("meta", "google", "openai", "tiktok")
-GRAIN = {"google": "bulletin (quarter)", "meta": "report", "tiktok": "report", "openai": "calendar quarter"}
+PLATFORMS = ("meta", "google", "openai", "anthropic", "tiktok")
+GRAIN = {"google": "bulletin (quarter)", "meta": "report", "tiktok": "report", "openai": "calendar quarter",
+         "anthropic": "report or post"}
 ZERO_FILL = ("openai",)   # a calendar quarter of a feed read whole: a quarter with no posts counts 0
 NO_POSTS = "no posts"
 ENTRY_FIELDS = {"key", "month", "origin", "assets", "ongoing"}
@@ -114,6 +115,9 @@ def _period(r: dict) -> tuple[str, str] | None:
     if pub == "openai" and r.get("disclosed_at"):
         q = _quarter(r["disclosed_at"])
         return (q, q)
+    if pub == "anthropic" and r.get("disclosed_at"):
+        d = r["disclosed_at"][:10]
+        return (d, f"published {d}")
     return None
 
 
@@ -136,7 +140,7 @@ def _closed(pub: str, key: str, updated: str | None, later: bool, today: date) -
     quarter is closed once it has ended; a Google bulletin once its quarter has ended and the page's own update date
     is on or after the quarter's last day (Google adds entries to a bulletin through the quarter); a Meta or TikTok
     report only when a later report exists (Meta adds network files to a report through its period)."""
-    if later:
+    if later or pub == "anthropic":     # a dated report or post is whole when it is published
         return True
     end = _quarter_end(key) if pub in ("google", "openai") else None
     if end is None or today <= end:
