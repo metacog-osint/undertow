@@ -90,11 +90,11 @@ def review_note(row: dict) -> dict:
 
 
 def human_review(r: dict) -> str:
-    """The item's human_review (vocab enums): for the EEAS register's items, "full" only when the register says an
+    """The item's human_review (vocab enums): for the EEAS and Anthropic registers' items, "full" only when the register says an
     analyst read its rows against the report (`reviewed_by` "tic-analyst"), else "none" (read from the PDF by
     machine); "sampled" where an analyst checked the item's targets against the report (a person looked at that
     part of the item, not the whole item); otherwise "none", including targets read from the report by machine."""
-    if r.get("publisher") == "eeas":
+    if r.get("publisher") in ("eeas", "anthropic"):
         return "full" if (r.get("register") or {}).get("reviewed_by") == REVIEWED_BY else "none"
     if (r.get("target_review") or {}).get("reviewed_by") == REVIEWED_BY or (r.get("activity") or {}).get("reports_checked"):
         return "sampled"
@@ -126,7 +126,7 @@ def keyword_matched(records: list[dict], rows_key: dict | None = None, rows_repo
     from undertow import feed
     out = []
     for r in records:
-        if r.get("publisher") in ("watch", "eeas", "meta") or r.get("key") in rows_key:
+        if r.get("publisher") in ("watch", "eeas", "anthropic", "meta") or r.get("key") in rows_key:
             continue   # hand-entered from the report, or read from Meta's Targets column, or already reviewed
         if not (r.get("targets") or r.get("target_regions")):
             continue

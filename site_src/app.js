@@ -2,9 +2,9 @@
 (function () {
   "use strict";
 
-  var PUB = { meta: "Meta", google: "Google", openai: "OpenAI", tiktok: "TikTok", eeas: "EEAS", dfrlab: "DFRLab",
+  var PUB = { meta: "Meta", google: "Google", openai: "OpenAI", anthropic: "Anthropic", tiktok: "TikTok", eeas: "EEAS", dfrlab: "DFRLab",
     checkfirst: "CheckFirst", correctiv: "CORRECTIV", ofac: "OFAC", eusanctions: "EU sanctions", watch: "Watch register" };
-  var ORDER = ["meta", "google", "openai", "tiktok", "eeas", "dfrlab", "checkfirst", "correctiv", "ofac", "eusanctions", "watch"];
+  var ORDER = ["meta", "google", "openai", "anthropic", "tiktok", "eeas", "dfrlab", "checkfirst", "correctiv", "ofac", "eusanctions", "watch"];
   var T = window.TicTime;
 
   function esc(v) {
@@ -41,22 +41,18 @@
   }
 
   function tiles(items) {
-    var origins = {}, ops = {};
-    items.forEach(function (it) {
-      (it.origin || []).forEach(function (c) { origins[c] = 1; });
-      (it.named_operations || []).forEach(function (o) { (ops[o] = ops[o] || {})[it.publisher] = 1; });
-    });
-    var multi = Object.keys(ops).filter(function (o) { return Object.keys(ops[o]).length > 1; }).length;
-    var withTech = items.filter(function (it) { return (it.disarm || []).length; }).length;
+    // Three boxes that add up to the number of entries in the list, then the share with a technique.
+    var disclosed = items.filter(function (it) { return !it.activity && !it.designation; });
+    var pubs = ORDER.filter(function (p) { return disclosed.some(function (i) { return i.publisher === p; }); }).length;
+    var withTech = disclosed.filter(function (it) { return (it.disarm || []).length; }).length;
     var act = items.filter(function (it) { return it.activity; });
     var des = items.filter(function (it) { return it.designation; }).length;
     document.getElementById("tiles").innerHTML = [
-      ["Disclosed networks and operations", num(items.length - act.length - des)],
-      ["Reported activity (active / quiet)", num(act.filter(function (it) { return it.activity.state === "active"; }).length) + " / " +
-        num(act.filter(function (it) { return it.activity.state !== "active"; }).length)], ["Publishers", ORDER.filter(function (p) { return items.some(function (i) { return i.publisher === p; }); }).length],
-      ["Origin countries stated", Object.keys(origins).length], ["Named operations with 2+ publishers", multi],
-      ["With a DISARM technique", num(withTech)]
-    ].concat(des ? [["Organisations under sanctions designations", num(des)]] : []).map(function (t) { return '<div class="tile"><span class="k">' + esc(t[0]) + '</span><span class="v">' + esc(t[1]) + "</span></div>"; }).join("");
+      ["Networks and operations disclosed by " + pubs + " publishers", num(disclosed.length)],
+      ["Of those, with a DISARM technique", num(withTech)],
+      ["Reported activities, " + num(act.filter(function (it) { return it.activity.state === "active"; }).length) + " of them active", num(act.length)],
+      ["Organisations under sanctions", num(des)]
+    ].map(function (t) { return '<div class="tile"><span class="k">' + esc(t[0]) + '</span><span class="v">' + esc(t[1]) + "</span></div>"; }).join("");
   }
 
   // Today's reading (tic-shell): one sentence from the data, no fixed counts. It counts reported-activity records, as
@@ -84,7 +80,7 @@
     document.getElementById("reading").innerHTML = parts.length ? '<span class="tic-reading-k">Today’s reading</span>' + parts.join(" ") : "";
   }
 
-  var drawnWidth = 0;
+  var drawnWidth = 0, matrixSmall = null;
   function timeline(items) {
     var groups = {};
     items.forEach(function (it) {
@@ -96,26 +92,41 @@
     });
     var list = Object.keys(groups).map(function (k) { return groups[k]; });
     if (!list.length) { return; }
-    var t0 = Date.parse("2024-01-01"), t1 = Date.now() + 30 * 864e5;
-    list.forEach(function (g) { var t = Date.parse(g.date); if (t < t0) { t0 = t; } });
+    // The axis starts in 2024, when the platforms' disclosures here begin. Earlier marks (sanctions designations) are
+    // counted at the left edge of their row, so one old date does not squeeze the rest into a corner.
+    var t0 = Date.parse("2024-01-01"), t1 = Date.now() + 30 * 864e5, early = {}, oldest = "";
+    list = list.filter(function (g) {
+      if (Date.parse(g.date) >= t0) { return true; }
+      early[g.pub] = (early[g.pub] || 0) + 1;
+      if (!oldest || g.date < oldest) { oldest = g.date; }
+      return false;
+    });
+    var nEarly = Object.keys(early).reduce(function (a, p) { return a + early[p]; }, 0);
+    document.getElementById("tl-note").textContent = nEarly ? "The chart starts in 2024: " + nEarly +
+      (nEarly === 1 ? " earlier disclosure is" : " earlier disclosures, back to " + oldest.slice(0, 4) + ", are") + " counted at the left of the row." : "";
     // On a phone the chart is drawn at the box's own width, so its labels keep their CSS size (11-12 px) instead of
     // shrinking with a 1000-unit viewBox.
     var box = document.getElementById("timeline").clientWidth;
     var W = box > 0 ? Math.max(300, Math.min(1000, Math.round(box))) : 1000, small = W < 640;
-    var L = small ? 84 : 76, R = 16, rowH = small ? 36 : 44, top = 18, H = top + rowH * ORDER.length + 26;
+    var L = small ? 104 : 112, R = 20, rowH = small ? 36 : 44, top = 18, H = top + rowH * ORDER.length + 26;
     function x(t) { return L + (W - L - R) * (t - t0) / (t1 - t0); }
     var svg = ['<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Disclosures by publisher over time">'];
     ORDER.forEach(function (p, i) {
       var y = top + rowH * i + rowH / 2;
       svg.push('<line class="axis" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/>');
       svg.push('<text class="lane-label" x="0" y="' + (y + 4) + '">' + esc(PUB[p]) + "</text>");
+      if (early[p]) { svg.push('<text class="early" x="' + (L + 4) + '" y="' + (y - 6) + '">‹ ' + early[p] + " earlier</text>"); }
     });
+    var lastLabel = -Infinity;
     for (var yr = new Date(t0).getUTCFullYear(); yr <= new Date(t1).getUTCFullYear(); yr++) {
-      (small ? [0] : [0, 6]).forEach(function (m) {
+      [0, 6].forEach(function (m) {
         var t = Date.UTC(yr, m, 1);
         if (t < t0 || t > t1) { return; }
         var xx = x(t);
         svg.push('<line class="axis" x1="' + xx + '" x2="' + xx + '" y1="' + top + '" y2="' + (H - 22) + '" stroke-dasharray="2 4"/>');
+        // A label is drawn only where it has room after the last one and before the edge.
+        if (xx - lastLabel < 40 || xx + 30 > W) { return; }
+        lastLabel = xx;
         svg.push('<text x="' + (xx + 3) + '" y="' + (H - 8) + '">' + (m === 0 ? yr : "Jul") + "</text>");
       });
     }
@@ -133,7 +144,7 @@
 
   function matrix(items) {
     var rows = {}, cols = {}, cell = {};
-    items.filter(function (it) { return !it.activity; }).forEach(function (it) {
+    items.filter(function (it) { return !it.activity && !it.designation; }).forEach(function (it) {
       var o = (it.origin || []).length ? it.origin : ["?"];
       var t = (it.targets || []).length ? it.targets : ["-"];
       o.forEach(function (a) {
@@ -146,6 +157,20 @@
     var max = 1;
     R.forEach(function (a) { C.forEach(function (b) { max = Math.max(max, cell[a + "|" + b] || 0); }); });
     function lab(c) { return c === "?" ? "no origin stated" : c === "-" ? "none named" : cname(c); }
+    var el = document.getElementById("matrix"), small = window.innerWidth <= 640;
+    matrixSmall = small;
+    el.className = small ? "matrix-list" : "matrix";
+    if (small) {
+      el.innerHTML = '<thead><tr><th scope="col">Origin</th><th scope="col">Networks</th><th scope="col">Targets stated</th></tr></thead><tbody>' +
+        R.map(function (a) {
+          var ts = Object.keys(cols).filter(function (b) { return b !== "-" && cell[a + "|" + b]; })
+            .sort(function (x, y) { return cell[a + "|" + y] - cell[a + "|" + x] || (cname(x) < cname(y) ? -1 : 1); });
+          var words = ts.slice(0, 4).map(function (b) { return cname(b) + " " + cell[a + "|" + b]; }).join(", ") +
+            (ts.length > 4 ? " and " + (ts.length - 4) + " more" : "");
+          return '<tr><th scope="row">' + esc(lab(a)) + '</th><td class="n">' + num(rows[a]) + "</td><td>" + esc(words || "none") + "</td></tr>";
+        }).join("") + "</tbody>";
+      return;
+    }
     var h = "<thead><tr><th scope=\"col\" class=\"rowh\">Origin \\ target</th>" + C.map(function (c) { return '<th scope="col" class="colh">' + esc(c === "-" ? "none named" : lab(c)) + "</th>"; }).join("") + "</tr></thead><tbody>";
     R.forEach(function (a) {
       h += '<tr><th scope="row" class="rowh">' + esc(lab(a)) + "</th>";
@@ -156,7 +181,7 @@
       });
       h += "</tr>";
     });
-    document.getElementById("matrix").innerHTML = h + "</tbody>";
+    el.innerHTML = h + "</tbody>";
   }
 
   function namedOps(items) {
@@ -199,7 +224,8 @@
   // "Show all". A link to a network (#UT-...) opens its fold, its section and its row.
 
   function counts(c) {
-    var w = { facebook_accounts: "Facebook accounts", instagram_accounts: "Instagram accounts", facebook_pages: "Pages",
+    var w = { claude_accounts: "Claude accounts banned", outlet_accounts: "outlet accounts", commenting_accounts: "commenting accounts",
+      false_narratives: "false narratives", facebook_accounts: "Facebook accounts", instagram_accounts: "Instagram accounts", facebook_pages: "Pages",
       accounts: "accounts", followers: "followers", youtube_channels: "YouTube channels", blogger_blogs: "Blogger blogs",
       ads_accounts: "Ads accounts", play_accounts: "Play accounts", news_discover_domains: "domains blocked from News and Discover",
       indicators: "indicators (count only)", websites: "websites", operations: "operations" };
@@ -264,12 +290,13 @@
       ["Publisher", '<span class="pub pub-' + it.publisher + '">' + esc(PUB[it.publisher]) + "</span>, " + link(it.url, it.disclosure.title) + (it.page ? " (p. " + esc(it.page) + ")" : "")],
       [it.publisher === "meta" ? "Added to Meta's repository" : "Disclosed", esc(it.disclosed_at ? stamp(it.disclosed_at, it.disclosed_precision) : "not dated") + (it.period ? " · period " + esc(it.period) : "")],
       ["Origin (publisher's judgment)", it.publisher === "dfrlab" ? "not read: Undertow records only that DFRLab reported on the operation" : it.origin.length ? esc(places(it.origin)) + (it.origin_wording ? ' · "' + esc(it.origin_wording) + '"' : "") + ' · stated level: ' + esc(it.origin_level) : "none stated" + (it.alignment.length ? "; aligned with " + esc(places(it.alignment)) : "") + (it.origin_wording ? ' · "' + esc(it.origin_wording) + '"' : "")],
-      ["Operator named", it.orgs.length ? esc(it.orgs.join(", ")) : "none"],
+      ["Operator named", it.orgs.length ? esc(it.orgs.join(", ")) : "none recorded"],
       ["Linked, in the publisher's words", (it.linked_orgs || []).map(function (o) { return esc(o.name) + ' · "' + esc(o.wording) + '"' + (o.page ? " (p. " + esc(o.page) + ")" : ""); }).join("; ") + ((it.linked_orgs || []).length ? ' <span class="small muted">not named as the operator</span>' : "")],
       ["Listed by", (it.listed_by || []).length ? it.orgs.filter(function (o) { return it.listed_by.some(function (l) { return l.organisation === o; }); }).map(function (o) { return esc(o) + ": " + it.listed_by.filter(function (l) { return l.organisation === o; }).map(function (l) { return link(l.notice, l.list_short) + " (" + esc(l.programme) + ", " + esc(l.listed) + ")"; }).join(", "); }).join("; ") + ' <span class="small muted">A listing corroborates the operator the publisher names; not an origin, and no change to confidence.</span>' : ""],
       ["Targets", target ? esc(target) : (it.countries_named.length ? "none stated; countries named in the description: " + esc(places(it.countries_named)) : "none stated")],
       ["Audience", it.audience ? esc(it.audience) + " (an audience, not a target country)" : ""],
-      ["Counts", esc(counts(it.counts)) || "none stated"],
+      ["Counts", (esc(counts(it.counts)) || "none stated") + (it.counts_wording ? ' <span class="small muted">in the report\u2019s words: ' + esc(it.counts_wording) + "</span>" : "")],
+      ["Reach", it.breakout_category ? "Category " + esc(it.breakout_category) + " of 6 on the Breakout Scale, as " + esc(PUB[it.publisher]) + " rates it" : ""],
       ["Languages", esc((it.languages || []).join(", "))],
       ["Our confidence in origin", it.confidence ? esc(it.confidence) + (it.corroborated_by.length ? " (also named by " + esc(it.corroborated_by.map(function (p) { return p === "eu-eeas" ? "EEAS" : PUB[p] || p; }).join(", ")) + ")" : " (one publisher)") : it.publisher === "dfrlab" ? "none (corroborates that the operation was reported, not its origin)" : "none (no origin stated)"],
       ["Evidence checklist", evidenceFacts(it.evidence)],
@@ -279,7 +306,7 @@
     if (it.designation) { facts = designationFacts(it); }
     var body = "<p>" + esc(it.summary) + "</p>" +
       (it.publisher_text ? "<blockquote>" + esc(it.publisher_text) + "<br><span class=\"small\">" + esc(it.publisher_text_note) + "</span></blockquote>" : "") +
-      ((it.behaviours || []).length ? "<blockquote>" + it.behaviours.map(function (b) { return '"' + esc(b.text) + '" (p. ' + esc(b.page) + ")"; }).join("<br>") + '<br><span class="small">Source: European External Action Service, 4th report on FIMI threats.</span></blockquote>' : "") +
+      ((it.behaviours || []).length ? "<blockquote>" + it.behaviours.map(function (b) { return '"' + esc(b.text) + '"' + (b.page ? " (p. " + esc(b.page) + ")" : ""); }).join("<br>") + '<br><span class="small">Source: ' + esc(it.publisher === "eeas" ? "European External Action Service, 4th report on FIMI threats" : PUB[it.publisher] + ", " + it.disclosure.title) + ".</span></blockquote>" : "") +
       '<dl class="facts">' + facts.map(function (f) { return "<dt>" + esc(f[0]) + "</dt><dd>" + f[1] + "</dd>"; }).join("") + "</dl>" +
       (it.withheld ? '<p class="small muted">' + it.withheld + " name or link span" + (it.withheld === 1 ? "" : "s") + " withheld from the publisher's text.</p>" : "") +
       '<p class="small muted">Item ' + esc(it.id) + "</p>";
@@ -309,8 +336,9 @@
   function drawRows() {
     document.getElementById("rows").innerHTML = filtered.map(row).join("") || '<p class="small muted">Nothing matches.</p>';
     var nAct = S.items.filter(function (it) { return it.activity; }).length;
+    var nDes = S.items.filter(function (it) { return it.designation; }).length;
     document.getElementById("f-count").textContent = filtered.length === S.items.length ?
-      S.items.length + " entries (" + (S.items.length - nAct) + " networks and operations, " + nAct + " reported activities)" :
+      S.items.length + " entries (" + (S.items.length - nAct - nDes) + " disclosed networks and operations, " + nAct + " reported activities, " + nDes + " sanctions designations)" :
       filtered.length + " of " + S.items.length + " match";
   }
   function fillRow(e) {
@@ -333,7 +361,7 @@
     S.items.forEach(function (it) { (it.disarm || []).forEach(function (d) { used[d.rule] = (used[d.rule] || 0) + 1; }); });
     document.getElementById("rules").innerHTML = "<thead><tr><th scope=\"col\">Rule</th><th scope=\"col\">Technique</th><th scope=\"col\">Reads</th><th scope=\"col\">Items</th></tr></thead><tbody>" +
       S.rules.map(function (r) { return "<tr><td>" + esc(r.id) + "</td><td>" + esc(r.technique) + "</td><td>" + esc(r.about) + "</td><td>" + (used[r.id] || 0) + "</td></tr>"; }).join("") + "</tbody>";
-    var labels = { meta: "Meta threat-research repository", google: "Google Influence Operations Bulletin", openai: "OpenAI news RSS",
+    var labels = { meta: "Meta threat-research repository", google: "Google Influence Operations Bulletin", openai: "OpenAI news RSS", anthropic: "Anthropic threat reports (register)",
       tiktok: "TikTok via the EU Code of Conduct Transparency Centre", eeas: "EEAS FIMI report (register) and FIMI page", dfrlab: "DFRLab RSS feed (reported activity)",
       checkfirst: "CheckFirst RSS feed (reported activity)", correctiv: "CORRECTIV English RSS feed (reported activity)",
       ofac: "OFAC SDN list (sanctions designations)", eusanctions: "EU consolidated financial sanctions list (designations)", watch: "Watch register (hand-kept)" };
@@ -347,6 +375,7 @@
       }
       if (k === "tiktok" && ex.reports) { note += ". Reports read: " + ex.reports.map(function (r) { return r.name + " (" + r.networks + " networks)"; }).join(", "); }
       if (k === "eeas" && ex.page) { note += ". 4th report still listed: " + (ex.page.listed ? "yes" : "no") + (ex.page.newer_report ? "; a newer report (" + ex.page.newer_report + "th) is listed: its register needs extracting" : "; no newer report listed"); }
+      if (k === "anthropic" && ex.reports) { note = ok ? (l.items || 0) + " operations from " + ex.reports.length + " reports and posts, last read against Anthropic's own list on " + ex.read_on + "; a new report is entered by hand" : note; }
       if (k === "watch") { note = ok ? (ex.rows || 0) + " rows, entered by hand after an analyst's review" : note; }
       if ((k === "dfrlab" || k === "checkfirst" || k === "correctiv") && ex.items_read) { note += ". " + ex.items_read + " feed items read this run (" + ex.pages_read + (ex.pages_read === 1 ? " page" : " pages") + "); only articles naming a tracked operation are kept"; }
       if (k === "eusanctions" && ex.entries) { note += ". " + ex.entries + " list entries read (file of " + esc(String(ex.generated || "").slice(0, 10)) + "); " + ex.kept + " organisations kept"; }
@@ -373,7 +402,7 @@
       });
     });
     S.items.forEach(function (it) {
-      if (it.activity || ["meta", "google", "openai", "tiktok"].indexOf(it.publisher) < 0 || !it.disclosed_at) { return; }
+      if (it.activity || ["meta", "google", "openai", "anthropic", "tiktok"].indexOf(it.publisher) < 0 || !it.disclosed_at) { return; }
       (it.named_operations || []).forEach(function (o) {
         (rep[o] || []).forEach(function (r) {
           if (r.first && r.first < day(it.disclosed_at)) { out.push({ op: r.op, who: r.who, first: r.first, pub: PUB[it.publisher], at: day(it.disclosed_at), id: it.id }); }
@@ -388,7 +417,7 @@
     var html = "";
     html += "<h4>Dismantled: takedowns per period</h4>";
     html += '<p class="small muted">Items each publisher disclosed in a period, against its own trailing 8 periods. “8 earlier periods” says whether a full trailing record exists yet; where it does not, the range is shown for context only.</p>';
-    ["meta", "google", "openai", "tiktok"].forEach(function (p) {
+    ["meta", "google", "openai", "anthropic", "tiktok"].forEach(function (p) {
       var d = (B.dismantled || {})[p];
       if (!d) { return; }
       html += '<h5><span class="pub pub-' + p + '">' + esc(PUB[p]) + '</span> <span class="small muted">per ' + esc(d.grain) + "</span></h5>";
@@ -466,6 +495,7 @@
     window.addEventListener("resize", function () {
       var w = document.getElementById("timeline").clientWidth;
       if (w > 0 && Math.min(1000, w) !== drawnWidth) { timeline(S.items); }
+      if (matrixSmall !== null && matrixSmall !== (window.innerWidth <= 640)) { matrix(S.items); }
     });
     matrix(S.items);
     namedOps(S.items);

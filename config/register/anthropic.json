@@ -1,0 +1,667 @@
+{
+ "register": "anthropic",
+ "publisher": "Anthropic",
+ "reports": [
+  {
+   "id": "anthropic:2025-04",
+   "short": "mar-2025",
+   "title": "Detecting and countering malicious uses of Claude: March 2025",
+   "published": "2025-04-23",
+   "read_on": "2026-12-28",
+   "url": "https://www.anthropic.com/news/detecting-and-countering-malicious-uses-of-claude-march-2025",
+   "pdf_url": "https://assets.claude.com/45bc6adf039848841ed9e47051fb1209d6bb2b26.pdf",
+   "pdf_sha256": "f2f3f40699887fed0551786fe5719ff8d1e5afc9a613beba7cb8471e15bdd7ae",
+   "pages_note": "The case has its own PDF, linked from the post. Pages are that PDF's; a quote with no page is from the post."
+  },
+  {
+   "id": "anthropic:2026-09",
+   "short": "sep-2026",
+   "title": "Detecting and countering misuse of AI: September 2026",
+   "published": "2026-09-10",
+   "read_on": "2026-12-28",
+   "url": "https://www.anthropic.com/threat-intelligence-report-september-2026",
+   "pdf_url": "https://assets.claude.com/3e20b22f7b265665c2acf86ed3738f6c8ef83337.pdf",
+   "pdf_sha256": "58534b62c55845941f009435a209d468b3cbebf0391059556986811939323505",
+   "pages_note": "Pages are the PDF's."
+  },
+  {
+   "id": "anthropic:2026-10",
+   "short": "oct-2026",
+   "title": "Preparing for the 2026 US midterms",
+   "published": "2026-10-14",
+   "read_on": "2026-12-28",
+   "url": "https://www.anthropic.com/news/2026-us-midterms",
+   "pages_note": "A web post with no pages."
+  },
+  {
+   "id": "anthropic:2026-12",
+   "short": "dec-2026",
+   "title": "Disrupting the use of Claude in a deceptive recruitment operation for Russia's war in Ukraine",
+   "published": "2026-12-15",
+   "read_on": "2026-12-28",
+   "url": "https://www.anthropic.com/news/disrupting-deceptive-recruitment-russia",
+   "pages_note": "A web post with no pages."
+  }
+ ],
+ "terms": {
+  "read_on": "2026-12-28",
+  "url": "https://www.anthropic.com/legal/consumer-terms",
+  "effective": "2025-10-08",
+  "services": "any associated apps, software, and websites",
+  "restriction": "To crawl, scrape, or otherwise harvest data or information from our Services other than as permitted under these Terms.",
+  "robots_txt": "User-Agent: * / Allow: /",
+  "reading": "The Consumer Terms bar crawling and scraping of the Services, which they define to include associated websites. They do not say whether anthropic.com is one of them, robots.txt allows every path, and the legal pages list no separate website terms. Undertow takes the cautious reading: no scheduled fetch of anthropic.com. The reports were read once and entered here, with facts, counts and short quotes credited to Anthropic."
+ },
+ "entered_by": "Claude (Undertow session), read from the PDFs' text and the posts on 28 Dec 2026",
+ "entered_at": "2026-12-28",
+ "checked_by": "A second machine reading, not a person's check: on 28 Dec 2026 a separate reader that had not seen these rows read all 12 cases from the same texts. It gave the same origins, target countries and Breakout categories. Four differences were settled: GTG-24015 stays at level moderate with its outlets as linked organisations, because the high confidence Anthropic states is about where the content went; the National Council of Resistance of Iran stays linked, because Anthropic's word is 'linked' and it could not verify central control; Eitaa, Bale and Rubika were added to GTG-34001; and Russia, China and India were added as countries named in GTG-84005 and GTG-54006.",
+ "reviewed_by": "machine-read",
+ "rule": "One row per operation that Anthropic itself describes as an influence operation, or as a deceptive political news or account network, and says it acted against. Quotes are Anthropic's words, short, with the page where there is one. An organisation is an operator (orgs) only where Anthropic says it ran, managed or sold the operation or that the actor worked for it; one tied in weaker words is a linked organisation (linked_orgs) with the words. Origin is where Anthropic places the operators or the state it says directed them, and is left empty where it states none. Targets are countries whose audiences Anthropic says were targeted; other countries whose affairs or interests the content concerned are countries_named. breakout_category is Anthropic's own rating on the Breakout Scale (1 to 6). Outlet names, domains, account names and the names of individuals are left out.",
+ "left_out": [
+  {
+   "report": "anthropic:2025-04",
+   "case": "Camera credentials, recruitment fraud and malware cases",
+   "why": "Not influence operations."
+  },
+  {
+   "report": "anthropic:2026-09",
+   "case": "Cyber, surveillance, conventional weapons, biological, scams and distillation sections",
+   "why": "Not influence operations. GTG-54009 is a surveillance platform whose fake accounts Anthropic says were being stocked for later use, and GTG-34007 is a surveillance case with one propaganda finding about a side actor; Anthropic files both under surveillance."
+  },
+  {
+   "report": "anthropic:2026-10",
+   "case": "Fabricated election news run for advertising revenue",
+   "why": "Anthropic says the aim was financial gain."
+  },
+  {
+   "report": "anthropic:2026-12",
+   "case": "The recruitment pipeline, app and payments of GTG-23003",
+   "why": "Deceptive recruitment, not influence. Only the news-site network that Anthropic calls part of an influence operation is entered."
+  },
+  {
+   "report": null,
+   "case": "Detecting and countering misuse of AI: August 2025; the November 2025, February 2026 and June 2026 posts",
+   "why": "No influence operation in them."
+  }
+ ],
+ "operations": [
+  {
+   "report": "anthropic:2025-04",
+   "id": "influence-as-a-service",
+   "name": null,
+   "title": "Influence-as-a-service network of political personas on X and Facebook",
+   "page": 1,
+   "attribution_wording": "We have not confirmed attribution of these campaigns to any nation state.",
+   "attribution_page": 2,
+   "origin": [],
+   "origin_level": "none",
+   "origin_basis": "Anthropic names no operator, place or client",
+   "targets": [
+    "IR"
+   ],
+   "target_regions": [
+    "Europe"
+   ],
+   "target_text": "energy security narratives for European audiences and cultural identity narratives for Iranian audiences",
+   "countries_named": [
+    "AE",
+    "AL",
+    "KE"
+   ],
+   "platforms": [
+    "X",
+    "Facebook"
+   ],
+   "counts": {
+    "accounts": 100
+   },
+   "counts_wording": "over 100 social media bot accounts",
+   "breakout_category": 1,
+   "behaviours": [
+    {
+     "text": "whether social media bot accounts should like, share, comment on, or ignore specific posts"
+    },
+    {
+     "text": "created personas for each account with distinct political alignments"
+    }
+   ]
+  },
+  {
+   "report": "anthropic:2026-09",
+   "id": "gtg-04001",
+   "name": "GTG-04001",
+   "title": "GTG-04001, a Russian operation in the Central African Republic",
+   "page": 44,
+   "attribution_wording": "This was a Russian state-directed covert operation",
+   "attribution_page": 44,
+   "origin": [
+    "RU"
+   ],
+   "origin_level": "high",
+   "origin_basis": "Anthropic calls the operation Russian state-directed and entirely foreign-run, and assesses that the actor, who was in Bangui, was the local media coordinator of Politology",
+   "orgs": [
+    {
+     "name": "Politology",
+     "type": "unknown",
+     "country": "RU"
+    }
+   ],
+   "targets": [
+    "CF"
+   ],
+   "target_regions": [],
+   "target_text": "built to manipulate and interfere with the Central African Republic's information space",
+   "countries_named": [
+    "FR"
+   ],
+   "platforms": [
+    "Telegram"
+   ],
+   "counts": {},
+   "breakout_category": 4,
+   "behaviours": [
+    {
+     "text": "carefully engineered to appear as though it originated from Bangui",
+     "page": 45
+    },
+    {
+     "text": "the actor produced forged CAR government documents",
+     "page": 45
+    }
+   ]
+  },
+  {
+   "report": "anthropic:2026-09",
+   "id": "gtg-54002",
+   "name": "GTG-54002",
+   "title": "GTG-54002, a commercial network of fabricated news sites on six continents",
+   "page": 47,
+   "attribution_wording": "we traced the operation to LKM Company, a France-based digital advertising agency",
+   "attribution_page": 47,
+   "origin": [
+    "FR"
+   ],
+   "origin_level": "high",
+   "origin_basis": "Anthropic names the company it traced the operation to and places it in France; it found no direction by any government",
+   "orgs": [
+    {
+     "name": "LKM Company",
+     "type": "company",
+     "country": "FR"
+    }
+   ],
+   "targets": [
+    "US",
+    "BR",
+    "FR",
+    "CD"
+   ],
+   "target_regions": [],
+   "target_text": "the United States, Brazil, France, and the Democratic Republic of Congo (DRC)",
+   "countries_named": [
+    "RW"
+   ],
+   "platforms": [
+    "X"
+   ],
+   "counts": {
+    "websites": 70,
+    "outlet_accounts": 70,
+    "commenting_accounts": 250,
+    "articles": 8913,
+    "languages": 20
+   },
+   "counts_wording": "approximately 70 fabricated news websites; more than 250 inauthentic commenting X/Twitter accounts; at least 8,913 articles",
+   "breakout_category": 2,
+   "behaviours": [
+    {
+     "text": "distribute fabricated news stories across approximately 70 fabricated news websites",
+     "page": 47
+    },
+    {
+     "text": "a network of more than 250 inauthentic commenting X/Twitter accounts",
+     "page": 47
+    },
+    {
+     "text": "using the names of fake journalists",
+     "page": 49
+    },
+    {
+     "text": "many using AI-generated profile photos",
+     "page": 49
+    }
+   ]
+  },
+  {
+   "report": "anthropic:2026-09",
+   "id": "gtg-84005",
+   "name": "GTG-84005",
+   "title": "GTG-84005, a commercial election-manipulation platform aimed at Malaysia",
+   "page": 53,
+   "attribution_wording": "clear links to BBS Bilisim Teknolojileri, an Istanbul-based technology company, which sold access to the platform",
+   "attribution_page": 53,
+   "origin": [
+    "TR"
+   ],
+   "origin_level": "high",
+   "origin_basis": "Anthropic names the company that sold the platform and places it in Istanbul",
+   "orgs": [
+    {
+     "name": "BBS Bilisim Teknolojileri",
+     "type": "company",
+     "country": "TR"
+    }
+   ],
+   "targets": [
+    "MY"
+   ],
+   "target_regions": [],
+   "target_text": "profile and target voters in Malaysia, constituency by constituency",
+   "countries_named": [
+    "RU",
+    "CN"
+   ],
+   "platforms": [
+    "X",
+    "YouTube"
+   ],
+   "counts": {
+    "accounts": 1000
+   },
+   "counts_wording": "roughly a thousand fake X/Twitter social media accounts",
+   "breakout_category": 2,
+   "behaviours": [
+    {
+     "text": "generated fabricated intelligence dossiers to spread false allegations",
+     "page": 54
+    },
+    {
+     "text": "republishing it under fabricated bylines",
+     "page": 55
+    },
+    {
+     "text": "stripped out the state attribution",
+     "page": 55
+    }
+   ]
+  },
+  {
+   "report": "anthropic:2026-09",
+   "id": "gtg-24015",
+   "name": "GTG-24015",
+   "title": "GTG-24015, Russian state-media editorial pipelines",
+   "page": 58,
+   "attribution_wording": "the actors ultimately shared the outputs with Russian state-owned and state-funded media",
+   "attribution_page": 58,
+   "origin": [
+    "RU"
+   ],
+   "origin_level": "moderate",
+   "origin_basis": "Anthropic ties four accounts to Russian state-media production and names no organisation as directing them",
+   "orgs": [],
+   "linked_orgs": [
+    {
+     "name": "Sputnik",
+     "type": "media",
+     "country": "RU",
+     "wording": "ultimately published and broadcast through Russian state-aligned media outlets",
+     "page": 58
+    },
+    {
+     "name": "RIA Novosti",
+     "type": "media",
+     "country": "RU",
+     "wording": "ultimately published and broadcast through Russian state-aligned media outlets",
+     "page": 58
+    },
+    {
+     "name": "RT",
+     "type": "media",
+     "country": "RU",
+     "wording": "ultimately published and broadcast through Russian state-aligned media outlets",
+     "page": 58
+    }
+   ],
+   "targets": [
+    "MD"
+   ],
+   "target_regions": [
+    "Latin America",
+    "Africa"
+   ],
+   "target_text": "Sputnik Moldova and RIA Novosti for Moldovan audiences, Sputnik en Español for Latin American audiences, Sputnik Africa for African audiences",
+   "countries_named": [],
+   "platforms": [
+    "Telegram",
+    "X"
+   ],
+   "counts": {
+    "claude_accounts": 4
+   },
+   "breakout_category": null,
+   "behaviours": [
+    {
+     "text": "to make Russian-origin claims appear to be independently reported",
+     "page": 58
+    },
+    {
+     "text": "used Claude as an editorial and news production desk",
+     "page": 58
+    }
+   ]
+  },
+  {
+   "report": "anthropic:2026-09",
+   "id": "gtg-34001",
+   "name": "GTG-34001",
+   "title": "GTG-34001, three operations of Iranian state propaganda institutions",
+   "page": 62,
+   "attribution_wording": "working within or on behalf of a named Iranian state propaganda institution",
+   "attribution_page": 63,
+   "origin": [
+    "IR"
+   ],
+   "origin_level": "high",
+   "origin_basis": "Anthropic names the three institutions the actors worked within or for",
+   "orgs": [
+    {
+     "name": "Islamic Culture and Communications Organization",
+     "type": "government",
+     "country": "IR"
+    },
+    {
+     "name": "Islamic Propaganda Office of Khorasan Razavi",
+     "type": "government",
+     "country": "IR"
+    },
+    {
+     "name": "Bina Cultural Observatory",
+     "type": "government",
+     "country": "IR"
+    }
+   ],
+   "targets": [
+    "IR"
+   ],
+   "target_regions": [],
+   "target_text": "to shape public opinion at home and abroad",
+   "countries_named": [
+    "US",
+    "IL"
+   ],
+   "platforms": [
+    "Eitaa",
+    "Bale",
+    "Rubika",
+    "X",
+    "Instagram",
+    "Telegram",
+    "TikTok",
+    "YouTube"
+   ],
+   "counts": {
+    "claude_accounts": 3,
+    "operations": 3
+   },
+   "breakout_category": 3,
+   "behaviours": [
+    {
+     "text": "engineered content so that state-backed narratives appeared as independent voices",
+     "page": 63
+    },
+    {
+     "text": "hashtag campaigns that appeared as though they were started by ordinary citizens",
+     "page": 64
+    }
+   ]
+  },
+  {
+   "report": "anthropic:2026-09",
+   "id": "gtg-54006",
+   "name": "GTG-54006",
+   "title": "GTG-54006, automated pro-Awami League fake news in Bangladesh",
+   "page": 67,
+   "attribution_wording": "A single actor based in Gaibandha District in Bangladesh ran the operation",
+   "attribution_page": 67,
+   "origin": [
+    "BD"
+   ],
+   "origin_level": "moderate",
+   "origin_basis": "Anthropic places the one actor in Bangladesh; it found no proof that the party directed or funded the network",
+   "orgs": [],
+   "allow": [
+    "Gaibandha District",
+    "Awami League"
+   ],
+   "targets": [
+    "BD"
+   ],
+   "target_regions": [],
+   "target_text": "rural Awami League supporters with limited literacy",
+   "countries_named": [
+    "IN"
+   ],
+   "platforms": [
+    "Facebook",
+    "YouTube",
+    "TikTok"
+   ],
+   "counts": {
+    "claude_accounts": 29,
+    "headlines": 1500,
+    "false_narratives": 300
+   },
+   "counts_wording": "at least 1,500 headlines, 300 false narratives",
+   "breakout_category": 3,
+   "behaviours": [
+    {
+     "text": "generate fabricated Bengali-language news",
+     "page": 67
+    },
+    {
+     "text": "publish videos on a schedule that was set a month ahead of time",
+     "page": 68
+    }
+   ]
+  },
+  {
+   "report": "anthropic:2026-09",
+   "id": "gtg-84006",
+   "name": "GTG-84006",
+   "title": "GTG-84006, a MEK/NCRI-aligned operation that impersonated real people",
+   "page": 70,
+   "attribution_wording": "our investigations linked this activity to People's Mojahedin Organization of Iran (PMOI/MEK), and its political front, the National Council of Resistance of Iran (NCRI)",
+   "attribution_page": 70,
+   "origin": [],
+   "origin_level": "none",
+   "origin_basis": "Anthropic links the activity to two organisations and does not say where the operators were; it could not verify central control",
+   "orgs": [],
+   "linked_orgs": [
+    {
+     "name": "People's Mojahedin Organization of Iran",
+     "type": "political_group",
+     "wording": "our investigations linked this activity to",
+     "page": 70
+    },
+    {
+     "name": "National Council of Resistance of Iran",
+     "type": "political_group",
+     "wording": "our investigations linked this activity to",
+     "page": 70
+    }
+   ],
+   "targets": [
+    "IR"
+   ],
+   "target_regions": [],
+   "target_text": "Iranian audiences inside the country and abroad",
+   "countries_named": [],
+   "platforms": [
+    "Telegram",
+    "Instagram",
+    "X"
+   ],
+   "counts": {},
+   "breakout_category": 2,
+   "behaviours": [
+    {
+     "text": "used a shared AI agent to impersonate real people and recruit inside Iran",
+     "page": 70
+    },
+    {
+     "text": "styled them to look like average Iranians, while intentionally hiding the fact that they were AI-generated",
+     "page": 71
+    },
+    {
+     "text": "run networks of Instagram accounts that coordinated their posting schedules",
+     "page": 71
+    }
+   ]
+  },
+  {
+   "report": "anthropic:2026-09",
+   "id": "gtg-54004",
+   "name": "GTG-54004",
+   "title": "GTG-54004, political astroturfing in Kenya",
+   "page": 75,
+   "attribution_wording": "consistent with an entirely domestic Kenyan operation",
+   "attribution_page": 76,
+   "origin": [
+    "KE"
+   ],
+   "origin_level": "moderate",
+   "origin_basis": "Anthropic calls the operation domestic; it did not identify the organisation responsible",
+   "orgs": [],
+   "targets": [
+    "KE"
+   ],
+   "target_regions": [],
+   "target_text": "key Kenyan political issues and figures",
+   "countries_named": [],
+   "platforms": [
+    "X"
+   ],
+   "counts": {},
+   "breakout_category": 1,
+   "behaviours": [
+    {
+     "text": "make posts look like spontaneous grassroots commentary rather than a coordinated campaign",
+     "page": 75
+    }
+   ]
+  },
+  {
+   "report": "anthropic:2026-09",
+   "id": "gtg-84002",
+   "name": "GTG-84002",
+   "title": "GTG-84002, a UAE-directed operation against the Muslim Brotherhood",
+   "page": 78,
+   "attribution_wording": "our investigation linked it with high confidence to UAE government officials",
+   "attribution_page": 78,
+   "origin": [
+    "AE"
+   ],
+   "origin_level": "high",
+   "origin_basis": "Anthropic calls the operation UAE-directed and links it with high confidence to government officials; it names no organisation",
+   "orgs": [],
+   "allow": [
+    "Muslim Brotherhood"
+   ],
+   "targets": [],
+   "target_regions": [],
+   "target_text": "the Muslim Brotherhood, Sudan conflict, and UN accountability mechanisms",
+   "countries_named": [
+    "SD"
+   ],
+   "platforms": [
+    "X"
+   ],
+   "counts": {
+    "accounts": 300
+   },
+   "counts_wording": "approximately 300 inauthentic influencer social media accounts",
+   "breakout_category": 3,
+   "behaviours": [
+    {
+     "text": "a front NGO that copied a real Swiss organization's identity",
+     "page": 78
+    },
+    {
+     "text": "a network of approximately 300 inauthentic influencer social media accounts",
+     "page": 78
+    }
+   ]
+  },
+  {
+   "report": "anthropic:2026-10",
+   "id": "midterms-fake-news-site",
+   "name": null,
+   "title": "Foreign-run fake news site covering the 2026 US midterms",
+   "attribution_wording": "foreign-based operators of a fake news site",
+   "origin": [],
+   "origin_level": "none",
+   "origin_basis": "Anthropic says only that the operators were foreign-based",
+   "orgs": [],
+   "targets": [
+    "US"
+   ],
+   "target_regions": [],
+   "target_text": "US midterm coverage favoring Russian, Iranian, and North Korean narratives",
+   "countries_named": [
+    "RU",
+    "IR",
+    "KP"
+   ],
+   "platforms": [],
+   "counts": {
+    "websites": 1
+   },
+   "breakout_category": null,
+   "behaviours": [
+    {
+     "text": "used Claude to produce US midterm coverage favoring Russian, Iranian, and North Korean narratives"
+    }
+   ]
+  },
+  {
+   "report": "anthropic:2026-12",
+   "id": "gtg-23003",
+   "name": "GTG-23003",
+   "title": "GTG-23003's network of pro-Russian news sites for African audiences",
+   "attribution_wording": "developed and managed by Skala Technologies LLC, a software services company registered in Moscow",
+   "origin": [
+    "RU"
+   ],
+   "origin_level": "high",
+   "origin_basis": "Anthropic names the company with high confidence as managing the recruitment operation, and says that operation coordinated the news sites",
+   "orgs": [
+    {
+     "name": "Skala Technologies LLC",
+     "type": "company",
+     "country": "RU"
+    }
+   ],
+   "targets": [
+    "ZW"
+   ],
+   "target_regions": [
+    "Africa"
+   ],
+   "target_text": "members of nations the operation recruited from, such as Zimbabwe",
+   "countries_named": [],
+   "platforms": [],
+   "counts": {
+    "websites": 3
+   },
+   "breakout_category": null,
+   "behaviours": [
+    {
+     "text": "The network of fake news sites targeting African audiences"
+    },
+    {
+     "text": "designed to stoke pro-Russian sentiment among audiences in specific African nations"
+    }
+   ]
+  }
+ ]
+}

@@ -144,8 +144,8 @@ class BrokenReplyKeepsLastGoodCopy(GuardBase):
         root = self.fresh()
         snap = cli.collect(root=root, getter=down)
         for lane in cli.LANES:
-            if lane == "watch":
-                continue        # read from the committed register, not fetched
+            if lane in ("watch", "anthropic"):
+                continue        # read from a committed register, not fetched
             self.assertEqual(snap["lanes"][lane]["status"], "failed", lane)
             self.assertEqual(snap["records"][lane], self.good["records"][lane], lane)
 

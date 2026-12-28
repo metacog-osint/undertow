@@ -73,7 +73,8 @@ class SiteBuild(unittest.TestCase):
 
     def test_every_returned_file_is_on_disk_as_returned(self):
         for rel, txt in self.files.items():
-            self.assertEqual((self.site / rel).read_text(encoding="utf-8"), txt, rel)
+            got = (self.site / rel).read_bytes() if isinstance(txt, bytes) else (self.site / rel).read_text(encoding="utf-8")
+            self.assertEqual(got, txt, rel)
         on_disk = {p.relative_to(self.site).as_posix() for p in self.site.rglob("*") if p.is_file()}
         self.assertEqual(on_disk, set(self.files))
 

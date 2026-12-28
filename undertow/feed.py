@@ -41,6 +41,13 @@ SOURCES = {
                "licence": "OpenAI news RSS feed (title and one-line summary quoted with credit; report pages not read)",
                "independence_group": "openai", "source_type": "platform transparency report",
                "descriptor": "OpenAI's news RSS item announcing an operation it disrupted. Only the feed is read."},
+    "anthropic": {"id": "anthropic-threat-reports", "publisher": "Anthropic",
+                  "licence": ("Anthropic: facts, counts and short quotes with credit, entered once from its published "
+                              "reports; no scheduled reading of its site"),
+                  "independence_group": "anthropic", "source_type": "platform transparency report",
+                  "descriptor": "Anthropic's threat reports: influence operations that used its Claude models and that it "
+                                "banned, entered once from each report with page numbers. Reliable on its own "
+                                "enforcement; origin is Anthropic's judgment."},
     "tiktok": {"id": "disinfocode-tiktok", "publisher": "TikTok, via the EU Code of Conduct Transparency Centre",
                "licence": "EU Code of Conduct on Disinformation Transparency Centre; no terms of use stated",
                "independence_group": "tiktok", "source_type": "platform transparency report",
@@ -97,6 +104,7 @@ SOURCES = {
                             "own publication after an analyst's review."},
 }
 REQUIREMENT = {"meta": ["UT-PIR-1", "UT-PIR-2"], "google": ["UT-PIR-1"], "openai": ["UT-PIR-1", "UT-PIR-3"],
+               "anthropic": ["UT-PIR-1", "UT-PIR-2", "UT-PIR-3"],
                "tiktok": ["UT-PIR-1", "UT-PIR-2"], "eeas": ["UT-PIR-1", "UT-PIR-2", "UT-PIR-3"],
                "dfrlab": ["UT-PIR-1"], "checkfirst": ["UT-PIR-1"], "correctiv": ["UT-PIR-1"], "ofac": ["UT-PIR-4"],
                "eusanctions": ["UT-PIR-4"], "watch": ["UT-PIR-1"]}
@@ -129,7 +137,9 @@ def _counts_text(c: dict) -> str:
              "pages": "Pages", "groups": "Groups", "followers": "followers", "youtube_channels": "YouTube channels",
              "blogger_blogs": "Blogger blogs", "ads_accounts": "Ads accounts", "play_accounts": "Play accounts",
              "news_discover_domains": "domains blocked from Google News and Discover", "websites": "websites",
-             "operations": "operations"}
+             "operations": "operations", "claude_accounts": "Claude accounts banned", "outlet_accounts": "outlet accounts",
+             "commenting_accounts": "commenting accounts", "articles": "articles", "languages": "languages",
+             "headlines": "headlines", "false_narratives": "false narratives"}
     parts = [f"{v:,} {words.get(k, k.replace('_', ' '))}" for k, v in c.items()
              if k in words and isinstance(v, int) and v]
     return ", ".join(parts)
@@ -229,7 +239,9 @@ def summary(r: dict) -> str:
                     + " (not stated as targets, so not marked on the map).")
     ct = _counts_text(r.get("counts") or {})
     if ct:
-        bits.append(f"Counts: {ct}.")
+        bits.append(f"Counts: {ct}" + (f" (in the report's words: {r['counts_wording']})" if r.get("counts_wording") else "") + ".")
+    if r.get("breakout_category"):
+        bits.append(f"{pub} rates its reach Category {r['breakout_category']} of 6 on the Breakout Scale.")
     if r["publisher"] == "meta":
         bits.append(f"Meta lists {r['counts'].get('indicators', 0)} indicators; Undertow keeps the count only.")
     listed = listings.sentence(r.get("orgs"))
@@ -261,7 +273,7 @@ def actors(r: dict, sid: str) -> list[dict]:
                     "role": "responsible", "actor_type": "unknown", "status_class": "reported",
                     "country": r["origin"][0], "source_ids": [sid]})
     for o in r.get("orgs") or []:
-        out.append({"name": o["name"], "role": "responsible", "actor_type": "company", "status_class": "reported",
+        out.append({"name": o["name"], "role": "responsible", "actor_type": o.get("type") or "company", "status_class": "reported",
                     "country": o.get("country"), "source_ids": [sid]})
     # An organisation the publisher links to the operation without naming it as the operator: named in the
     # source, its part not established (role "unknown"), never "responsible".
@@ -347,6 +359,8 @@ def feature(r: dict, generated: str) -> dict:
             **({"target_review": r["target_review"]} if r.get("target_review") else {}),
             "platforms": r.get("platforms") or [],
             "counts": r.get("counts") or {},
+            **({"counts_wording": r["counts_wording"]} if r.get("counts_wording") else {}),
+            **({"breakout_category": r["breakout_category"]} if r.get("breakout_category") else {}),
             "corroborated_by": r.get("corroborated_by") or [],
             "withheld": r.get("withheld", 0),
         },
@@ -507,14 +521,14 @@ def build_feed(records: list[dict], generated: str, health_record: dict | None =
         "generated_at": generated,
         "method_version": METHOD,
         "licence": ("Undertow's own text: CC BY 4.0 (The Intelligence Company). Each item keeps its source's terms: "
-                    "Meta MIT; Google facts and counts only; OpenAI RSS quoted with credit; TikTok via the EU Code of "
+                    "Meta MIT; Google facts and counts only; OpenAI RSS quoted with credit; Anthropic facts, counts and short quotes with credit; TikTok via the EU Code of "
                     "Conduct Transparency Centre; EEAS reuse with acknowledgement; DFRLab (Atlantic Council) names, dates and links "
                     "only, noncommercial, with credit; CheckFirst and CORRECTIV names, dates and links only, with "
                     "credit; OFAC's SDN list public domain; the EU consolidated sanctions list reuse with acknowledgement "
                     "(organisations only). DISARM technique names CC BY-SA 4.0 "
                     "(DISARM Foundation)."),
         "attribution": ("Undertow, The Intelligence Company. Sources: Meta threat-research repository; Google Influence "
-                        "Operations Bulletin; OpenAI news RSS; TikTok's reports to the EU Code of Conduct on "
+                        "Operations Bulletin; OpenAI news RSS; Anthropic's threat reports; TikTok's reports to the EU Code of Conduct on "
                         "Disinformation; EEAS 4th report on FIMI threats; Atlantic Council's Digital Forensic Research Lab (DFRLab); CheckFirst; CORRECTIV; US Treasury OFAC SDN list; EU Financial Sanctions Files, © European Union. DISARM Framework v1.6.1, DISARM Foundation, "
                         "CC BY-SA 4.0."),
         "language_key": LANGUAGE_KEY,

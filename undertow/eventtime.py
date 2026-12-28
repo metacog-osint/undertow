@@ -6,7 +6,8 @@ report that states it (Meta's "H2 2026" in an August report), so its end is held
 publisher cannot have reported what had not happened yet.
 
 Two kinds of item have no such period, and neither is given one:
-- OpenAI's `period` is only the month of the post, so the item's time is the disclosure itself.
+- OpenAI's `period` is only the month of the post, so the item's time is the disclosure itself. Anthropic's reports
+  date the activity loosely or not at all, so its items carry no period and take the report's date too.
 - A reporter's item with no stated activity period covers its reports: event_start is the first report and there is
   no event_end, because a reporter going quiet is not evidence the operation stopped (the contract reads the interval
   as first report to data_as_of, the last report).

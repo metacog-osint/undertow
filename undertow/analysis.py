@@ -21,7 +21,8 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from tic_doctrine import confidence  # noqa: E402
 
 GRADE = "A2"
-PUBLISHER_GROUP = {"meta": "meta", "google": "google", "openai": "openai", "tiktok": "tiktok", "eeas": "eu-eeas",
+PUBLISHER_GROUP = {"meta": "meta", "google": "google", "openai": "openai", "anthropic": "anthropic",
+                   "tiktok": "tiktok", "eeas": "eu-eeas",
                    "dfrlab": "dfrlab", "checkfirst": "checkfirst", "correctiv": "correctiv", "ofac": "us-treasury-ofac",
                    "eusanctions": "eu-council"}
 
