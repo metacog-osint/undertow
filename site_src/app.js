@@ -80,7 +80,7 @@
     document.getElementById("reading").innerHTML = parts.length ? '<span class="tic-reading-k">Today’s reading</span>' + parts.join(" ") : "";
   }
 
-  var drawnWidth = 0, matrixSmall = null;
+  var drawnWidth = 0, matrixSmall = null, chartWatch = null;
   function timeline(items) {
     var groups = {};
     items.forEach(function (it) {
@@ -153,7 +153,7 @@
       });
     });
     function top(obj, n) { return Object.keys(obj).filter(function (k) { return k !== "?" && k !== "-"; }).sort(function (a, b) { return obj[b] - obj[a]; }).slice(0, n); }
-    var R = top(rows, 14).concat(rows["?"] ? ["?"] : []), C = top(cols, 14).concat(cols["-"] ? ["-"] : []);
+    var R = top(rows, 14).concat(rows["?"] ? ["?"] : []), C = top(cols, 12).concat(cols["-"] ? ["-"] : []);
     var max = 1;
     R.forEach(function (a) { C.forEach(function (b) { max = Math.max(max, cell[a + "|" + b] || 0); }); });
     function lab(c) { return c === "?" ? "no origin stated" : c === "-" ? "none named" : cname(c); }
@@ -497,6 +497,14 @@
       if (w > 0 && Math.min(1000, w) !== drawnWidth) { timeline(S.items); }
       if (matrixSmall !== null && matrixSmall !== (window.innerWidth <= 640)) { matrix(S.items); }
     });
+    // The chart can also change width when its section is shown again, with no resize of the window.
+    if (window.ResizeObserver && !chartWatch) {
+      chartWatch = new ResizeObserver(function () {
+        var w = document.getElementById("timeline").clientWidth;
+        if (w > 0 && Math.max(300, Math.min(1000, w)) !== drawnWidth) { timeline(S.items); }
+      });
+      chartWatch.observe(document.getElementById("timeline"));
+    }
     matrix(S.items);
     namedOps(S.items);
     method();
