@@ -19,7 +19,7 @@
   --p-meta: #3b5bdb;
   --p-google: #c2410c;
   --p-openai: #0f766e;
-  --p-anthropic: #9a3412;
+  --p-anthropic: #881337;
   --p-tiktok: #a21caf;
   --p-eeas: #1e40af;
   --p-dfrlab: #4d7c0f;
@@ -42,7 +42,7 @@
     --p-meta: #8ea8ff;
     --p-google: #fb923c;
     --p-openai: #5eead4;
-    --p-anthropic: #fdba74;
+    --p-anthropic: #f43f5e;
     --p-tiktok: #f0abfc;
     --p-eeas: #93c5fd;
     --p-dfrlab: #bef264;
@@ -95,6 +95,7 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--bord
 th { color: var(--muted); font-weight: 600; }
 tr:last-child td, tbody tr:last-child th { border-bottom: none; }
 table.plain td { vertical-align: top; min-width: 120px; }
+table.plain td.period { white-space: nowrap; }
 table.matrix th, table.matrix td { text-align: center; white-space: nowrap; padding: 4px 6px; font-size: 0.8rem; }
 table.matrix th.rowh { text-align: left; }
 table.matrix th.colh { white-space: normal; min-width: 56px; max-width: 84px; vertical-align: bottom; line-height: 1.2; }

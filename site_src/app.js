@@ -115,7 +115,7 @@
       var y = top + rowH * i + rowH / 2;
       svg.push('<line class="axis" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/>');
       svg.push('<text class="lane-label" x="0" y="' + (y + 4) + '">' + esc(PUB[p]) + "</text>");
-      if (early[p]) { svg.push('<text class="early" x="' + (L + 4) + '" y="' + (y - 6) + '">‹ ' + early[p] + " earlier</text>"); }
+      if (early[p]) { svg.push('<text class="early" x="' + (L + 4) + '" y="' + (y - 11) + '">‹ ' + early[p] + " earlier</text>"); }
     });
     var lastLabel = -Infinity;
     for (var yr = new Date(t0).getUTCFullYear(); yr <= new Date(t1).getUTCFullYear(); yr++) {
@@ -160,6 +160,14 @@
     var el = document.getElementById("matrix"), small = window.innerWidth <= 640;
     matrixSmall = small;
     el.className = small ? "matrix-list" : "matrix";
+    // Both layouts are cut to what fits, so the note says what is left out.
+    var nR = Object.keys(rows).filter(function (k) { return k !== "?"; }).length, nC = Object.keys(cols).filter(function (k) { return k !== "-"; }).length;
+    var shownR = top(rows, 14).length, shownC = top(cols, 12).length;
+    document.getElementById("mx-note").textContent =
+      (nR > shownR ? "The rows are the " + shownR + " most frequent of " + nR + " origins. " : "") +
+      (small ? "Each row names up to four target countries, most frequent first." :
+        nC > shownC ? "The columns are the " + shownC + " target countries named most often, out of " + nC + "." : "") +
+      (nR > shownR || nC > shownC ? " The list of entries has them all." : "");
     if (small) {
       el.innerHTML = '<thead><tr><th scope="col">Origin</th><th scope="col">Networks</th><th scope="col">Targets stated</th></tr></thead><tbody>' +
         R.map(function (a) {
@@ -426,7 +434,7 @@
           var t = r.trailing || {};
           var vs = !r.ready ? "not rated" : r.outside === "above" ? "above" : r.outside === "below" ? "below" : "inside";
           if (r.ready && r.closed === false) { vs += ' <span class="small muted">(still being filled)</span>'; }
-          return "<tr><td>" + esc(r.period) + "</td><td>" + r.items + "</td><td>" + (r.source === "no posts" ? '<span class="small muted">no influence-operation posts</span>' : esc(topOrigins(r.origin))) + "</td><td>" +
+          return "<tr><td class=\"period\">" + esc(r.period) + "</td><td>" + r.items + "</td><td>" + (r.source === "no posts" ? '<span class="small muted">no influence-operation posts</span>' : esc(topOrigins(r.origin))) + "</td><td>" +
             (t.periods ? esc(t.min + " / " + t.max + " / " + t.mean) + ' <span class="small muted">(' + plural(t.periods, "period") + ")</span>" : "none yet") + "</td><td>" + (r.ready ? "yes" : "no") + "</td><td>" + vs + "</td></tr>";
         }).join("") + "</tbody></table></div>";
       if (d.rated) {

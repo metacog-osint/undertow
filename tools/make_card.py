@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "site_src" / "og-card.png"
 W, H, SCALE = 1200, 630, 2
 ROWS = [("meta", "Meta", "#3b5bdb"), ("google", "Google", "#c2410c"), ("openai", "OpenAI", "#0f766e"),
-        ("anthropic", "Anthropic", "#9a3412"), ("tiktok", "TikTok", "#a21caf"), ("eeas", "EEAS", "#1e40af")]
+        ("anthropic", "Anthropic", "#881337"), ("tiktok", "TikTok", "#a21caf"), ("eeas", "EEAS", "#1e40af")]
 FONTS = {False: ("C:/Windows/Fonts/segoeui.ttf", "DejaVuSans.ttf"),
          True: ("C:/Windows/Fonts/segoeuib.ttf", "DejaVuSans-Bold.ttf")}
 
