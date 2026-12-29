@@ -80,6 +80,7 @@ def _lane_google(raw_dir, prev, getter):
             raise
         recs.append(rr)
         pg = google.parse_page(b, y, q)
+        pg["updated"] = baseline.page_entry(pg, b, "")["updated"]   # a date before the quarter is a slip: use dateModified
         if not pg["entries"] and not pg["unparsed"]:
             raise ValueError(f"Q{q} {y} bulletin parsed to no entries")
         pages.append(pg)
