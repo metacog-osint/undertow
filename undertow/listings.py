@@ -97,9 +97,11 @@ def check(root: Path = ROOT, known: frozenset[str] | None = None) -> list[str]:
             if lst not in LISTS:
                 errs.append(f"{where}: unknown list")
                 continue
-            if lst in seen:
-                errs.append(f"{where}: list given twice")
-            seen.add(lst)
+            # One list can name an organisation under two programmes (the EU's Ukraine and hybrid-threat regimes).
+            key = (lst, r.get("programme"))
+            if key in seen:
+                errs.append(f"{where}: list and programme given twice")
+            seen.add(key)
             if not DATE.match(r.get("listed") or ""):
                 errs.append(f"{where}: listed must be YYYY-MM-DD")
             if not r.get("programme") or not r.get("notice_title"):
