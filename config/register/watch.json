@@ -33,7 +33,8 @@
     "https://dfrlab.org/",
     "https://checkfirst.network/",
     "https://international.canada.ca/",
-    "https://about.iftas.org/"
+    "https://about.iftas.org/",
+    "https://bsky.app/profile/alliance4europe.bsky.social/"
   ],
   "rows": [
     {
@@ -309,6 +310,38 @@
       "promoted_by": "tic-analyst",
       "promoted_on": "2026-12-04",
       "note": "Hand-entered (read 4 Dec 2026). IFTAS, a trust and safety nonprofit for fediverse moderators, tracks inauthentic Mastodon accounts bridged into Bluesky from 15 Sep 2025; its post (updated 1 Oct 2026) counts about 7,000 accounts by 30 Sep 2026, and says it 'may be connected' to the Pravda/Portal Kombat network, a hedged link, hence B3. It names no target countries (posts follow each server's language). The period's end is the last update the post gives, not a reported end. CheckFirst's Roska Bridge row describes similar activity on the same platforms from Sep 2025 and may be the same set; the rows are kept apart because neither report says so. No origin entered; not checked."
+    },
+    {
+      "id": "france-2027-election-storm-1516",
+      "operation": "Storm-1516 fabricated stories about candidates in France's 2027 presidential election",
+      "label_starts_with_name": true,
+      "tracked_operations": [
+        "storm-1516"
+      ],
+      "reporter": {
+        "name": "Alliance4Europe",
+        "grade": "B3",
+        "terms": "No terms of use or licence published (imprint and privacy policy only), read 28 Dec 2026. Undertow keeps the label, date and link only",
+        "source_type": "independent research"
+      },
+      "first_report": {
+        "date": "2026-12-22",
+        "url": "https://bsky.app/profile/alliance4europe.bsky.social/post/3n5b7ardaoc2s"
+      },
+      "countries": [
+        "FR"
+      ],
+      "activity_period": {
+        "from": "2026-07",
+        "to": "2026-11"
+      },
+      "platforms": [
+        "X"
+      ],
+      "attribution_wording": "pro-Kremlin",
+      "promoted_by": "tic-analyst",
+      "promoted_on": "2026-12-28",
+      "note": "Read 28 Dec 2026 from the reporter's verified Bluesky post and its one-page graphic; no full report was found on its site. The reporter counts five fabricated stories. It attributes the latest to Storm-1516, says VIGINUM or the Gnida Project attribute three of the five, and calls a fourth probably linked, so the row does not say all five are Storm-1516's. It gives more than 73 million views on X and says a large share is probably artificial; the figure is not published. B3 because no method or evidence is shown. 'Pro-Kremlin' is not recorded as alignment or origin. No origin entered; not checked."
     }
   ]
 }
