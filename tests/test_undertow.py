@@ -1025,6 +1025,12 @@ class Guards(unittest.TestCase):
         self.assertEqual({e for e in listings._by_name() if listings._by_name()[e]},
                          {"Social Design Agency", "ANO Dialog", "Struktura"})
 
+    def test_one_list_may_name_an_organisation_under_two_programmes(self):
+        from undertow import listings
+        eu = [r for r in listings.for_org("Social Design Agency") if r["list"] == "eu-fsf"]
+        self.assertEqual([r["listed"] for r in eu], ["2023-07-28", "2026-11-16"])
+        self.assertIn("EU (2023-07-28), ", listings.sentence(["Social Design Agency"]))
+
     def test_listings_check_refuses_bad_rows(self):
         from undertow import listings
         tmp = Path(tempfile.mkdtemp(prefix="undertow-listings-"))
@@ -1042,7 +1048,7 @@ class Guards(unittest.TestCase):
                 json.dumps({"operations": [], "organisations": {"entries": rows}}), encoding="utf-8")
             errs = " | ".join(listings.check(tmp, known=frozenset({"Social Design Agency"})))
             for want in ("'Jane Example': not an organisation", "unknown list", "listed must be YYYY-MM-DD",
-                         "not on the publisher's own site", "fields not allowed", "list given twice"):
+                         "not on the publisher's own site", "fields not allowed", "list and programme given twice"):
                 self.assertIn(want, errs)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
