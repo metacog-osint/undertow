@@ -789,6 +789,16 @@ class Lanes(unittest.TestCase):
         self.assertTrue(all(d["phrase"] is None for r in recs for d in r["disarm"]))
         self.assertTrue(all("_rest" not in r for r in recs))
 
+    def test_google_old_year_in_the_update_line(self):
+        # The Q4 2024 bulletin says "last updated on February 19, 2024"; its dateModified has the right year.
+        page = (FIX / "google_q3_2026.html").read_text(encoding="utf-8").replace("October 30, 2026", "January 29, 2026")
+        page = '<script>{"dateModified": "2026-10-30T20:00:00+00:00"}</script>' + page
+        with tempfile.TemporaryDirectory() as d:
+            snap = cli.collect(root=Path(d), getter=lambda u, timeout=60: page.encode() if "q3-2026" in u else getter(u),
+                               only=["google"])
+        got = {r["disclosed_at"] for r in snap["records"]["google"] if r["disclosure"]["id"] == "google:2026-q3"}
+        self.assertEqual(got, {"2026-10-30T00:00:00Z"})
+
     def test_google_candidates(self):
         c = google.candidate_urls(date(2026, 11, 14), None)
         self.assertEqual([(y, q) for y, q, _ in c], [(2026, 1), (2026, 2), (2026, 3), (2026, 4)])
