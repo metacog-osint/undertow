@@ -147,6 +147,12 @@ _COUNT_NOUN = re.compile(r"\b(account|Page|Group|follower|channel|blog|domain|we
                          r"narrative|indicator|takedown)s\b")
 
 
+# Who followed what, for the publishers that give one number per audience: the count of the thing followed, and its name.
+_AUDIENCE = {"page_followers": ("pages", "Pages"), "group_followers": ("groups", "Groups"),
+             "instagram_account_followers": ("instagram_accounts", "Instagram accounts"),
+             "facebook_account_followers": ("facebook_accounts", "Facebook accounts")}
+
+
 def _counted(n: int, noun: str) -> str:
     """A count with its noun, as in "158 YouTube channels" or "1 YouTube channel"."""
     return f"{n:,} " + (_COUNT_NOUN.sub(r"\1", noun) if n == 1 else noun)
@@ -162,8 +168,33 @@ def _counts_text(c: dict) -> str:
              "operations": "operations", "claude_accounts": "Claude accounts banned", "outlet_accounts": "outlet accounts",
              "commenting_accounts": "commenting accounts", "articles": "articles", "languages": "languages",
              "headlines": "headlines", "false_narratives": "false narratives"}
-    parts = [_counted(v, words[k]) for k, v in c.items() if k in words and isinstance(v, int) and v]
+    parts = []
+    for k, v in c.items():
+        if not isinstance(v, int) or not v:
+            continue
+        if k in words:
+            parts.append(_counted(v, words[k]))
+        elif k in _AUDIENCE:           # Meta rounds these ("About 64,000 accounts followed one or more of these Pages")
+            kind, noun = _AUDIENCE[k]
+            parts.append(f"about {v:,} followers of the " + (_COUNT_NOUN.sub(r"\1", noun) if c.get(kind) == 1 else noun))
     return ", ".join(parts)
+
+
+def _counts_sentences(r: dict, pub: str) -> list[str]:
+    """An item's counts, in sentences: one set of figures, or one per campaign where the publisher gives them so."""
+    c = r.get("counts") or {}
+    ct = _counts_text(c)
+    bits = []
+    if ct:
+        bits.append(f"Counts: {ct}" + (f" (in the report's words: {r['counts_wording']})" if r.get("counts_wording") else "") + ".")
+    if sum(k in _AUDIENCE for k in c) > 1:
+        bits.append("The same people can be in more than one of these audiences, so Undertow does not add them up.")
+    campaigns = r.get("campaign_counts") or []
+    if campaigns:
+        bits.append(f"{pub} gives figures for {len(campaigns)} separate campaigns in this report, and Undertow does not "
+                    "add them up.")
+        bits += [f"Campaign {i}: {_counts_text(x)}." for i, x in enumerate(campaigns, 1)]
+    return bits
 
 
 def only_linked(r: dict) -> bool:
@@ -255,6 +286,9 @@ def summary(r: dict) -> str:
         bits.append(f"No origin attributed; the publisher calls it aligned with {', '.join(_names(r['alignment']))}.")
     else:
         bits.append("No origin stated.")
+    for g in r.get("orgs") or []:
+        if g.get("wording"):
+            bits.append(f"{pub} names {g['name']} as an operator, in its own words (\"{g['wording']}\").")
     for g in r.get("linked_orgs") or []:
         bits.append(f"{pub} links {g['name']} to it in its own words (\"{g['wording']}\""
                     + (f", p. {g['page']}" if g.get("page") else "") + "), and does not name it as the operator.")
@@ -265,9 +299,7 @@ def summary(r: dict) -> str:
     if r.get("countries_named") and not (r.get("targets") or r.get("target_regions")):
         bits.append("Countries named in the publisher's description: " + ", ".join(_names(r["countries_named"]))
                     + " (not stated as targets, so not marked on the map).")
-    ct = _counts_text(r.get("counts") or {})
-    if ct:
-        bits.append(f"Counts: {ct}" + (f" (in the report's words: {r['counts_wording']})" if r.get("counts_wording") else "") + ".")
+    bits += _counts_sentences(r, pub)
     if r.get("breakout_category"):
         bits.append(f"{pub} rates its reach Category {r['breakout_category']} of 6 on the Breakout Scale.")
     if r["publisher"] == "meta":
@@ -386,6 +418,7 @@ def feature(r: dict, generated: str) -> dict:
             "platforms": r.get("platforms") or [],
             "counts": r.get("counts") or {},
             **({"counts_wording": r["counts_wording"]} if r.get("counts_wording") else {}),
+            **({"campaign_counts": r["campaign_counts"]} if r.get("campaign_counts") else {}),
             **({"breakout_category": r["breakout_category"]} if r.get("breakout_category") else {}),
             "corroborated_by": r.get("corroborated_by") or [],
             "withheld": r.get("withheld", 0),
