@@ -277,6 +277,78 @@
       "reviewed_at": "2026-11-26"
     },
     {
+      "key": "tiktok:r6:pl:16:14743",
+      "targets": ["PL"],
+      "target_regions": [],
+      "basis": "TikTok's report 6, elections chapter: the stored target (Poland) is the one the entry states for this network (\"targeted a Polish audience\").",
+      "replaces": {"targets": ["PL"], "target_regions": [], "rule": "TikTok's 'targeted ...' sentence"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
+      "key": "tiktok:r6:pl:49:11424",
+      "targets": ["PL"],
+      "target_regions": [],
+      "basis": "TikTok's report 6, elections chapter: the stored target (Poland) is the one the entry states for this network (\"targeted a Polish audience\").",
+      "replaces": {"targets": ["PL"], "target_regions": [], "rule": "TikTok's 'targeted ...' sentence"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
+      "key": "tiktok:r6:de:40:-",
+      "targets": ["DE"],
+      "target_regions": [],
+      "basis": "TikTok's report 6, elections chapter: the stored target (Germany) is the one the entry states for this network (\"targeted a German audience\").",
+      "replaces": {"targets": ["DE"], "target_regions": [], "rule": "TikTok's 'targeted ...' sentence"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
+      "key": "tiktok:r6:de:17:-",
+      "targets": ["DE"],
+      "target_regions": [],
+      "basis": "TikTok's report 6, elections chapter: the stored target (Germany) is the one the entry states for this network (\"targeted a German audience\").",
+      "replaces": {"targets": ["DE"], "target_regions": [], "rule": "TikTok's 'targeted ...' sentence"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
+      "key": "tiktok:r6:de:14:-",
+      "targets": ["DE"],
+      "target_regions": [],
+      "basis": "TikTok's report 6, elections chapter: the stored target (Germany) is the one the entry states for this network (\"targeted a German audience\").",
+      "replaces": {"targets": ["DE"], "target_regions": [], "rule": "TikTok's 'targeted ...' sentence"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
+      "key": "tiktok:r6:xx:-:-:pt",
+      "targets": ["PT"],
+      "target_regions": [],
+      "basis": "TikTok's report 6, elections chapter: the stored target (Portugal) is the one the entry states for this network (\"targeted a Portuguese audience\").",
+      "replaces": {"targets": ["PT"], "target_regions": [], "rule": "TikTok's 'targeted ...' sentence"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
+      "key": "tiktok:r6:ro:27:9474",
+      "targets": ["RO"],
+      "target_regions": [],
+      "basis": "TikTok's report 6, elections chapter: the stored target (Romania) is the one the entry states for this network (\"attempted to target Romanian audiences\").",
+      "replaces": {"targets": ["RO"], "target_regions": [], "rule": "TikTok's 'targeted ...' sentence"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
+      "key": "tiktok:r6:ro:60:23822",
+      "targets": ["RO"],
+      "target_regions": [],
+      "basis": "TikTok's report 6, elections chapter: the stored target (Romania) is the one the entry states for this network (\"attempted to target Romanian audiences\").",
+      "replaces": {"targets": ["RO"], "target_regions": [], "rule": "TikTok's 'targeted ...' sentence"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
       "key": "tiktok:r8:ua:53:114830",
       "targets": ["RU"],
       "target_regions": [],

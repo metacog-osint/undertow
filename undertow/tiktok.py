@@ -8,9 +8,12 @@ places, all read here and merged on (origin, accounts, followers):
   Hungary and targeted a Hungarian audience. ..."): the networks that targeted European audiences.
 - The crisis chapter ("Network Origin: Ukraine / Description: ... / Accounts Removed: 27 Followers: 60,918").
 - The elections chapter ("In February 2026, we disrupted ... operating from Hungary and targeting a Hungarian
-  audience, included 107 accounts with 37,070 followers"), which gives the month.
+  audience, included 107 accounts with 37,070 followers"), which often gives the month. Report 6 words these networks
+  in three more ways: with the figures under the description, with the figures in front of it, and with no figure.
+A figure or an origin that TikTok leaves out stays missing. A network without its figures in one chapter that another
+chapter gives with them is one entry.
 The Centre states no terms of use (none found, 14 Nov 2026). The partial list runs 3 to 8 months behind TikTok's
-own monthly list; that full list needs TikTok's written approval (permission email drafted).
+own monthly list; that full list needs TikTok's written approval.
 """
 from __future__ import annotations
 
@@ -33,7 +36,16 @@ CRISIS_RE = re.compile(r"Network Origin: (?P<origin>[^\n]+?)\s*\n\s*(?:\n\s*)*(?
                        r"(?P<acc>\d[\d,]*)\s*Followers(?: of network)?: (?P<fol>\d[\d,]*)", re.S)
 ELECTION_RE = re.compile(r"(?:assessed to be operating from (?P<origin>[A-Z][\w ]+?) and targeting (?P<target>an? [\w ]+? audiences?|[\w ]+? audiences?)"
                          r", included (?P<acc>\d[\d,]*) accounts with (?P<fol>\d[\d,]*) followers)")
-MONTH_IN_RE = re.compile(r"In (?P<m>" + "|".join(MONTHS) + r") (?P<y>\d{4})")
+_ASSESS = r"We assess(?:ed)? that this network "
+FIGURES_BELOW_RE = re.compile(rf"(?P<desc>{_ASSESS}(?:(?!{_ASSESS}).)+?)\s*Removed accounts in network: "
+                              r"(?P<acc>\d[\d,]*)\s*Followers of [Nn]etwork: (?P<fol>\d[\d,]*)", re.S)
+FIGURES_IN_FRONT_RE = re.compile(r"(?P<desc>A network of (?P<acc>\d[\d,]*) accounts"
+                                 r"(?: that had (?P<fol>\d[\d,]*) cumulative followers [^,\n]+,)?"
+                                 r" operat(?:ed|ing) from [^\n]+)")
+DESCRIBED_RE = re.compile(rf"(?P<desc>{_ASSESS}[^\n]+)")
+# The sentence that opens a group of networks in the elections chapter. It gives the month or does not ("we reported
+# removing two CIO networks in 2025"), and it holds until the next one.
+LEAD_RE = re.compile(r"(?:\bIn (?P<m>" + "|".join(MONTHS) + r") (?P<y>\d{4}), )?\bwe (?:disrupted|reported removing)\b")
 WINDOW_RE = re.compile(r"(?P<m1>January|July) 1\s*-\s*(?P<m2>June|December) 3[01],? (?P<y>\d{4})"
                        r"|Between (?P<m1b>January|July)(?: to | and |\s*-\s*)(?P<m2b>June|December),? (?P<yb>\d{4})")
 CRISIS_HEAD_RE = re.compile(r"(War of aggression by Russia on Ukraine|Israel-Hamas Conflict|Iran-Israel)", re.I)
@@ -99,7 +111,8 @@ def _diaspora_split(where: str, targets: list[str]) -> tuple[list[str], list[str
     return kept, named, "; ".join(phrases)
 
 
-TARGET_RE = re.compile(r"target(?:ed|ing) (?P<t>(?:an? |the )?[^.(]+?)(?: audiences?)?(?:\s*\(|\.|,|$)")
+TARGET_RE = re.compile(r"(?:target(?:ed|ing)|attempted to target) (?P<t>(?:an? |the )?[^.(]+?)(?: audiences?)?"
+                       r"(?=\s+in order to\b|\s*\(|\.|,|$)(?:\s*\(|\.|,|$)?")
 # A comma ends the wording unless what follows goes on with a list of countries ("targeted audiences in Russia,
 # Georgia, Croatia, and Belarus"): each further part, with "and" or "or" allowed in front, must be country names only.
 LIST_PART_RE = re.compile(r",\s*(?P<part>[^,.(]+)")
@@ -137,7 +150,8 @@ def parse_report(doc: dict) -> dict:
     window = None
 
     def put(origin, acc, fol, **kw):
-        k = (tuple(origin), acc, fol)
+        # Without both figures the description tells one network from another.
+        k = (tuple(origin), acc, fol) if fol is not None else (tuple(origin), acc, fol, kw.get("description"))
         e = entries.setdefault(k, {"origin": origin, "accounts": acc, "followers": fol, "descriptions": [],
                                    "contexts": [], "month": None, "target_wording": None, "targets": [],
                                    "target_regions": []})
@@ -153,7 +167,13 @@ def parse_report(doc: dict) -> dict:
             elif not e.get(key):
                 e[key] = v
 
-    seen = set()
+    def month_of(s, pos):
+        lead = None
+        for lead in LEAD_RE.finditer(s, 0, pos):
+            pass
+        return f"{lead['y']}-{MONTHS.index(lead['m']) + 1:02d}" if lead and lead["m"] else None
+
+    seen, partial = set(), []
     for raw in _strings(doc.get("chapters") or []):
         if "ccount" not in raw:
             continue
@@ -167,13 +187,16 @@ def parse_report(doc: dict) -> dict:
             m1 = wm.group("m1") or wm.group("m1b")
             m2 = wm.group("m2") or wm.group("m2b")
             window = (f"{y}-{'01' if m1 == 'January' else '07'}-01", f"{y}-{'06-30' if m2 == 'June' else '12-31'}")
+        read = []                                   # where the descriptions already read with their figures stand
         for m in TTP6_RE.finditer(s):
+            read.append(m.span())
             desc = m.group("desc").strip()
             origin = _origin(desc) or _origin(m.group("label"))
             tg, rg, tw = _target(desc)
             put(origin, _int(m.group("acc")), _int(m.group("fol")), description=desc, targets=tg, target_regions=rg,
                 target_wording=tw, context="Commitment 14 (TTP 6): networks targeting European audiences")
         for m in CRISIS_RE.finditer(s):
+            read.append(m.span())
             desc = re.sub(r"\s+", " ", m.group("desc")).strip()
             origin = _origin(desc) or _origin(m.group("origin"))
             heads = [h.group(1) for h in CRISIS_HEAD_RE.finditer(s[: m.start()])]
@@ -181,28 +204,64 @@ def parse_report(doc: dict) -> dict:
             put(origin, _int(m.group("acc")), _int(m.group("fol")), description=desc, targets=tg, target_regions=rg,
                 target_wording=tw, context=("Crisis chapter: " + heads[-1]) if heads else "Crisis chapter")
         for m in ELECTION_RE.finditer(s):
-            months = list(MONTH_IN_RE.finditer(s[: m.start()]))
-            month = None
-            if months:
-                mm = months[-1]
-                month = f"{mm.group('y')}-{MONTHS.index(mm.group('m')) + 1:02d}"
             cc = text.country_code(m.group("origin").strip())
             tg, rg, tw = _target("targeting " + m.group("target"))
-            put([cc] if cc else [], _int(m.group("acc")), _int(m.group("fol")), month=month, targets=tg,
-                target_regions=rg, target_wording=tw, context="Elections chapter")
+            put([cc] if cc else [], _int(m.group("acc")), _int(m.group("fol")), month=month_of(s, m.start()),
+                targets=tg, target_regions=rg, target_wording=tw, context="Elections chapter")
+        for m in list(FIGURES_BELOW_RE.finditer(s)) + list(FIGURES_IN_FRONT_RE.finditer(s)):
+            read.append(m.span())
+            desc = re.sub(r"\s+", " ", m.group("desc")).strip()
+            tg, rg, tw = _target(desc)
+            kw = {"month": month_of(s, m.start()), "description": desc, "targets": tg, "target_regions": rg,
+                  "target_wording": tw, "context": "Elections chapter"}
+            if m.group("fol"):
+                put(_origin(desc), _int(m.group("acc")), _int(m.group("fol")), **kw)
+            else:
+                partial.append((_origin(desc), _int(m.group("acc")), kw))
+        for m in DESCRIBED_RE.finditer(s):
+            if not any(a <= m.start() < b for a, b in read):
+                desc = re.sub(r"\s+", " ", m.group("desc")).strip()
+                tg, rg, tw = _target(desc)
+                partial.append((_origin(desc), None, {
+                    "month": month_of(s, m.start()), "description": desc, "targets": tg, "target_regions": rg,
+                    "target_wording": tw, "context": "Elections chapter"}))
+    # A network described without its figures is the one another chapter gives with them when the description is the
+    # same, or the origin and the number of accounts are.
+    for origin, acc, kw in partial:
+        whole = next((e for e in entries.values() if e["followers"] is not None and (
+            kw["description"] in e["descriptions"]
+            or (acc is not None and (e["origin"], e["accounts"]) == (origin, acc)))), None)
+        if whole:
+            kw.pop("description")
+            put(whole["origin"], whole["accounts"], whole["followers"], **kw)
+        else:
+            put(origin, acc, None, **kw)
     return {"id": doc.get("id"), "name": doc.get("name"), "published": doc.get("publish_date"),
             "window": window, "entries": list(entries.values())}
 
 
+def _key(n, e: dict, taken: set) -> str:
+    """The item's key: origin, accounts and followers, "-" for a figure TikTok does not give, and the targets where it
+    gives no figure at all. A number follows when an earlier network of the report has the same key."""
+    figures = [str(x) if x is not None else "-" for x in (e["accounts"], e["followers"])]
+    key = f"tiktok:r{n}:{(e['origin'][0] if e['origin'] else 'XX').lower()}:" + ":".join(figures)
+    if e["accounts"] is None:
+        key += ":" + "+".join(e["targets"]).lower()
+    first, i = key, 2
+    while key in taken:
+        key, i = f"{first}:{i}", i + 1
+    taken.add(key)
+    return key
+
+
 def build_records(reports: list[dict]) -> list[dict]:
-    out = []
+    out, taken = [], set()
     for rep in reports:
         n = rep["id"]
         pub = (rep.get("published") or "")[:19] + "Z" if rep.get("published") else None
         for e in rep["entries"]:
             origin = e["origin"]
-            o = origin[0] if origin else "XX"
-            key = f"tiktok:r{n}:{o.lower()}:{e['accounts']}:{e['followers']}"
+            key = _key(n, e, taken)
             descs, withheld = [], 0
             for d in e["descriptions"]:
                 t, w = text.scrub(d)
@@ -217,8 +276,9 @@ def build_records(reports: list[dict]) -> list[dict]:
                 from tic_doctrine import geo
                 origin_name = geo.name(origin[0])
             # TikTok's report 9 text ends "targeted a Ukrainian." with no noun; the title says "audience" like the others.
-            where_title = re.sub(r"^(targeted an? [\w-]+)$", r"\1 audience", where) if where else where
-            title = (f"TikTok removed a network of {e['accounts']:,} accounts"
+            where_title = re.sub(r"^targeting\b", "targeted", where or "")
+            where_title = re.sub(r"^(targeted an? [\w-]+)$", r"\1 audience", where_title)
+            title = ("TikTok removed a network" + (f" of {e['accounts']:,} accounts" if e["accounts"] is not None else "")
                      + (f" operated from {origin_name}" if origin_name else "")
                      + (f" that {where_title}" if where_title else ""))
             tg, named, audience = list(e["targets"]), [], None
@@ -227,7 +287,8 @@ def build_records(reports: list[dict]) -> list[dict]:
                 tg, named, audience = split
             wording = None
             for d in descs:
-                m = re.search(r"(?:We )?assess(?:ed)? that this network operated from [^.]+?(?= and target|\.)", d)
+                m = (re.search(r"(?:We )?assess(?:ed)? that this network operated from [^.]+?(?= and target|\.)", d)
+                     or re.search(r"operat(?:ed|ing) from [A-Z][^.,]*?(?= and target| that |[.,])", d))
                 if m:
                     wording = m.group(0)
                     break
@@ -253,7 +314,7 @@ def build_records(reports: list[dict]) -> list[dict]:
                 "countries_named": named,
                 **({"audience": audience} if audience else {}),
                 "platforms": ["TikTok"],
-                "counts": {"accounts": e["accounts"], "followers": e["followers"]},
+                "counts": {k: e[k] for k in ("accounts", "followers") if e[k] is not None},
                 "contexts": e["contexts"],
                 "summary": " ".join(descs) or None,
                 "summary_note": ("TikTok's description from its Code of Conduct report, via the EU Transparency Centre; "

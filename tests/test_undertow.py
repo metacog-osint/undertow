@@ -97,7 +97,7 @@ class Pipeline(unittest.TestCase):
         counts = {k: len(v) for k, v in self.snap["records"].items()}
         self.assertEqual(counts["meta"], 22)
         self.assertEqual(counts["eeas"], 9)
-        self.assertEqual(counts["tiktok"], 33)        # 25 from reports 8-9, 8 from report 6 (report 5 holds none)
+        self.assertEqual(counts["tiktok"], 41)        # 25 from reports 8-9, 16 from report 6 (report 5 holds none)
         self.assertGreater(counts["google"], 240)     # Q2 158 + Q3 93 recorded; Q1 not recorded
         self.assertGreater(counts["openai"], 20)
         self.assertEqual(counts["dfrlab"], 15)        # report records, folded into reported-activity items at build
@@ -819,11 +819,82 @@ class Lanes(unittest.TestCase):
         self.assertEqual(rep5["entries"], [])           # TTP 6 data is in a PDF, not in the JSON
         rep6 = tiktok.parse_report(json.loads((FIX / "tiktok_report_6.json").read_text(encoding="utf-8")))
         self.assertEqual(rep6["window"], ("2025-01-01", "2025-06-30"))
-        got = sorted((e["origin"][0], e["accounts"], e["followers"]) for e in rep6["entries"])
+        got = [("".join(e["origin"]), e["accounts"], e["followers"]) for e in rep6["entries"]]
         # Two blocks carry no "Description:" label (28,713 and 116 accounts); both must still be read.
         self.assertIn(("UA", 28713, 300456), got)
         self.assertIn(("RU", 116, 4372), got)
-        self.assertEqual(len(got), 8)
+        self.assertEqual(len(got), 16)
+
+    def test_tiktok_report_6_elections_chapter(self):
+        """The elections chapter of report 6 words its networks in three ways, and all nine are read. One of them (12
+        accounts) also stands in the crisis chapter and is one entry. A figure TikTok does not give stays missing."""
+        rep = tiktok.parse_report(json.loads((FIX / "tiktok_report_6.json").read_text(encoding="utf-8")))
+        recs = {r["key"]: r for r in tiktok.build_records([rep])}
+        chapter = sorted(k for k, r in recs.items() if "Elections chapter" in r["contexts"])
+        self.assertEqual(chapter, ["tiktok:r6:de:14:-", "tiktok:r6:de:17:-", "tiktok:r6:de:40:-", "tiktok:r6:pl:12:10252",
+                                   "tiktok:r6:pl:16:14743", "tiktok:r6:pl:49:11424", "tiktok:r6:ro:27:9474",
+                                   "tiktok:r6:ro:60:23822", "tiktok:r6:xx:-:-:pt"])
+        self.assertEqual(recs["tiktok:r6:pl:12:10252"]["contexts"], ["Elections chapter", "Crisis chapter"])
+        # The keys that were there before stay as they were: the items' ids are made from them.
+        for k in ("md:38:41305", "pl:12:10252", "ua:28713:300456", "ua:32:13940", "ua:20:200048", "ru:314:108823",
+                  "ru:116:4372", "us:12:26647"):
+            self.assertIn("tiktok:r6:" + k, recs)
+        de = recs["tiktok:r6:de:40:-"]
+        self.assertEqual((de["counts"], de["origin"], de["targets"], de["period"]),
+                         ({"accounts": 40}, ["DE"], ["DE"], "2025-02"))
+        self.assertEqual(de["origin_wording"], "operated from Germany")
+        self.assertEqual(recs["tiktok:r6:de:14:-"]["title"],
+                         "TikTok removed a network of 14 accounts operated from Germany that targeted a German audience")
+        pt = recs["tiktok:r6:xx:-:-:pt"]
+        self.assertEqual((pt["counts"], pt["origin"], pt["origin_level"], pt["targets"], pt["period"]),
+                         ({}, [], "none", ["PT"], "2025-05"))
+        self.assertEqual(pt["title"], "TikTok removed a network that targeted a Portuguese audience")
+        # TikTok dates the two Romanian networks "in 2025" only, so they take the report's window, not the month the
+        # Portuguese network before them was removed in.
+        ro = recs["tiktok:r6:ro:27:9474"]
+        self.assertEqual((ro["counts"], ro["period"], ro["targets"]),
+                         ({"accounts": 27, "followers": 9474}, "2025-01 to 2025-06", ["RO"]))
+        self.assertTrue(ro["title"].endswith("operated from Romania that attempted to target Romanian audiences"))
+        # A person's name inside a party's name is withheld like any other.
+        self.assertNotIn("Wagenknecht", json.dumps(list(recs.values()), ensure_ascii=False))
+
+    def test_tiktok_elections_chapter_reads_as_many_networks_as_it_states(self):
+        """Each opening sentence of the elections chapters states how many networks follow. The entries must agree."""
+        words = {"a": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+        for n, want in ((6, {"2025-02": 3, "2025-05": 1, None: 2}), (9, {"2026-02": 2, "2026-03": 3, "2026-05": 1})):
+            doc = json.loads((FIX / f"tiktok_report_{n}.json").read_text(encoding="utf-8"))
+            stated = {}
+            for s in {tiktok.strip_html(x) for x in tiktok._strings(doc["chapters"])}:
+                for m in tiktok.LEAD_RE.finditer(s):
+                    w = re.match(r"\s+(\w+)\s+(?:small scale |CIO |covert influence )?(?:networks?|covert influence operations?)",
+                                 s[m.end():])
+                    if w:
+                        month = f"{m['y']}-{tiktok.MONTHS.index(m['m']) + 1:02d}" if m["m"] else None
+                        stated[month] = stated.get(month, 0) + (words.get(w[1]) or int(w[1]))
+            self.assertEqual(stated, want, n)
+            read = [e for e in tiktok.parse_report(doc)["entries"] if "Elections chapter" in e["contexts"]]
+            for month, k in stated.items():
+                got = [e for e in read if e["month"] == month and (month or "Romanian" in (e["target_wording"] or ""))]
+                self.assertEqual(len(got), k, (n, month))
+
+    def test_tiktok_network_without_its_figures_is_not_counted_twice(self):
+        """A network the TTP 6 chapter gives with both figures and the elections chapter without them is one entry."""
+        ttp6 = ("Germany - 40 Accounts; 1,234 Followers. We assess that this network operated from Germany and targeted a "
+                "German audience. The network posted news.\n"
+                "Unidentified - 7 Accounts; 55 Followers. We assess that this network targeted a Portuguese audience. "
+                "It hid its accounts.")
+        elections = ("In February 2025, we disrupted two small scale covert influence operations targeting two markets:\n"
+                     "A network of 40 accounts operated from Germany and targeted a German audience. It posted news.\n"
+                     "We assess that this network targeted a Portuguese audience. It hid its accounts.")
+        for chapters in ([{"a": ttp6}, {"b": elections}], [{"b": elections}, {"a": ttp6}]):
+            rep = tiktok.parse_report({"id": 7, "chapters": chapters})
+            self.assertEqual(sorted((e["accounts"], e["followers"], e["month"]) for e in rep["entries"]),
+                             [(7, 55, "2025-02"), (40, 1234, "2025-02")])
+        # Alone, both are entries with their figures missing; two networks alike in origin and size stay two.
+        alone = tiktok.parse_report({"id": 7, "chapters": [{"b": elections + "\nA network of 40 accounts operated from "
+                                                            "Germany and targeted a German audience. It posted videos."}]})
+        self.assertEqual([r["key"] for r in tiktok.build_records([alone])],
+                         ["tiktok:r7:de:40:-", "tiktok:r7:de:40:-:2", "tiktok:r7:xx:-:-:pt"])
 
     def test_diaspora_is_an_audience_not_a_target(self):
         """'targeted the Pakistani and Indian diasporas globally' names an audience: PK and IN are countries named,
