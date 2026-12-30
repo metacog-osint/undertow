@@ -70,6 +70,7 @@ body {
 .hero { padding: 28px 0 18px; }
 .hero h1 { margin: 0 0 8px; font-size: 1.6rem; line-height: 1.25; }
 .lede { color: var(--muted); max-width: 800px; margin: 0 0 14px; }
+.register-state { display: block; margin-top: 6px; color: var(--muted); font-size: 0.9rem; } /* under the reading's finding */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
 .tile { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 12px; }
 .tile .k { display: block; font-size: 0.78rem; color: var(--muted); }

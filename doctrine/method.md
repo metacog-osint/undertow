@@ -136,6 +136,12 @@ the range of that number over the previous 8 periods (`named_trailing`) and whet
 against 28 to 82), so its mark "above" rests on the entries that name no linked country. The rule and its marks use every
 entry, as they do for the other publishers.
 
+**The finding at the top of the page.** The page opens with a comparison that the build computes from these counts
+(`finding` in `data/snapshot.json`). It sets the campaigns that Google listed for the closed quarters of the newest year
+against those of the same quarters a year earlier, and does the same for the campaigns linked to Russia. The sentence
+after it states the limit: Google chose what to list, and it did not link some of the campaigns to a country. The page
+shows no finding while one of these quarters is missing.
+
 `python tools/undertow.py closing` (laptop only) lists, for each open watch row, the disclosures from its first
 report up to 12 months later that share a country with it or name its tracked operation. It shows each one's
 period, because a quarterly bulletin published after the report may cover action taken before it. A candidate is a
@@ -234,6 +240,8 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
     bulletins. Each Google period also counts the entries that name a linked country. No mark changes. The titles of the
     105 entries without one now say "no linked country named". They had said "no country named", although at least 86 of
     the 105 name a country in another role.
+  - **The finding at the top of the page.** The page now opens with the comparison described above and its limit. It had
+    opened with the number of reported activities.
   - **Dates known only to the month.** Of OpenAI's 26 items, 23 are dated only to the month. Their disclosure titles,
     the source dates in the feed and the page's list of named operations had shown the first of the month as a full
     date. They now show the month.

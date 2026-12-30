@@ -57,30 +57,30 @@
     ].map(function (t) { return '<div class="tile"><span class="k">' + esc(t[0]) + '</span><span class="v">' + esc(t[1]) + "</span></div>"; }).join("");
   }
 
-  // Today's reading (tic-shell): one sentence from the data, no fixed counts. It counts reported-activity records, as
-  // the tile does; "active" means a report within the quiet window, never that an operation is running.
+  // Today's reading (tic-shell), from the data, no fixed counts: the finding the build computed (undertow/overview.py)
+  // with its limit beside it, then the state of the register. That part counts reported-activity records, as the tile
+  // does; "active" means a report within the quiet window, never that an operation is running.
   function dmy(iso, precision) {
     var how = precision === "month" ? { month: "long", year: "numeric", timeZone: "UTC" } : { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" };
     try { return new Date(String(iso).slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-GB", how); }
     catch (e) { return known(iso, precision); }
   }
-  function reading(items) {
+  function reading(items, finding) {
     var all = items.filter(function (it) { return it.activity; });
-    var act = all.filter(function (it) { return it.activity.state === "active"; }).map(function (it) { return it.activity; });
-    var last = act.slice().sort(function (a, b) { return String(b.last_report).localeCompare(String(a.last_report)); })[0];
+    var act = all.filter(function (it) { return it.activity.state === "active"; });
     var take = items.filter(function (it) { return !it.activity && !it.designation && it.disclosed_at && it.publisher !== "watch"; })
       .sort(function (a, b) { return String(b.disclosed_at).localeCompare(String(a.disclosed_at)); })[0];
-    var days = (last && last.quiet_after_days) || 180, parts = [];
-    if (last) {
-      parts.push("<b>" + num(act.length) + "</b> of the " + num(all.length) + " reported activities tracked here had a report in the last " +
-        num(days) + " days; the latest is " + esc(last.reporter_name) + "'s, on " + esc(last.operation_name) + ", " + esc(dmy(last.last_report)) + ".");
-    } else if (all.length) {
-      parts.push("None of the " + num(all.length) + " reported activities tracked here had a report in the last " + num(days) + " days.");
+    var parts = [], n = finding && num(finding.campaigns.now);
+    if (all.length) {
+      parts.push((act.length ? num(act.length) : "None") + " of the " + num(all.length) + " reported activities tracked here had a report in the last " +
+        num(all[0].activity.quiet_after_days) + " days.");
     }
     if (take) {
       parts.push("The newest takedown disclosure is " + esc(PUB[take.publisher] || take.publisher) + "'s, " + esc(dmy(take.disclosed_at, take.disclosed_precision)) + ".");
     }
-    document.getElementById("reading").innerHTML = parts.length ? '<span class="tic-reading-k">Today’s reading</span>' + parts.join(" ") : "";
+    var html = (finding ? esc(finding.text).replace(n, "<b>" + n + "</b>") + " " + esc(finding.limit) : "") +
+      (parts.length ? '<span class="register-state">' + parts.join(" ") + "</span>" : "");
+    document.getElementById("reading").innerHTML = html ? '<span class="tic-reading-k">Today’s reading</span>' + html : "";
   }
 
   var drawnWidth = 0, matrixSmall = null, chartWatch = null;
@@ -516,7 +516,7 @@
   function render() {
     NAMES = S.country_names || {};
     document.getElementById("asof").textContent = "Collected " + when(S.generated_at) + ". Method " + S.method_version + ", DISARM v" + S.disarm_version + ".";
-    reading(S.items);
+    reading(S.items, S.finding);
     tiles(S.items);
     timeline(S.items);
     window.addEventListener("resize", function () {
