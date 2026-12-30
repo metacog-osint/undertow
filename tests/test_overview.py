@@ -12,7 +12,7 @@ import page_render  # noqa: E402
 from test_page_render import snapshot, text  # noqa: E402
 from undertow import baseline, google, overview  # noqa: E402
 
-LISTED = "These are the campaigns that Google chose to list"
+LISTED = "These are the takedowns that Google chose to list, and one campaign can have several."
 
 
 def base(**quarters) -> dict:
@@ -34,31 +34,39 @@ class Finding(unittest.TestCase):
         """The counts of 2025 and 2026 as Google's bulletins give them."""
         f = overview.finding(base(q1_2025=(41, 21, 1), q2_2025=(28, 14, 0), q3_2025=(58, 31, 3), q4_2025=(52, 28, 0),
                                   q1_2026=(91, 26, 9), q2_2026=(158, 28, 78), q3_2026=(93, 23, 18)))
-        self.assertEqual(f["text"], "Google listed 342 influence campaigns for the first three quarters of 2026, up from 127 for "
-                                    "the same quarters of 2025. The number it linked to Russia rose less, from 66 to 77.")
-        self.assertEqual(f["limit"], LISTED + ". Part of the rise comes from campaigns that it did not link to a country "
+        self.assertEqual(f["text"], "Google listed 342 takedowns of influence campaigns for the first three quarters of 2026, up "
+                                    "from 127 for the same quarters of 2025. The number it linked to Russia rose less, from 66 "
+                                    "to 77.")
+        self.assertEqual(f["limit"], LISTED + " Part of the rise comes from takedowns that Google did not link to a country "
                                               "(105 of the 342, against 4 of the 127).")
-        self.assertEqual({k: f[k] for k in ("publisher", "year", "quarters", "campaigns", "linked_to_russia", "no_linked_country")},
-                         {"publisher": "google", "year": 2026, "quarters": [1, 2, 3], "campaigns": {"now": 342, "before": 127},
+        self.assertEqual({k: f[k] for k in ("publisher", "year", "quarters", "takedowns", "linked_to_russia", "no_linked_country")},
+                         {"publisher": "google", "year": 2026, "quarters": [1, 2, 3], "takedowns": {"now": 342, "before": 127},
                           "linked_to_russia": {"now": 77, "before": 66}, "no_linked_country": {"now": 105, "before": 4}})
 
     def test_a_fall(self):
         self.assertEqual(self.said(q1_2025=(1200, 40, 6), q1_2026=(1000, 20, 5)), (
-            "Google listed 1,000 influence campaigns for the first quarter of 2026, down from 1,200 for the same quarter of "
-            "2025. The number it linked to Russia fell from 40 to 20.",
-            LISTED + ". It did not link 5 of the 1,000 to a country, against 6 of the 1,200 a year earlier."))
+            "Google listed 1,000 takedowns of influence campaigns for the first quarter of 2026, down from 1,200 for the same "
+            "quarter of 2025. The number it linked to Russia fell from 40 to 20.",
+            LISTED + " Google did not link 5 of the 1,000 to a country, against 6 of the 1,200 a year earlier."))
+
+    def test_a_single_takedown(self):
+        self.assertEqual(self.said(q1_2025=(3, 1, 0), q1_2026=(1, 0, 0)), (
+            "Google listed 1 takedown of an influence campaign for the first quarter of 2026, down from 3 for the same quarter "
+            "of 2025. The number it linked to Russia fell from 1 to 0.",
+            LISTED + " Google linked each takedown to a country."))
 
     def test_a_level_count(self):
         self.assertEqual(self.said(q1_2025=(20, 5, 2), q2_2025=(10, 5, 0), q1_2026=(10, 4, 0), q2_2026=(20, 6, 2)), (
-            "Google listed 30 influence campaigns for the first two quarters of 2026, as many as for the same quarters of 2025. "
-            "The number it linked to Russia stayed at 10.",
-            LISTED + ". It did not link 2 of the 30 to a country, against 2 of the 30 a year earlier."))
+            "Google listed 30 takedowns of influence campaigns for the first two quarters of 2026, as many as for the same "
+            "quarters of 2025. The number it linked to Russia stayed at 10.",
+            LISTED + " Google did not link 2 of the 30 to a country, against 2 of the 30 a year earlier."))
 
     def test_a_whole_year(self):
         year = {f"q{q}_2025": (10, 2, 0) for q in (1, 2, 3, 4)} | {f"q{q}_2026": (20, 8, 0) for q in (1, 2, 3, 4)}
         self.assertEqual(self.said(**year), (
-            "Google listed 80 influence campaigns for 2026, up from 40 for 2025. The number it linked to Russia rose from 8 to 32.",
-            LISTED + ", and it linked each of them to a country."))
+            "Google listed 80 takedowns of influence campaigns for 2026, up from 40 for 2025. The number it linked to Russia rose "
+            "from 8 to 32.",
+            LISTED + " Google linked each takedown to a country."))
 
     def test_russia_against_the_change_of_all(self):
         """"Less" stands only where both counts moved the same way and Russia's moved by the smaller share."""
@@ -77,12 +85,12 @@ class Finding(unittest.TestCase):
 
     def test_the_limit_follows_the_entries_without_a_country(self):
         for was, now, said in (
-                ((20, 5, 0), (30, 5, 10), ". The whole rise comes from campaigns that it did not link to a country (10 of the "
-                                          "30, against none of the 20)."),
-                ((20, 5, 1), (30, 5, 12), ". The whole rise comes from campaigns that it did not link to a country (12 of the "
-                                          "30, against 1 of the 20)."),
-                ((20, 5, 4), (30, 5, 2), ". It did not link 2 of the 30 to a country, against 4 of the 20 a year earlier."),
-                ((20, 5, 4), (30, 5, 0), ", and it linked each of them to a country. The year before, it did not link 4 of the "
+                ((20, 5, 0), (30, 5, 10), " The whole rise comes from takedowns that Google did not link to a country (10 of "
+                                          "the 30, against none of the 20)."),
+                ((20, 5, 1), (30, 5, 12), " The whole rise comes from takedowns that Google did not link to a country (12 of "
+                                          "the 30, against 1 of the 20)."),
+                ((20, 5, 4), (30, 5, 2), " Google did not link 2 of the 30 to a country, against 4 of the 20 a year earlier."),
+                ((20, 5, 4), (30, 5, 0), " Google linked each takedown to a country. The year before, it did not link 4 of the "
                                          "20 to one.")):
             with self.subTest(was=was, now=now):
                 self.assertEqual(self.said(q1_2025=was, q1_2026=now)[1], LISTED + said)
@@ -111,7 +119,7 @@ class Finding(unittest.TestCase):
                   "origin": ["RU"] if i < 26 else ["IR"] if i < 82 else [], "disclosure": {"id": "google:2026-q1"}}
                  for i in range(91)]
         f = overview.finding(baseline.build(first + recs, date(2026, 12, 30)))
-        self.assertEqual([tuple(f[k].values()) for k in ("campaigns", "linked_to_russia", "no_linked_country")],
+        self.assertEqual([tuple(f[k].values()) for k in ("takedowns", "linked_to_russia", "no_linked_country")],
                          [(342, 127), (77, 66), (105, 4)])
 
 
@@ -149,7 +157,7 @@ class OpeningOfThePage(unittest.TestCase):
         f = overview.finding(base(q1_2025=(41, 21, 1), q1_2026=(1091, 26, 9)))
         out = page_render.draw(snapshot(finding=f), None)["reading"]
         self.assertTrue(text(out).startswith(f"Today’s reading {f['text']} {f['limit']} "))
-        self.assertIn("Google listed <b>1,091</b> influence campaigns", out)
+        self.assertIn("Google listed <b>1,091</b> takedowns of influence campaigns", out)
 
     def test_then_the_state_of_the_register_in_short(self):
         from test_page_render import item
