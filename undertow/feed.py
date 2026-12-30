@@ -23,7 +23,11 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from . import activity, disarm, eventtime, listings, openai_rss, sanctions, targets, text  # noqa: E402
 
 SITE = "https://undertow.theintelligence.company"
-METHOD = "undertow-1.0"
+METHOD = "undertow-1.1"
+# What an origin is, in every disclosure's text. Google's bulletin says only "linked to": no place, no level.
+ORIGIN_NOTE = "Origin is the country the publisher ties the operation to, never a finding of who directed it."
+ORIGIN_NOTE_GOOGLE = ("Origin here is that link: Google does not say where the operators worked, and a link is never a "
+                      "finding of who directed it.")
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 
 SOURCES = {
@@ -220,7 +224,9 @@ def summary(r: dict) -> str:
         bits.append(f"{pub} reports {'terminating' if r['publisher'] == 'google' else 'disrupting'} this "
                     f"{'campaign' if r['publisher'] == 'google' else 'network'}"
                     + (f" ({r['period']})" if r.get("period") else "") + ".")
-    if r.get("origin"):
+    if r.get("origin") and r["publisher"] == "google":
+        bits.append(f"Google links it to {', '.join(_names(r['origin']))} and states no level of confidence.")
+    elif r.get("origin"):
         bits.append(f"Origin as {pub} states it: {', '.join(_names(r['origin']))}"
                     + (f" (\"{r['origin_wording']}\")" if r.get("origin_wording") else "") + ".")
     elif r.get("alignment"):
@@ -247,7 +253,7 @@ def summary(r: dict) -> str:
     listed = listings.sentence(r.get("orgs"))
     if listed:
         bits.append(listed)
-    bits.append("Origin is where the operators were, never a finding of who directed it.")
+    bits.append(ORIGIN_NOTE_GOOGLE if r["publisher"] == "google" and r.get("origin") else ORIGIN_NOTE)
     return " ".join(bits)
 
 
@@ -471,8 +477,10 @@ def enforcement_features(base: dict, records: list[dict], generated: str) -> lis
                           f"periods ({t['min']} to {t['max']})"),
                 "summary": (lead + f" This counts what {name} chose to disclose, not how much influence activity "
                             "there was. Rule: " + baseline.RULE
-                            + f" The origins counted are where the operators were, as {name} states them; an origin "
-                            "is never a finding of who directed it."),
+                            + (" The origins counted are the countries Google links the campaigns to. Google does not "
+                               "say where the operators worked, and a link" if pub == "google" else
+                               f" The origins counted are the countries {name} ties the operations to; an origin")
+                            + " is never a finding of who directed it."),
                 "kind": "observation", "tier": "anomaly" if unusual else "routine", "status": "actual",
                 "msg_type": "new",
                 "human_review": "none", "us_person_data": "none", "status_class": "reported",
@@ -533,7 +541,8 @@ def build_feed(records: list[dict], generated: str, health_record: dict | None =
                         "CC BY-SA 4.0."),
         "language_key": LANGUAGE_KEY,
         "note": ("Operation level only: no indicator values, account handles, URLs, domains or names of individuals. "
-                 "Origin is the publisher's judgment of where the operators were and is never read as sponsorship."),
+                 "Origin is the country the publisher ties the operation to and is never read as sponsorship. Some "
+                 "publishers say where the operators worked; Google says only \"linked to\"."),
     }
     if health_record is not None:
         doc["health"] = health_record

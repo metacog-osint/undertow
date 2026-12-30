@@ -4,7 +4,8 @@ Mapping (plan section 3; STIX 2.1 OS, docs.oasis-open.org/cti/stix/v2.1/os/stix-
 - the suite: identity (organization), one fixed id, created_by_ref on everything Undertow makes
 - a disclosure (one Meta report, one Google bulletin, one TikTok report, one OpenAI item, the EEAS report): report
 - a disclosed network or operation: campaign, with x_tic_* properties for grade, status class, counts and wording
-- origin country: location + relationship originates-from; target countries: location + relationship targets
+- origin country: location + relationship originates-from; target countries: location + relationship targets. Google's
+  "linked to" a country is related-to with Google's words, since the bulletin does not say the campaign came from there
 - a DISARM technique: DISARM's own attack-pattern object, id and content unchanged, with DISARM's CC BY-SA 4.0
   marking, + relationship uses
 - a named persistent operation: intrusion-set + relationship attributed-to (campaign -> intrusion-set)
@@ -163,7 +164,11 @@ def build_bundle(records: list[dict], generated: str) -> dict:
         for cc in r.get("origin") or []:
             lid = _location(add, cc)
             refs.append(lid)
-            rel("originates-from", lid, "Origin as the publisher states it; not a finding of sponsorship.")
+            if lane == "google":
+                rel("related-to", lid, f"Google: \"{r.get('origin_wording')}\". The bulletin does not say where the "
+                                       "operators worked, and a link is not a finding of sponsorship.")
+            else:
+                rel("originates-from", lid, "Origin as the publisher states it; not a finding of sponsorship.")
         for cc in r.get("targets") or []:
             lid = _location(add, cc)
             refs.append(lid)
@@ -353,7 +358,7 @@ FORBIDDEN = {"indicator", "observed-data", "user-account", "url", "domain-name",
 RELS = {("campaign", "originates-from", "location"), ("campaign", "targets", "location"),
         ("campaign", "uses", "attack-pattern"), ("campaign", "attributed-to", "intrusion-set"),
         ("campaign", "attributed-to", "threat-actor"), ("threat-actor", "located-at", "location"),
-        ("campaign", "related-to", "identity")}
+        ("campaign", "related-to", "identity"), ("campaign", "related-to", "location")}
 
 
 def validate(bundle: dict) -> list[str]:

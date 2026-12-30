@@ -68,7 +68,7 @@ def assess(records: list[dict]) -> None:
             continue
         f = confidence.fields(confidence.Evidence(independent_lines=len(lines), contradicted=contradicted,
                                                   grades=sorted({grades.get(g, GRADE) for g in lines}), ease_of_faking="high", method_scored=False))
-        f["confidence_basis"]["scope"] = "origin: where the operators were, as the publishers report it (not who directed it)"
+        f["confidence_basis"]["scope"] = "origin: the country the publishers tie the operation to (not who directed it)"
         f["confidence_basis"]["lines"] = sorted(lines)
         r["confidence"] = f
 

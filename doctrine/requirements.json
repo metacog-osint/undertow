@@ -4,9 +4,9 @@
   "review_by": "2027-03-01",
   "requirements": [
     {"id": "UT-REQ-1", "type": "standing",
-     "question": "Which covert influence operations have platforms and governments publicly disrupted or named, where were the operators, whom did they target, and how?"},
+     "question": "Which covert influence operations have platforms and governments publicly disrupted or named, which country does each publisher tie them to, whom did they target, and how?"},
     {"id": "UT-PIR-1", "type": "pir", "parent": "UT-REQ-1",
-     "question": "Which influence operations did Meta, Google, OpenAI, Anthropic, TikTok or the EEAS disclose in their latest reports, and from which country does each publisher say the operators worked?",
+     "question": "Which influence operations did Meta, Google, OpenAI, Anthropic, TikTok or the EEAS disclose in their latest reports, and which country does each publisher tie each operation to?",
      "series": ["meta_threat_research", "google_iob", "openai_rss", "anthropic_reports", "tiktok_disinfocode", "eeas_fimi"]},
     {"id": "UT-PIR-2", "type": "pir", "parent": "UT-REQ-1",
      "question": "Which countries and audiences do the disclosed operations target, and at what scale (accounts, channels, followers)?",

@@ -7,7 +7,7 @@
      "status": "untestable",
      "test": "untestable from outside the platform; watch for corrections or retractions by the publisher"},
     {"id": "UT-ASM-2",
-     "assumption": "A publisher's stated origin is its judgment of where the operators worked, not of who directed them. Origin can be faked (false flags), so origin is never read as sponsorship and our confidence in it is capped at Moderate.",
+     "assumption": "A publisher's stated origin is its judgment of which country the operation is tied to, not of who directed it. Some publishers say where the operators worked; Google says only \"linked to\". Origin can be faked (false flags), so origin is never read as sponsorship and our confidence in it is capped at Moderate.",
      "status": "holds",
      "test": "Each build compares stated origins for the same named operation across independent publishers; a disagreement is recorded as a contradiction in confidence_basis."},
     {"id": "UT-ASM-3",

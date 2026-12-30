@@ -1,8 +1,8 @@
-# Undertow method (`undertow-1.0`)
+# Undertow method (`undertow-1.1`)
 
 ## Purpose
 Undertow records influence operations that platforms and governments have publicly disrupted or named: who
-published the takedown, when, where the publisher says the operators worked, whom they targeted, at what scale, and
+published the takedown, when, which country the publisher ties the operation to, whom it targeted, at what scale, and
 which DISARM techniques the publisher's own description shows. It is the suite's influence-operations layer.
 **Operation level only.** It never stores indicator values, account handles, URLs or domains, or the names of
 individuals. It states no probability.
@@ -109,8 +109,10 @@ signal.
 
 ## Three questions kept apart
 1. **Did the takedown happen?** The publisher's own report of its own action: A2, `reported`.
-2. **Where were the operators?** The publisher's judgment, kept verbatim (`origin_wording`) with the publisher's
-   stated level (`origin_level_stated`: high, moderate or none; see `confidence-mapping.md`).
+2. **Which country does the publisher tie it to?** (origin) The publisher's judgment, kept verbatim
+   (`origin_wording`) with the publisher's stated level (`origin_level_stated`: high, moderate, none or none stated;
+   see `confidence-mapping.md`). Some publishers say where the operators worked. Google says only that a campaign is
+   "linked to" a country: that is recorded as its origin, never as a location, and in STIX as `related-to`.
 3. **Who directed it?** Recorded only when a publisher names an operator (`sponsor`, as reported actors).
    An organisation the publisher ties to an operation in weaker words ("linked to", "leveraged by") is kept apart
    as `linked_orgs`, with the publisher's words: an actor whose part is not established (role `unknown`), a STIX
@@ -145,7 +147,7 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
   the countries entered as its targets.
 - `data/stix.json`: a STIX 2.1 bundle with deterministic UUIDv5 ids. Report per disclosure, campaign per network,
   a report per reported-activity item on the operation's intrusion-set (no campaign, origin or relationship),
-  location with `originates-from` and `targets`, DISARM's own attack-pattern objects (unchanged, with DISARM's CC
+  location with `originates-from` (for Google's "linked to", `related-to`) and `targets`, DISARM's own attack-pattern objects (unchanged, with DISARM's CC
   BY-SA marking) with `uses`, intrusion-set with `attributed-to` for named operations, TLP:CLEAR and a statement
   marking per source licence. Never: indicator, observed-data, cyber-observables, an identity for a person.
 - `data/events.json`: expected next disclosures for Verdict's calendar, on each publisher's past pattern. Dates
@@ -162,3 +164,10 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
 - Anthropic's reports give no activity period in a common form, so its items take the report's date.
 - An AI company sees an operation while its content is being made, and a platform sees it after it is posted. Counts
   from the two are not comparable.
+
+## Versions
+- **`undertow-1.1` (30 Dec 2026).** Origin is defined as the country the publisher ties an operation to. Until then the
+  text said that every origin was where the operators were, which Google's "linked to" does not say. Google's entries
+  read "none stated" for the publisher's level, where they had read "moderate", and their STIX relationship to the
+  country is `related-to`, where it had been `originates-from`.
+- **`undertow-1.0` (14 Nov 2026).** First version.
