@@ -480,7 +480,7 @@ def enforcement_features(base: dict, records: list[dict], generated: str) -> lis
                             + (" The origins counted are the countries Google links the campaigns to. Google does not "
                                "say where the operators worked, and a link" if pub == "google" else
                                f" The origins counted are the countries {name} ties the operations to; an origin")
-                            + " is never a finding of who directed them."),
+                            + " is never a finding of who directed it."),
                 "kind": "observation", "tier": "anomaly" if unusual else "routine", "status": "actual",
                 "msg_type": "new",
                 "human_review": "none", "us_person_data": "none", "status_class": "reported",

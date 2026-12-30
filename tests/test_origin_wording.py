@@ -86,6 +86,7 @@ class OriginWording(unittest.TestCase):
                 baseline._period = keep
             s = feats[0]["properties"]["summary"]
             self.assertIn(want, s)
+            self.assertIn("never a finding of who directed it", s)
             self.assertNotRegex(s, LOCATION)
 
     def test_czech_republic_is_a_country(self):
