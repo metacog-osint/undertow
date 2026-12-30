@@ -65,8 +65,8 @@ Every other item says when the organisation was first listed, which programmes t
 list does not say when each was added. The item's date and its `event_start` are always the day of the first listing.
 
 A person on the list is never kept. An item that is dated under its programme says how many individuals were designated
-the same day under the same programme, nothing more. They are counted by the same rule, and the number reads "at
-least" where more people first listed that day are under the programme now. An entry whose printed name reads as a
+the same day under the same programme, and it says nothing else about them. They are counted by the same rule, and the
+number reads "at least" where more people first listed that day are under the programme now. An entry whose printed name reads as a
 person's own business ("IP ...") is counted as withheld. Birth dates, identity documents, addresses and remarks are
 never kept. A designation is the government's legal act, not a disclosure of an operation: it names no
 operation, adds no origin and changes no confidence. An organisation matched to one keeps that link apart
@@ -213,9 +213,9 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
   - **Expected bulletin date.** The expected date of Google's next bulletin follows from the publication dates held
     here. The seven bulletins since the start of 2025 were published 21 to 45 days after their quarter ended. The text
     had said 0 to 31 days.
-  - **Google's Q4 2024 count.** The bulletin of Q4 2024 counts 38 entries, where it had counted 36. The two that were
-    missing say that the campaign was "originating from" Bangladesh and Ukraine, a wording the reader did not know.
-    Google's mean over the previous 8 periods rises by 0.2 to 0.5, and no period changes its mark.
+  - **Google's Q4 2024 count.** The counts register now holds the 38 entries of the Q4 2024 bulletin, where it had held
+    36. Two were missing because they say "originating from" (Bangladesh and Ukraine), a wording the program did not
+    read. Google's mean over the previous 8 periods rises by 0.2 to 0.5, and no period changes its mark.
   - **Dates known only to the month.** Of OpenAI's 26 items, 23 are dated only to the month. Their disclosure titles,
     the source dates in the feed and the page's list of named operations had shown the first of the month as a full
     date. They now show the month.
