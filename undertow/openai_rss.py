@@ -7,8 +7,9 @@ operation item: the name OpenAI gives it, the origin wording ("Russia-origin", "
 "Iran-linked"), the one-line summary (scrubbed, quoted with credit), the date and the link.
 
 An item is an influence-operation item when its title or summary says "influence". Report round-ups ("Disrupting
-malicious uses of AI: October 2025", the 10 Jun 2026 Global Affairs note) are disclosures, not operations, and are
-kept as such. Cyber, scam and surveillance-only items are not read.
+malicious uses of AI: October 2025", the 30 May 2024 report on covert influence operations, the 10 Jun 2026 Global
+Affairs note) are disclosures, not operations, and are kept as such. An operation they cover has an item of its own
+where OpenAI posts a case study. Cyber, scam and surveillance-only items are not read.
 """
 from __future__ import annotations
 
@@ -65,7 +66,8 @@ def classify(item: dict) -> str | None:
     if item["published"] < SINCE:
         return None
     blob = item["title"] + " " + item["description"]
-    if ROUNDUP_RE.search(item["title"]) and not re.search(r"covert|Iranian influence operation", item["title"], re.I):
+    # A title on the uses of AI is a report on several operations, unless it speaks of one ("by a ... operation").
+    if ROUNDUP_RE.search(item["title"]) and not re.search(r"\bby an? \b.*\boperation\b", item["title"], re.I):
         return "roundup"
     if not re.search(r"\binfluence\b", blob, re.I):
         return None

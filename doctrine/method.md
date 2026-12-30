@@ -199,4 +199,7 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
   - **Google's dates.** An entry carries the day its bulletin was published, from the page's metadata. The 249 entries
     of the Q1 and Q2 2026 bulletins had carried the "last updated" date the page prints, 31 March and 30 June, and now
     carry 8 May and 31 July. The technique mix counts 91 Google items in the first half of 2026 and 251 in the second.
+  - **OpenAI's May 2024 report.** The report of 30 May 2024 covers several operations and is now a round-up, like
+    OpenAI's later reports. It had been counted as a network (UT-OPENAI-91e61ea05c) beside the four case studies taken
+    from it. The item leaves the feed, which says nothing about any operation.
 - **`undertow-1.0` (14 Nov 2026).** First version.

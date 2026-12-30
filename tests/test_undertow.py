@@ -843,6 +843,19 @@ class Lanes(unittest.TestCase):
         self.assertIn("STORM-2035", names)
         self.assertFalse(any("distillation" in r["title"] for r in ops))      # cyber, not influence
         self.assertTrue(any("October 2025" in r["title"] for r in roundups))
+        # The report of 30 May 2024 covers several operations. It is a round-up, and the case studies taken from it are
+        # the operations.
+        may = "openai:disrupting-deceptive-uses-of-ai-by-covert-influence-operations"
+        self.assertIn(may, {r["key"] for r in roundups})
+        self.assertNotIn(may, {r["key"] for r in ops})
+        self.assertEqual({r["operation_name"] for r in ops if r["disclosed_at"].startswith("2024-05")},
+                         {"Zero Zeno", "Spamouflage", "Doppelganger", "IUVM"})
+        self.assertEqual((len(ops), len(roundups)), (26, 7))
+        # One operation in the title is an operation, whether or not the title speaks of the uses of AI.
+        for title in ("Disrupting a covert Iranian influence operation",
+                      "Disrupting deceptive uses of AI by a covert influence operation"):
+            self.assertEqual(openai_rss.classify({"title": title, "description": "", "categories": [],
+                                                  "published": "2024-08-16T11:00:00Z"}), "operation", title)
         dcb = next(r for r in ops if r["operation_name"] == "Data Center Bandwagon")
         self.assertEqual((dcb["origin"], dcb["origin_wording"]), (["CN"], "likely PRC-origin"))
 
