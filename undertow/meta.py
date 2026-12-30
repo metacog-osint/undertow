@@ -39,7 +39,8 @@ FOLLOW_RE = re.compile(r"\b(?P<n>\d[\d,.]*(?:\s*(?:million|thousand))?) (?:accou
                        r"(?:one or more of these|these|this) (?P<what>(?:(?:Facebook|Instagram|Threads) )?"
                        r"(?:account|Page|Group))s?\b", re.I)
 REMOVED_RE = re.compile(r"\b(?:removed|actioned|disrupted|took down)\b", re.I)
-ORIGIN_RE = re.compile(r"(?:originat\w+ (?:in|from)|operated from|based in) (?P<place>[A-Z][^,.;]*?)(?= and targeting| targeting|[,.;])")
+ORIGIN_RE = re.compile(r"(?:originat\w+ (?:in|from)(?: and targeting)?|operated from|based in) (?P<place>[A-Z][^,.;]*?)"
+                       r"(?= and (?:primarily )?target| that target| targeting|[,.;])")
 
 
 def parse_readme(md: str) -> list[dict]:

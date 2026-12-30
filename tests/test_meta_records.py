@@ -99,6 +99,16 @@ class Figures(unittest.TestCase):
                          [{"pages": 5, "groups": 1, "page_followers": 1500000, "group_followers": 20}])
         self.assertEqual(meta.removals(["The network ran 5 Pages."]), [])       # not stated as removed
 
+    def test_an_origin_quote_ends_before_the_targets(self):
+        got = {s: NETWORKS[n]["origin_wording"] for s, n in SHORT.items()}
+        self.assertEqual({s for s, w in got.items() if w is None},
+                         {"h2-2026-russia-4", "h2-2025-russia-2", "h2-2025-iran", "h1-2026-pakistan", "h1-2026-iran-2"})
+        self.assertEqual((got["h2-2026-iran-2"], got["h1-2026-russia-2"], got["h1-2026-iran-1"], got["h2-2025-moldova"],
+                          got["h2-2025-poland"], got["h2-2026-france-and-spain"]),
+                         ("originating in Iran", "originating in Russia", "originated in Iran",
+                          "originating in and targeting Moldova", "originating in and targeting Poland",
+                          "originating in France and Spain"))
+
 
 if __name__ == "__main__":
     unittest.main()
