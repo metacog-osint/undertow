@@ -2,7 +2,7 @@
 
 Three questions are kept apart (doctrine/confidence-mapping.md):
 1. Did the takedown happen? The publisher reports its own enforcement action: source grade A2, status_class reported.
-2. Where were the operators? The publisher's judgment, kept verbatim with the publisher's stated level.
+2. Which country does the publisher tie it to? Its judgment, kept verbatim with the publisher's stated level.
 3. Who directed it? Recorded only when a publisher names an operator. Origin is never read as sponsorship.
 
 Our confidence (tic-confidence-1.0) is about question 2 and counts independent publishers that name the same
@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import sys
 from datetime import date, datetime, timedelta
+from statistics import median_low
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -82,20 +83,44 @@ def _d(s: str | None) -> date | None:
         return None
 
 
-def expected_disclosures(records: list[dict], google_quarters: list[tuple[int, int]], tiktok_reports: list[dict],
-                         eeas_published: str | None, today: date) -> list[dict]:
-    """Dates only, no probabilities: when each publisher's next disclosure would fall on its past pattern."""
+def _quarter_end(y: int, q: int) -> date:
+    return date(y + q // 4, q * 3 % 12 + 1, 1) - timedelta(days=1)
+
+
+def bulletin_lags(bulletins: list[tuple[int, int, str | None]]) -> list[int]:
+    """Days from the end of the quarter to the publication of Google's bulletin, newest first, for the bulletins
+    published after their quarter ended. The run stops at the newest bulletin that was published inside its quarter
+    (all four of 2024), because Google then worked another way: it published early and added entries later."""
+    out = []
+    for y, q, published in sorted(bulletins, key=lambda b: (b[0], b[1]), reverse=True):
+        d = _d(published)
+        if d is None:
+            continue
+        lag = (d - _quarter_end(y, q)).days
+        if lag <= 0:
+            break
+        out.append(lag)
+    return out
+
+
+def expected_disclosures(records: list[dict], google_bulletins: list[tuple[int, int, str | None]],
+                         tiktok_reports: list[dict], eeas_published: str | None, today: date) -> list[dict]:
+    """Dates only, no probabilities: when each publisher's next disclosure would fall on its past pattern.
+    `google_bulletins`: the (year, quarter, publication date) of each bulletin read. The date given for the next one
+    is the middle of the days its predecessors took after the quarter, and the longest of them once that has passed."""
     ev = []
-    if google_quarters:
-        y, q = max(google_quarters)
+    lags = bulletin_lags(google_bulletins)
+    if lags:
+        y, q = max(b[:2] for b in google_bulletins)
         ny, nq = (y + 1, 1) if q == 4 else (y, q + 1)
-        end = date(ny, nq * 3, 1) + timedelta(days=31)
-        end = end.replace(day=1) - timedelta(days=1)          # last day of the quarter
-        when = end + timedelta(days=31)
+        end = _quarter_end(ny, nq)
+        first, middle, last = (end + timedelta(days=n) for n in (min(lags), median_low(lags), max(lags)))
+        when = middle if middle >= today else last
         ev.append({"id": f"undertow-google-iob-q{nq}-{ny}", "date": when.isoformat(), "kind": "data_release",
                    "countries": [], "ref": f"google-iob-q{nq}-{ny}",
-                   "title": f"Google Influence Operations Bulletin Q{nq} {ny} expected about this date "
-                            "(past bulletins appeared 0 to 31 days after the quarter ended; not a published date)",
+                   "title": f"Google Influence Operations Bulletin Q{nq} {ny} expected about this date, between "
+                            f"{first.isoformat()} and {last.isoformat()} (the last {len(lags)} bulletins were published "
+                            f"{min(lags)} to {max(lags)} days after their quarter ended; not a published date)",
                    "source": {"publisher": "Google (estimated by Undertow)",
                               "url": "https://blog.google/security/rss/"}})
     meta_dates = sorted(d for d in (_d(r.get("disclosed_at")) for r in records if r["publisher"] == "meta") if d)

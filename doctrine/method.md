@@ -170,7 +170,9 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
   BY-SA marking) with `uses`, intrusion-set with `attributed-to` for named operations, TLP:CLEAR and a statement
   marking per source licence. Never: indicator, observed-data, cyber-observables, an identity for a person.
 - `data/events.json`: expected next disclosures for Verdict's calendar, on each publisher's past pattern. Dates
-  only, no probabilities; none is a published schedule.
+  only, no probabilities; none is a published schedule. Google's next bulletin takes the middle of the days its
+  predecessors were published after their quarter ended, and the title gives the earliest and latest. Only the
+  bulletins since the start of 2025 count, because the four of 2024 were published inside their quarter.
 
 ## What the method does not do
 - It does not judge whether an operation worked, how far it reached, or who sponsored it. Anthropic's Breakout Scale
@@ -202,4 +204,7 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
   - **OpenAI's May 2024 report.** The report of 30 May 2024 covers several operations and is now a round-up, like
     OpenAI's later reports. It had been counted as a network (UT-OPENAI-91e61ea05c) beside the four case studies taken
     from it. The item leaves the feed, which says nothing about any operation.
+  - **Expected bulletin date.** The expected date of Google's next bulletin follows from the publication dates held
+    here. The seven bulletins since the start of 2025 were published 21 to 45 days after their quarter ended. The text
+    had said 0 to 31 days.
 - **`undertow-1.0` (14 Nov 2026).** First version.

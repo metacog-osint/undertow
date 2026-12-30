@@ -367,10 +367,11 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     feed_doc = feed.build_feed(records, snap["generated_at"], feed.health(snap.get("lanes") or {}, records, snap["generated_at"]),
                                extra=feed.enforcement_features(base, records, snap["generated_at"]))
     bundle = stix.build_bundle(records, snap["generated_at"])
-    gq = [(p["year"], p["quarter"]) for p in (snap.get("extra", {}).get("google") or {}).get("pages", [])]
+    bulletins = [(p["year"], p["quarter"], p.get("published")) for p in baseline.load_register().get("pages", [])
+                 + (snap.get("extra", {}).get("google") or {}).get("pages", [])]
     tr = (snap.get("extra", {}).get("tiktok") or {}).get("reports", [])
     ep = ((snap.get("extra", {}).get("eeas") or {}).get("report") or {}).get("published")
-    events = analysis.expected_disclosures(records, gq, tr, ep, today)
+    events = analysis.expected_disclosures(records, bulletins, tr, ep, today)
 
     def dump(obj) -> str:
         return json.dumps(obj, indent=2, ensure_ascii=False) + "\n"

@@ -464,6 +464,28 @@ class Pipeline(unittest.TestCase):
             self.assertNotIn("probability", json.dumps(e))
             self.assertIn("not a published date", e["title"])
 
+    def test_next_google_bulletin_from_the_publication_dates(self):
+        """The seven bulletins since the start of 2025 were published 21 to 45 days after their quarter ended. The four
+        of 2024 were published inside it and are not part of the pattern."""
+        from undertow import baseline
+        held = [(p["year"], p["quarter"], p["published"]) for p in baseline.load_register()["pages"]]
+        live = [(2026, 1, "2026-05-08"), (2026, 2, "2026-07-31"), (2026, 3, "2026-10-30")]
+        self.assertEqual(analysis.bulletin_lags(held + live), [30, 31, 38, 29, 44, 21, 45])
+        self.assertEqual(analysis.bulletin_lags(held[:4]), [])
+
+        def event(bulletins, today):
+            ev = analysis.expected_disclosures([], bulletins, [], None, today)
+            return ev[0] if ev else None
+        e = event(held + live, date(2026, 12, 30))
+        self.assertEqual((e["id"], e["date"]), ("undertow-google-iob-q4-2026", "2027-01-31"))
+        self.assertIn("Q4 2026 expected about this date, between 2027-01-21 and 2027-02-14 (the last 7 bulletins were "
+                      "published 21 to 45 days after their quarter ended; not a published date)", e["title"])
+        self.assertEqual(event(held + live, date(2027, 2, 5))["date"], "2027-02-14")   # late, and still inside the range
+        self.assertIsNone(event(held + live, date(2027, 2, 15)))
+        self.assertIsNone(event([(2026, 3, None)], date(2026, 12, 30)))                # no publication date, no estimate
+        self.assertEqual([analysis._quarter_end(2026, q).isoformat() for q in (1, 2, 3, 4)],
+                         ["2026-03-31", "2026-06-30", "2026-09-30", "2026-12-31"])
+
 
 class HealthAndHistory(unittest.TestCase):
     """A failed lane is marked failing in the feed's health record, so the kit's history log ends none of its items;
