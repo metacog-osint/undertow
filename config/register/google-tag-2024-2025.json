@@ -2,15 +2,16 @@
  "register": "google-tag-2024-2025",
  "note": "Counts only, from Google's TAG Bulletin pages (the Influence Operations Bulletin's earlier name), read by tools/undertow.py tagbackfill. Per entry: month, the linked-to country code as the lane's parser reads it, asset counts, ongoing. No bulletin text kept. Used only by the baseline (site/data/baseline.json), not as feed items.",
  "licence": "Google; facts and counts only (14 Nov 2026)",
- "read_at": "2026-11-19T16:30:00Z",
+ "read_at": "2026-12-30T07:22:21Z",
  "pages": [
   {
    "year": 2024,
    "quarter": 1,
    "url": "https://blog.google/threat-analysis-group/tag-bulletin-q1-2024/",
+   "published": "2024-03-06",
    "updated": "2024-07-08",
    "updated_note": null,
-   "sha256": "5cffe0a5af26c422c54658333cc9f5f6e11ebb0da269e20c1772efe626167658",
+   "sha256": "a0f460449285602e996e64da3ae3a1a451fc8282ddea98a164f61478f3489a75",
    "unparsed": 0,
    "entries": [
     {
@@ -334,9 +335,10 @@
    "year": 2024,
    "quarter": 2,
    "url": "https://blog.google/threat-analysis-group/tag-bulletin-q2-2024/",
+   "published": "2024-06-04",
    "updated": "2024-09-23",
    "updated_note": null,
-   "sha256": "7d2fadf7ea2169ab3f12bbb255e0caa620d7f3796a0b3f3dc150652e344bb22e",
+   "sha256": "74cc906b1fa91fb7a3311fc792f19fa0aa702b8efb7f0c885564aeda67171d2d",
    "unparsed": 0,
    "entries": [
     {
@@ -659,9 +661,10 @@
    "year": 2024,
    "quarter": 3,
    "url": "https://blog.google/threat-analysis-group/tag-bulletin-q3-2024/",
+   "published": "2024-09-12",
    "updated": "2025-01-14",
    "updated_note": null,
-   "sha256": "5322327edbef246a1a7322e9fd5968b8312dee4fcceac961a1097c7df6898f56",
+   "sha256": "b426ca72bdc75e7799ca1f90ac560f5b06865caebce8eb4ce4037e241692815f",
    "unparsed": 0,
    "entries": [
     {
@@ -1155,9 +1158,10 @@
    "year": 2024,
    "quarter": 4,
    "url": "https://blog.google/threat-analysis-group/tag-bulletin-q4-2024/",
+   "published": "2024-12-17",
    "updated": "2025-02-19",
    "updated_note": "the page's 'last updated' date (2024-02-19) falls before the quarter; date from the page's dateModified",
-   "sha256": "eaa9743c1201261330dfbbe43f2c6b1e06a8af656b5d2891fb16a2164c495ec5",
+   "sha256": "c58e323daed8f15d39b043c3148cfbcb2d545f287b66299eab0f31c9f4554e03",
    "unparsed": 2,
    "entries": [
     {
@@ -1567,9 +1571,10 @@
    "year": 2025,
    "quarter": 1,
    "url": "https://blog.google/threat-analysis-group/tag-bulletin-q1-2025/",
+   "published": "2025-05-15",
    "updated": "2025-05-15",
    "updated_note": null,
-   "sha256": "d199db566c90ea6fe937d3e779f94b2e404d7d5b1201e9cf684b8b6c27d3d68f",
+   "sha256": "04ddd9e7954b5ae0b91ba52d5728273639d9274d60636acc8f0cc80e39093598",
    "unparsed": 0,
    "entries": [
     {
@@ -2043,9 +2048,10 @@
    "year": 2025,
    "quarter": 2,
    "url": "https://blog.google/threat-analysis-group/tag-bulletin-q2-2025/",
+   "published": "2025-07-21",
    "updated": "2025-07-21",
    "updated_note": null,
-   "sha256": "3507f6fd458d1881750bf9d19511f1cf53f0f32ef7fa7fe7e0f5d53b34d9dc0b",
+   "sha256": "8c6a7db87fdc75559368647b60e115ad0042921488c51482312a4f2359f83c2e",
    "unparsed": 0,
    "entries": [
     {
@@ -2372,9 +2378,10 @@
    "year": 2025,
    "quarter": 3,
    "url": "https://blog.google/threat-analysis-group/tag-bulletin-q3-2025/",
+   "published": "2025-11-13",
    "updated": "2025-11-13",
    "updated_note": null,
-   "sha256": "bc75daeecb665765c9ecd81dbaa0c61ed4fdd7d30e81021364d1ef0268000497",
+   "sha256": "b0dea5dc4e03e600d6b32cf985298b327f223b97d11ff2e8b9662c9807858885",
    "unparsed": 0,
    "entries": [
     {
@@ -3035,9 +3042,10 @@
    "year": 2025,
    "quarter": 4,
    "url": "https://blog.google/threat-analysis-group/tag-bulletin-q4-2025/",
+   "published": "2026-01-29",
    "updated": "2026-01-29",
    "updated_note": null,
-   "sha256": "dcc13d4bdce05f2dea21c78ea462891db6b5260ed1194e2cf38eb4dfcc6ffe89",
+   "sha256": "201277350150614855cff4d604a82738009b8c61f7a4518a22c0293ca8ba0d43",
    "unparsed": 0,
    "entries": [
     {

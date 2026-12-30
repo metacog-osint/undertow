@@ -777,7 +777,7 @@ class Lanes(unittest.TestCase):
 
     def test_google_parse(self):
         pg = google.parse_page((FIX / "google_q3_2026.html").read_bytes(), 2026, 3)
-        self.assertEqual(pg["updated"], "2026-10-30")
+        self.assertEqual((pg["published"], pg["modified"], pg["updated"]), ("2026-10-30", "2026-10-30", "2026-10-30"))
         self.assertEqual(len(pg["entries"]), 93)
         self.assertEqual(pg["unparsed"], [])
         first = pg["entries"][0]
@@ -789,15 +789,47 @@ class Lanes(unittest.TestCase):
         self.assertTrue(all(d["phrase"] is None for r in recs for d in r["disarm"]))
         self.assertTrue(all("_rest" not in r for r in recs))
 
+    def test_google_entries_carry_the_publication_date(self):
+        """The Q2 2026 bulletin prints "last updated on June 30, 2026" and was published on 31 July 2026. Its entries
+        carry the publication date, the printed date stays beside it, and the keys do not depend on either."""
+        pg = google.parse_page((FIX / "google_q2_2026.html").read_bytes(), 2026, 2)
+        self.assertEqual((pg["published"], pg["modified"], pg["updated"]), ("2026-07-31", "2026-07-31", "2026-06-30"))
+        recs = google.build_records([pg], {(2026, 2): "u"})
+        self.assertEqual(len(recs), 158)
+        self.assertEqual({(r["disclosed_at"], r["disclosed_precision"]) for r in recs}, {("2026-07-31T00:00:00Z", "day")})
+        self.assertEqual({r["disclosure"]["updated"] for r in recs}, {"2026-06-30"})
+        self.assertEqual(recs[0]["key"], "google:2026-q2:2026-04:01")
+        p = feed.feature(recs[0], "2026-12-30T00:00:00Z")["properties"]
+        self.assertEqual((p["data_as_of"], p["sources"][0]["published_at"]), ("2026-07-31T00:00:00Z",) * 2)
+        # The meta tag serves when the page has no JSON-LD, and the printed date when it has no metadata at all.
+        body = (FIX / "google_q2_2026.html").read_text(encoding="utf-8")
+        no_ld = re.sub(r'<script type="application/ld\+json">.*?</script>', "", body)
+        self.assertEqual(google.parse_page(no_ld.encode(), 2026, 2)["published"], "2026-07-31")
+        bare = google.parse_page(re.sub(r"<meta[^>]*>", "", no_ld).encode(), 2026, 2)
+        self.assertEqual((bare["published"], bare["modified"]), (None, None))
+        self.assertEqual({r["disclosed_at"][:10] for r in google.build_records([bare], {(2026, 2): "u"})}, {"2026-06-30"})
+
+    def test_google_entry_added_after_publication(self):
+        """Google published its 2024 bulletins inside the quarter and added entries later: an entry of a later month
+        than the publication cannot have been disclosed that day, so it takes the day the page last changed."""
+        pg = {"published": "2024-12-17", "modified": "2025-02-19", "updated": "2025-02-19"}
+        self.assertEqual(google.disclosed_on(pg, "2024-12"), "2024-12-17")
+        pg = {"published": "2024-06-04", "modified": "2024-09-23", "updated": "2024-09-23"}
+        self.assertEqual([google.disclosed_on(pg, m) for m in ("2024-05", "2024-06")], ["2024-06-04"] * 2)
+        pg = {"published": "2024-03-06", "modified": "2024-07-08", "updated": None}
+        self.assertEqual(google.disclosed_on(pg, "2024-04"), "2024-07-08")
+        self.assertIsNone(google.disclosed_on({"published": None, "modified": None, "updated": None}, "2024-04"))
+
     def test_google_old_year_in_the_update_line(self):
         # The Q4 2024 bulletin says "last updated on February 19, 2024"; its dateModified has the right year.
         page = (FIX / "google_q3_2026.html").read_text(encoding="utf-8").replace("October 30, 2026", "January 29, 2026")
-        page = '<script>{"dateModified": "2026-10-30T20:00:00+00:00"}</script>' + page
         with tempfile.TemporaryDirectory() as d:
             snap = cli.collect(root=Path(d), getter=lambda u, timeout=60: page.encode() if "q3-2026" in u else getter(u),
                                only=["google"])
-        got = {r["disclosed_at"] for r in snap["records"]["google"] if r["disclosure"]["id"] == "google:2026-q3"}
-        self.assertEqual(got, {"2026-10-30T00:00:00Z"})
+        q3 = [r for r in snap["records"]["google"] if r["disclosure"]["id"] == "google:2026-q3"]
+        self.assertEqual({(r["disclosed_at"][:10], r["disclosure"]["updated"]) for r in q3}, {("2026-10-30", "2026-10-30")})
+        got = next(p for p in snap["extra"]["google"]["pages"] if p["quarter"] == 3)
+        self.assertEqual((got["published"], got["modified"], got["updated"]), ("2026-10-30",) * 3)
 
     def test_google_candidates(self):
         c = google.candidate_urls(date(2026, 11, 14), None)

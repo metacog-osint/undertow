@@ -171,17 +171,17 @@
     },
     "google_q2_2026.html": {
       "url": "https://blog.google/security/influence-operations-bulletin-q2-2026/",
-      "fetched_at": "2026-11-14T21:17:29Z",
-      "sha256_full": "7a31c99acf73c86e6c35f0a26cb540817f54a4ca76af60637b086512ab3f441a",
+      "fetched_at": "2026-11-16T18:27:57Z",
+      "sha256_full": "4c01f4a608a86b69bc85cd067e24cf4fa396c3e6372bf9314cfc0ecc6b31e7e2",
       "bytes_full": 322674,
-      "cut": "the <article> element only"
+      "cut": "the publication and change dates in the page's metadata, and the <article> element"
     },
     "google_q3_2026.html": {
       "url": "https://blog.google/security/influence-operations-bulletin-q3-2026/",
-      "fetched_at": "2026-11-14T21:17:30Z",
-      "sha256_full": "8c4224c138c1565dba3ccb88f9868e2abf2ab3e59518e66e47d381cd1862fefa",
+      "fetched_at": "2026-11-16T18:27:58Z",
+      "sha256_full": "93649d2e7b97fe22b6372efaec6829dfe3814cf24fa5f3bfa6268df0e40597a4",
       "bytes_full": 286462,
-      "cut": "the <article> element only"
+      "cut": "the publication and change dates in the page's metadata, and the <article> element"
     },
     "google_rss.xml": {
       "url": "https://blog.google/security/rss/",

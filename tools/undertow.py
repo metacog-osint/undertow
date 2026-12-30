@@ -80,7 +80,8 @@ def _lane_google(raw_dir, prev, getter):
             raise
         recs.append(rr)
         pg = google.parse_page(b, y, q)
-        pg["updated"] = baseline.page_entry(pg, b, "")["updated"]   # a date before the quarter is a slip: use dateModified
+        entry = baseline.page_entry(pg, b, "")      # a date before the quarter is a slip and is not used
+        pg["updated"], pg["published"] = entry["updated"], entry["published"]
         if not pg["entries"] and not pg["unparsed"]:
             raise ValueError(f"Q{q} {y} bulletin parsed to no entries")
         pages.append(pg)
@@ -96,7 +97,8 @@ def _lane_google(raw_dir, prev, getter):
                 r["coverage_fraction"] = cov
     extra = {"rss_read": rss is not None, "not_published": missing,
              "pages": [{"year": p["year"], "quarter": p["quarter"], "url": urls[(p["year"], p["quarter"])],
-                        "updated": p["updated"], "entries": len(p["entries"]), "unparsed": p["unparsed"]}
+                        "published": p["published"], "modified": p["modified"], "updated": p["updated"],
+                        "entries": len(p["entries"]), "unparsed": p["unparsed"]}
                        for p in pages]}
     return {"records": records, "extra": extra}, recs
 
@@ -580,8 +582,8 @@ def closing_list(root: Path = ROOT, months: int = activity.CLOSE_MONTHS) -> dict
 
 
 def tag_backfill(getter=None, raw_dir: Path | None = None, pause: float = 2.0) -> dict:
-    """Read Google's TAG Bulletin pages for the quarters before the lane's first, keep counts only (the default
-    for ideas#16, 19 Nov 2026). The full replies go to data/raw/ only, never committed."""
+    """Read Google's TAG Bulletin pages for the quarters before the lane's first and keep counts only. The full
+    replies go to data/raw/ only, never committed."""
     import time
     raw_dir = raw_dir if raw_dir is not None else ROOT / "data" / "raw"
     pages = []
@@ -663,7 +665,7 @@ def main(argv=None) -> int:
         reg = tag_backfill()
         for pg in reg["pages"]:
             print(f"  Q{pg['quarter']} {pg['year']}: {len(pg['entries'])} entries, {pg['unparsed']} unparsed, "
-                  f"updated {pg['updated']}{' (' + pg['updated_note'] + ')' if pg['updated_note'] else ''}")
+                  f"published {pg['published']}, updated {pg['updated']}{' (' + pg['updated_note'] + ')' if pg['updated_note'] else ''}")
         print(f"Wrote {baseline.REGISTER.relative_to(ROOT)}; check it, then commit it.")
         return 0
     if args.cmd == "triage":

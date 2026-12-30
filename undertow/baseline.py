@@ -35,6 +35,7 @@ from datetime import date
 from pathlib import Path
 
 from .activity import QUIET_DAYS, state as activity_state
+from .google import MODIFIED_RE
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTER = ROOT / "config" / "register" / "google-tag-2024-2025.json"
@@ -47,24 +48,28 @@ GRAIN = {"google": "bulletin (quarter)", "meta": "report", "tiktok": "report", "
 ZERO_FILL = ("openai",)   # a calendar quarter of a feed read whole: a quarter with no posts counts 0
 NO_POSTS = "no posts"
 ENTRY_FIELDS = {"key", "month", "origin", "assets", "ongoing"}
-PAGE_FIELDS = {"year", "quarter", "url", "updated", "updated_note", "sha256", "entries", "unparsed"}
-MODIFIED_RE = re.compile(r'"dateModified"\s*:\s*"(\d{4}-\d{2}-\d{2})')
+PAGE_FIELDS = {"year", "quarter", "url", "published", "updated", "updated_note", "sha256", "entries", "unparsed"}
 
 
 # ---- the TAG register (laptop: tagbackfill) ----------------------------------------------------------------------
 
 def page_entry(parsed: dict, body: bytes, sha256: str) -> dict:
-    """Counts-only register row for one parsed TAG bulletin page (google.parse_page output)."""
+    """Counts-only register row for one parsed TAG bulletin page (google.parse_page output). `published` is the
+    publication date in the page's metadata, `updated` the date its text gives for the last update. A date before the
+    quarter began is a slip: the first is left out, the second gives way to the metadata's dateModified."""
     y, q = parsed["year"], parsed["quarter"]
     updated, note = parsed["updated"], None
     q_start = date(y, 3 * (q - 1) + 1, 1).isoformat()
+    published = parsed.get("published")
+    if published and published < q_start:
+        published = None
     if updated is None or updated < q_start:
         m = MODIFIED_RE.search(body.decode("utf-8", errors="replace"))
         note = (f"the page's 'last updated' date ({updated}) falls before the quarter; date from the page's "
                 f"dateModified") if m else None
         updated = m.group(1) if m else updated
-    return {"year": y, "quarter": q, "url": TAG_URL.format(q=q, y=y), "updated": updated, "updated_note": note,
-            "sha256": sha256, "unparsed": len(parsed["unparsed"]),
+    return {"year": y, "quarter": q, "url": TAG_URL.format(q=q, y=y), "published": published, "updated": updated,
+            "updated_note": note, "sha256": sha256, "unparsed": len(parsed["unparsed"]),
             "entries": [{"key": e["key"], "month": e["month"], "origin": list(e["origin"]),
                          "assets": dict(e["assets"]), "ongoing": bool(e["ongoing"])} for e in parsed["entries"]]}
 
@@ -135,17 +140,19 @@ def _quarter_end(key: str) -> date | None:
     return date(int(m.group(1)), *{"1": (3, 31), "2": (6, 30), "3": (9, 30), "4": (12, 31)}[m.group(2)])
 
 
-def _closed(pub: str, key: str, updated: str | None, later: bool, today: date) -> bool:
+def _closed(pub: str, key: str, dated: str | None, later: bool, today: date) -> bool:
     """Whether a period can no longer gain items. A later period closes any period. Without one: an OpenAI calendar
-    quarter is closed once it has ended; a Google bulletin once its quarter has ended and the page's own update date
-    is on or after the quarter's last day (Google adds entries to a bulletin through the quarter); a Meta or TikTok
-    report only when a later report exists (Meta adds network files to a report through its period)."""
+    quarter is closed once it has ended; a Google bulletin once its quarter has ended and the page was published or
+    last changed on or after the quarter's last day (`dated`, from the page's metadata: Google has published a
+    bulletin inside its quarter and added entries later); a Meta or TikTok report only when a later report exists
+    (Meta adds network files to a report through its period). The "last updated" date a bulletin prints is not used:
+    in 2026 two bulletins print the quarter's last day, whatever day the page was written."""
     if later or pub == "anthropic":     # a dated report or post is whole when it is published
         return True
     end = _quarter_end(key) if pub in ("google", "openai") else None
     if end is None or today <= end:
         return False
-    return pub == "openai" or bool(updated and updated[:10] >= end.isoformat())
+    return pub == "openai" or bool(dated and dated[:10] >= end.isoformat())
 
 
 def _next_quarter(key: str) -> str:
@@ -161,14 +168,13 @@ def dismantled(records: list[dict], reg: dict, today: date | None = None,
     today = today or date.today()
     rows: dict[str, dict[str, dict]] = {p: {} for p in PLATFORMS}
 
-    def add(pub, key, label, origin, source, updated):
+    def add(pub, key, label, origin, source, *days):
         b = rows[pub].setdefault(key, {"period": label, "items": 0, "origin": Counter(), "source": source,
-                                       "updated": None})
+                                       "dated": None})
         b["items"] += 1
         for c in origin or ["none"]:
             b["origin"][c] += 1
-        if updated and (b["updated"] is None or updated > b["updated"]):
-            b["updated"] = updated
+        b["dated"] = max((d[:10] for d in (b["dated"], *days) if d), default=None)
 
     live_google = {(r.get("disclosure") or {}).get("id") for r in records if r.get("publisher") == "google"}
     for pg in reg.get("pages") or []:
@@ -176,20 +182,20 @@ def dismantled(records: list[dict], reg: dict, today: date | None = None,
             continue    # the lane's own reading wins where both exist
         for e in pg["entries"]:
             add("google", f"{pg['year']}-Q{pg['quarter']}", f"Q{pg['quarter']} {pg['year']} bulletin", e["origin"],
-                "TAG register (counts)", pg.get("updated"))
+                "TAG register (counts)", pg.get("published"), pg.get("updated"))
     for r in records:
         if r.get("publisher") not in PLATFORMS or r.get("lane") != r.get("publisher"):
             continue
         p = _period(r)
         if p:
-            add(r["publisher"], p[0], p[1], r.get("origin"), "lane", r.get("disclosed_at"))
+            add(r["publisher"], p[0], p[1], r.get("origin"), "lane", r.get("disclosed_at"), r.get("page_modified"))
     for pub in ZERO_FILL:
         if not rows[pub]:
             continue
         through = min(today, (read_on or {}).get(pub) or today)
         k = min(rows[pub])
         while _quarter_end(k) < through:
-            rows[pub].setdefault(k, {"period": k, "items": 0, "origin": Counter(), "source": NO_POSTS, "updated": None})
+            rows[pub].setdefault(k, {"period": k, "items": 0, "origin": Counter(), "source": NO_POSTS, "dated": None})
             k = _next_quarter(k)
     out = {}
     for pub in PLATFORMS:
@@ -199,7 +205,7 @@ def dismantled(records: list[dict], reg: dict, today: date | None = None,
             b = rows[pub][k]
             prior = [rows[pub][x]["items"] for x in keys[max(0, i - TRAILING):i]]
             ready = len(prior) >= TRAILING
-            closed = _closed(pub, k, b["updated"], i < len(keys) - 1, today)
+            closed = _closed(pub, k, b["dated"], i < len(keys) - 1, today)
             outside = None
             if ready and b["items"] > max(prior):
                 outside = "above"           # a count only grows, so "above" holds on an open period too
@@ -294,7 +300,8 @@ def build(records: list[dict], today: date, reg: dict | None = None, read_on: di
         "dismantled": dismantled(records, reg, today, read_on),
         "ongoing": {"quiet_after_days": QUIET_DAYS, "operations": ongoing(records, today)},
         "technique_mix": technique_mix(records),
-        "google_tag_register": [{"year": p["year"], "quarter": p["quarter"], "url": p["url"], "updated": p["updated"],
+        "google_tag_register": [{"year": p["year"], "quarter": p["quarter"], "url": p["url"],
+                                 "published": p.get("published"), "updated": p["updated"],
                                  "entries": len(p["entries"]), "unparsed": p["unparsed"]}
                                 for p in reg.get("pages") or []],
     }

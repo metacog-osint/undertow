@@ -12,7 +12,7 @@ individuals. It states no probability.
 | Lane | Source | Read how | Cadence | Kept |
 |---|---|---|---|---|
 | `meta` | Meta threat-research repository on GitHub (MIT) | README table and each network's Markdown file; one GitHub API call for the dates files were added | Twice a year | Title, period, origin, targets, Meta's counts, Meta's network summary (scrubbed, quoted under MIT), the indicator **count** by type |
-| `google` | Google Influence Operations Bulletin | Quarterly pages found from blog.google's security RSS and the URL pattern, Q1 2026 onward | Quarterly | Month, counts of channels, blogs, accounts and domains, the linked-to country, languages, countries named in the stance. No bulletin text. Unparsed entries kept and counted |
+| `google` | Google Influence Operations Bulletin | Quarterly pages found from blog.google's security RSS and the URL pattern, Q1 2026 onward | Quarterly | Month, counts of channels, blogs, accounts and domains, the linked-to country, languages, countries named in the stance, the page's publication date. No bulletin text. Unparsed entries kept and counted |
 | `openai` | OpenAI news RSS feed only | `openai.com/news/rss.xml`; report pages never fetched (OpenAI's terms bar programmatic extraction) | Irregular | Operation name, origin wording, the one-line summary (scrubbed, quoted with credit) |
 | `anthropic` | Anthropic's threat reports and posts (from 28 Dec 2026) | Entered once into `config/register/anthropic.json`, each row cited to its report and PDF page. No run fetches anthropic.com: the Consumer Terms bar crawling the Services and do not say whether the site is one of them | Occasional; a new report is entered by hand | The case name Anthropic gives (GTG numbers), attribution wording, operators it names, targets, counts, its Breakout Scale category, short behaviour quotes with pages |
 | `tiktok` | TikTok's reports to the EU Code of Conduct on Disinformation | Transparency Centre JSON, `disinfocode.eu/reports/tiktok/<n>/json`; never tiktok.com (TikTok's terms bar automated extraction) | Semiannual | Origin, target audience, accounts, followers, the month where the elections chapter gives it, TikTok's description (scrubbed). An origin or a figure TikTok leaves out stays missing |
@@ -23,6 +23,12 @@ individuals. It states no probability.
 | `ofac` | US Treasury, Office of Foreign Assets Control: the SDN list (from 29 Nov 2026) | `SDN.CSV`, `ALT.CSV`, `ADD.CSV` and `SDN_ADVANCED.ZIP` from OFAC's Sanctions List Service, read whole each run | Changes several times a month | Sanctions lane (below). Grade A1 |
 | `eusanctions` | The EU's consolidated list of persons, groups and entities subject to financial sanctions (from 29 Nov 2026) | Financial Sanctions Files XML v1.1 (public download token), read whole each run | Changes several times a month | Sanctions lane (below). Grade A1 |
 | `watch` | Undertow's watch register, `config/register/watch.json` (from 16 Nov 2026) | Entered by hand from the private triage list (below) | When a row is promoted by hand | Reported activity entered by hand after review: activity a reporter lane does not match by title (unnamed, or naming tracked operations only in the report's text) |
+
+**Google's dates.** An entry's date is the day its bulletin was published, which the page's metadata gives. The page
+also prints a "last updated" date. That date is kept with the disclosure and is not used as the entry's date, because
+on the Q1 and Q2 2026 bulletins it is the last day of the quarter, more than four weeks before publication. Google
+published its 2024 bulletins inside the quarter and added entries later, so an entry of a later month than the
+publication takes the day the page last changed.
 
 **What is taken from Anthropic's reports.** Only the operations that Anthropic itself describes as influence
 operations, or as deceptive political news or account networks, are included; its cases of fraud, malware,
@@ -109,8 +115,9 @@ rule marks no more than 5% of that publisher's rated periods, the feed contract'
 (`baseline_ref.flag_rate`); otherwise it is routine and says so. A range rule over 8 earlier periods marks about 2
 periods in 9 when nothing has changed, so at least 20 rated periods are needed before one mark can stay within 5%.
 A period still being filled is never marked below its range: a Google bulletin until its quarter has ended and the
-page's own update date reaches the quarter's last day, an OpenAI quarter until it has ended, a Meta or TikTok
-report until a later report exists. A count only grows, so "above" is marked on an open period too.
+page's metadata gives a publication or change on or after the quarter's last day, an OpenAI quarter until it has
+ended, a Meta or TikTok report until a later report exists. A count only grows, so "above" is marked on an open
+period too. The half-year technique mix counts an item in the half-year of its disclosure date.
 
 `python tools/undertow.py closing` (laptop only) lists, for each open watch row, the disclosures from its first
 report up to 12 months later that share a country with it or name its tracked operation. It shows each one's
@@ -189,4 +196,7 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
   - **TikTok.** Eight networks in the elections chapter of the September 2025 report are included for the first time:
     three operated from Germany, two from Poland, two from Romania, and one that targeted a Portuguese audience, for
     which TikTok gives no size or origin.
+  - **Google's dates.** An entry carries the day its bulletin was published, from the page's metadata. The 249 entries
+    of the Q1 and Q2 2026 bulletins had carried the "last updated" date the page prints, 31 March and 30 June, and now
+    carry 8 May and 31 July. The technique mix counts 91 Google items in the first half of 2026 and 251 in the second.
 - **`undertow-1.0` (14 Nov 2026).** First version.
