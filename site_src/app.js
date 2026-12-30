@@ -19,6 +19,8 @@
     try { return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short", timeZoneName: "short" }); } catch (e) { return iso; }
   }
   function day(iso) { return iso ? String(iso).slice(0, 10) : ""; }
+  // A date as far as it is known: the month alone where the publisher gives no day.
+  function known(iso, precision) { return day(iso).slice(0, precision === "month" ? 7 : 10); }
   function stamp(iso, precision) {
     // A publisher date with no time of day is shown as the month or the date, read in UTC, never shifted into the
     // viewer's zone (tic-feed/2 data_as_of_precision).
@@ -57,9 +59,10 @@
 
   // Today's reading (tic-shell): one sentence from the data, no fixed counts. It counts reported-activity records, as
   // the tile does; "active" means a report within the quiet window, never that an operation is running.
-  function dmy(iso) {
-    try { return new Date(String(iso).slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); }
-    catch (e) { return day(iso); }
+  function dmy(iso, precision) {
+    var how = precision === "month" ? { month: "long", year: "numeric", timeZone: "UTC" } : { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" };
+    try { return new Date(String(iso).slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-GB", how); }
+    catch (e) { return known(iso, precision); }
   }
   function reading(items) {
     var all = items.filter(function (it) { return it.activity; });
@@ -75,7 +78,7 @@
       parts.push("None of the " + num(all.length) + " reported activities tracked here had a report in the last " + num(days) + " days.");
     }
     if (take) {
-      parts.push("The newest takedown disclosure is " + esc(PUB[take.publisher] || take.publisher) + "'s, " + esc(dmy(take.disclosed_at)) + ".");
+      parts.push("The newest takedown disclosure is " + esc(PUB[take.publisher] || take.publisher) + "'s, " + esc(dmy(take.disclosed_at, take.disclosed_precision)) + ".");
     }
     document.getElementById("reading").innerHTML = parts.length ? '<span class="tic-reading-k">Today’s reading</span>' + parts.join(" ") : "";
   }
@@ -237,7 +240,11 @@
       accounts: "accounts", followers: "followers", youtube_channels: "YouTube channels", blogger_blogs: "Blogger blogs",
       ads_accounts: "Ads accounts", play_accounts: "Play accounts", news_discover_domains: "domains blocked from News and Discover",
       indicators: "indicators (count only)", websites: "websites", operations: "operations" };
-    return Object.keys(c || {}).filter(function (k) { return typeof c[k] === "number"; }).map(function (k) { return num(c[k]) + " " + (w[k] || k.replace(/_/g, " ")); }).join(", ");
+    var noun = /\b(account|Page|Group|follower|channel|blog|domain|indicator|website|operation|article|language|headline|narrative)s\b/i;
+    return Object.keys(c || {}).filter(function (k) { return typeof c[k] === "number"; }).map(function (k) {
+      var t = w[k] || k.replace(/_/g, " ");
+      return num(c[k]) + " " + (c[k] === 1 ? t.replace(noun, "$1") : t);
+    }).join(", ");
   }
 
   function evidenceFacts(ev) {
@@ -413,7 +420,7 @@
       if (it.activity || ["meta", "google", "openai", "anthropic", "tiktok"].indexOf(it.publisher) < 0 || !it.disclosed_at) { return; }
       (it.named_operations || []).forEach(function (o) {
         (rep[o] || []).forEach(function (r) {
-          if (r.first && r.first < day(it.disclosed_at)) { out.push({ op: r.op, who: r.who, first: r.first, pub: PUB[it.publisher], at: day(it.disclosed_at), id: it.id }); }
+          if (r.first && r.first < day(it.disclosed_at)) { out.push({ op: r.op, who: r.who, first: r.first, pub: PUB[it.publisher], at: known(it.disclosed_at, it.disclosed_precision), id: it.id }); }
         });
       });
     });
@@ -449,7 +456,7 @@
     html += '<p class="small muted">Active means a disclosure or report in the last ' + esc((B.ongoing || {}).quiet_after_days || 180) + ' days; quiet means none since. Never “ended”: a quiet operation may simply not have been reported on.</p>';
     html += '<div class="scroll" tabindex="0" role="region" aria-label="Named operations, persistence"><table class="plain"><thead><tr><th scope="col">Operation</th><th scope="col">Publishers acting</th><th scope="col">Disclosures</th><th scope="col">Reports</th><th scope="col">Last sighting</th><th scope="col">State</th></tr></thead><tbody>' +
       ops.map(function (o) {
-        return "<tr><td>" + esc(o.operation) + "</td><td>" + esc((o.publishers_acting || []).map(function (x) { return PUB[x] || x; }).join(", ") || "none") + "</td><td>" + o.disclosures + "</td><td>" + o.reports + "</td><td>" + esc(o.last_sighting) + " (" + plural(o.months_since, "month") + " ago)</td><td><span class=\"badge" + (o.state === "active" ? "" : " badge-warn") + '">' + esc(o.state) + "</span></td></tr>";
+        return "<tr><td>" + esc(o.operation) + "</td><td>" + esc((o.publishers_acting || []).map(function (x) { return PUB[x] || x; }).join(", ") || "none") + "</td><td>" + o.disclosures + "</td><td>" + o.reports + "</td><td>" + esc(known(o.last_sighting, o.last_sighting_precision)) + " (" + plural(o.months_since, "month") + " ago)</td><td><span class=\"badge" + (o.state === "active" ? "" : " badge-warn") + '">' + esc(o.state) + "</span></td></tr>";
       }).join("") + "</tbody></table></div>";
     var mix = B.technique_mix || [], TECH = {};   // technique id -> DISARM name, from the items' own tags
     S.items.forEach(function (it) { (it.disarm || []).forEach(function (d) { if (d.name) { TECH[d.id] = d.name; } }); });

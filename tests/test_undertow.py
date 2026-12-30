@@ -151,6 +151,13 @@ class Pipeline(unittest.TestCase):
         self.assertTrue(all(p.get("data_as_of_precision") is None for p in by_pub["meta"]))
         self.assertTrue(all(p["data_as_of_precision"] == "day" for p in by_pub["google"] + by_pub["eeas"]))
         self.assertTrue(any(p.get("data_as_of_precision") == "month" for p in by_pub["openai"]))
+        # A date known only to the month is never printed as the 1st: the title gives the month, and the source, which
+        # has no field for precision, gives no date.
+        for p in by_pub["openai"]:
+            src, month = p["sources"][0], p.get("data_as_of_precision") == "month"
+            self.assertEqual(src["title"], "OpenAI threat reporting, " + p["data_as_of"][:7 if month else 10])
+            self.assertEqual(src.get("published_at"), None if month else p["data_as_of"])
+            self.assertTrue(src["accessed_at"])
         self.assertEqual(openai_rss.date_precision("2026-06-01T00:00:00Z"), "month")
         self.assertEqual(openai_rss.date_precision("2026-10-08T00:00:00Z"), "day")
         self.assertIsNone(openai_rss.date_precision("2024-08-16T11:00:00Z"))

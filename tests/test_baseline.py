@@ -128,6 +128,16 @@ class OngoingAndMixTest(unittest.TestCase):
         self.assertEqual(doc["ongoing"]["quiet_after_days"], activity.QUIET_DAYS)
         self.assertNotIn("quiet_after_months", doc["ongoing"])
 
+    def test_last_sighting_says_when_only_the_month_is_known(self):
+        month = dict(rec("openai", "o", "2026-06-01T00:00:00Z", ops=["op-a"], key="o1"), disclosed_precision="month")
+        day = dict(rec("google", "google:2026-q2", "2026-05-08T00:00:00Z", ops=["op-a"], key="g1"), disclosed_precision="day")
+        same = dict(rec("eeas", "e", "2026-06-01T00:00:00Z", ops=["op-a"], key="e1"), disclosed_precision="day")
+        for records, want in (([month, day], ("2026-06-01", "month")), ([day, month], ("2026-06-01", "month")),
+                              ([day], ("2026-05-08", "day")), ([month, same], ("2026-06-01", "day")),
+                              ([same, month], ("2026-06-01", "day"))):
+            (row,) = baseline.ongoing(records, date(2026, 12, 30))
+            self.assertEqual((row["last_sighting"], row["last_sighting_precision"]), want)
+
     def test_technique_mix_per_publisher(self):
         records = [rec("openai", "o", "2025-02-01T00:00:00Z", disarm=["T0085.001"], key="o1"),
                    rec("openai", "o", "2025-03-01T00:00:00Z", key="o2"),

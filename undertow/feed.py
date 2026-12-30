@@ -13,6 +13,7 @@ countries only named in a stance or summary are listed as such, not mapped), or 
 from __future__ import annotations
 
 import hashlib
+import re
 import sys
 from pathlib import Path
 
@@ -135,17 +136,33 @@ def _names(ccs):
     return [geo.name(c) or c for c in ccs]
 
 
+def _published(r: dict) -> dict:
+    """The source's publication date. A source has no field that says how exact its date is, so a date known only to
+    the month is left out here, and the item's own data_as_of and data_as_of_precision give it."""
+    known = r.get("disclosed_at") and r.get("disclosed_precision") != "month"
+    return {"published_at": r["disclosed_at"]} if known else {}
+
+
+_COUNT_NOUN = re.compile(r"\b(account|Page|Group|follower|channel|blog|domain|website|operation|article|language|headline|"
+                         r"narrative|indicator|takedown)s\b")
+
+
+def _counted(n: int, noun: str) -> str:
+    """A count with its noun, as in "158 YouTube channels" or "1 YouTube channel"."""
+    return f"{n:,} " + (_COUNT_NOUN.sub(r"\1", noun) if n == 1 else noun)
+
+
 def _counts_text(c: dict) -> str:
     words = {"facebook_accounts": "Facebook accounts", "instagram_accounts": "Instagram accounts",
              "facebook_pages": "Facebook Pages", "facebook_groups": "Facebook Groups", "accounts": "accounts",
              "pages": "Pages", "groups": "Groups", "followers": "followers", "youtube_channels": "YouTube channels",
              "blogger_blogs": "Blogger blogs", "ads_accounts": "Ads accounts", "play_accounts": "Play accounts",
+             "adsense_accounts": "AdSense accounts", "domains": "domains", "other_accounts": "other accounts",
              "news_discover_domains": "domains blocked from Google News and Discover", "websites": "websites",
              "operations": "operations", "claude_accounts": "Claude accounts banned", "outlet_accounts": "outlet accounts",
              "commenting_accounts": "commenting accounts", "articles": "articles", "languages": "languages",
              "headlines": "headlines", "false_narratives": "false narratives"}
-    parts = [f"{v:,} {words.get(k, k.replace('_', ' '))}" for k, v in c.items()
-             if k in words and isinstance(v, int) and v]
+    parts = [_counted(v, words[k]) for k, v in c.items() if k in words and isinstance(v, int) and v]
     return ", ".join(parts)
 
 
@@ -254,7 +271,7 @@ def summary(r: dict) -> str:
     if r.get("breakout_category"):
         bits.append(f"{pub} rates its reach Category {r['breakout_category']} of 6 on the Breakout Scale.")
     if r["publisher"] == "meta":
-        bits.append(f"Meta lists {r['counts'].get('indicators', 0)} indicators; Undertow keeps the count only.")
+        bits.append(f"Meta lists {_counted(r['counts'].get('indicators', 0), 'indicators')}; Undertow keeps the count only.")
     listed = listings.sentence(r.get("orgs"))
     if listed:
         bits.append(listed)
@@ -302,9 +319,7 @@ def feature(r: dict, generated: str) -> dict:
         src.update({"publisher": rp["name"], "grade": rp["grade"], "licence": rp["terms"],
                     "source_type": rp.get("source_type") or src["source_type"],
                     "independence_group": r["independence_group"]})
-    src.update({"title": r["disclosure"]["title"], "url": r["url"], "accessed_at": generated})
-    if r.get("disclosed_at"):
-        src["published_at"] = r["disclosed_at"]
+    src.update({"title": r["disclosure"]["title"], "url": r["url"], "accessed_at": generated, **_published(r)})
     sid = src["id"]
     # Only stated targets are marked on the map (16 Nov 2026). Countries a description merely names (Google's
     # stance, OpenAI's one line, a reporter's story) stay in `countries` and in the summary, never in the geometry,
@@ -463,11 +478,10 @@ def enforcement_features(base: dict, records: list[dict], generated: str) -> lis
             key = f"enforcement:{pub}:{p['key']}"
             src = dict(SOURCES[pub])
             src.setdefault("grade", "A2")
-            src.update({"title": last["disclosure"]["title"], "url": last["url"], "accessed_at": generated})
-            if last.get("disclosed_at"):
-                src["published_at"] = last["disclosed_at"]
+            src.update({"title": last["disclosure"]["title"], "url": last["url"], "accessed_at": generated,
+                        **_published(last)})
             origins = [c for c in p["origin"] if c != "none"]
-            measured = (f"{name} disclosed {p['items']} takedowns in its {p['period']}, against {t['min']} to "
+            measured = (f"{name} disclosed {_counted(p['items'], 'takedowns')} in its {p['period']}, against {t['min']} to "
                         f"{t['max']} (mean {t['mean']}) in its previous {t['periods']} periods ({layer['grain']}).")
             if unusual:
                 lead = f"Unusual enforcement against {name}'s own record: {measured}"
@@ -478,7 +492,7 @@ def enforcement_features(base: dict, records: list[dict], generated: str) -> lis
                         f"{baseline.FLAG_RATE_CAP:.0%} of them outside, so this item is routine.")
             props = {
                 "contract": CONTRACT, "id": item_id(key), "subject_id": item_id(key), "program": "undertow",
-                "title": (f"{name}, {p['period']}: {p['items']} takedowns, {word} than in any of its previous 8 "
+                "title": (f"{name}, {p['period']}: {_counted(p['items'], 'takedowns')}, {word} than in any of its previous 8 "
                           f"periods ({t['min']} to {t['max']})"),
                 "summary": (lead + f" This counts what {name} chose to disclose, not how much influence activity "
                             "there was. Rule: " + baseline.RULE

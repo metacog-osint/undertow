@@ -241,9 +241,10 @@ def _months_between(a: str, b: date) -> int:
 
 def ongoing(records: list[dict], today: date) -> list[dict]:
     """One row per operation in config/operations.json that any item names. A platform or EEAS item counts as a
-    disclosure; a reporter or watch item adds its number of reports (one item per reporter and operation)."""
+    disclosure; a reporter or watch item adds its number of reports (one item per reporter and operation). The last
+    sighting's precision says "month" where its publisher gives no day (the date is then the 1st)."""
     ops: dict[str, dict] = defaultdict(lambda: {"disclosures": set(), "reports": 0, "publishers": set(),
-                                                "reporters": set(), "last": None})
+                                                "reporters": set(), "last": None, "precision": None})
     for r in records:
         act = r.get("activity") or {}
         when = act.get("last_report") or r.get("disclosed_at")
@@ -256,14 +257,15 @@ def ongoing(records: list[dict], today: date) -> list[dict]:
             else:
                 o["reports"] += int(act.get("reports") or 1)
                 o["reporters"].add(act.get("reporter") or r.get("publisher"))
-            if when and (o["last"] is None or when[:10] > o["last"]):
-                o["last"] = when[:10]
+            precision = "month" if r.get("disclosed_precision") == "month" and not act.get("last_report") else "day"
+            if when and (o["last"] is None or when[:10] > o["last"] or when[:10] == o["last"] and precision == "day"):
+                o["last"], o["precision"] = when[:10], precision
     out = []
     for name, o in sorted(ops.items()):
         months = _months_between(o["last"], today) if o["last"] else None
         out.append({"operation": name, "disclosures": len(o["disclosures"]), "reports": o["reports"],
                     "publishers_acting": sorted(o["publishers"]), "reporters": sorted(o["reporters"]),
-                    "last_sighting": o["last"], "months_since": months,
+                    "last_sighting": o["last"], "last_sighting_precision": o["precision"], "months_since": months,
                     # the same window as the operation's reported-activity items, so the two never disagree
                     "state": activity_state(o["last"], today) if o["last"] else "quiet"})
     return out

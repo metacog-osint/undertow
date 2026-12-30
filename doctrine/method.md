@@ -30,6 +30,10 @@ on the Q1 and Q2 2026 bulletins it is the last day of the quarter, more than fou
 published its 2024 bulletins inside the quarter and added entries later, so an entry of a later month than the
 publication takes the day the page last changed.
 
+**OpenAI's dates.** OpenAI's feed dates the case studies of a report at midnight on the first of a month. Undertow reads
+that as the month alone. The item's `data_as_of_precision` is `month`, the page and the disclosure's title print the
+month, and the source entry gives no `published_at`, because a source has no field that says how exact its date is.
+
 **What is taken from Anthropic's reports.** Only the operations that Anthropic itself describes as influence
 operations, or as deceptive political news or account networks, are included; its cases of fraud, malware,
 surveillance, weapons and other misuse are left out, and the register lists them with the reason.
@@ -212,4 +216,7 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
   - **Google's Q4 2024 count.** The bulletin of Q4 2024 counts 38 entries, where it had counted 36. The two that were
     missing say that the campaign was "originating from" Bangladesh and Ukraine, a wording the reader did not know.
     Google's mean over the previous 8 periods rises by 0.2 to 0.5, and no period changes its mark.
+  - **Dates known only to the month.** Of OpenAI's 26 items, 23 are dated only to the month. Their disclosure titles,
+    the source dates in the feed and the page's list of named operations had shown the first of the month as a full
+    date. They now show the month.
 - **`undertow-1.0` (14 Nov 2026).** First version.
