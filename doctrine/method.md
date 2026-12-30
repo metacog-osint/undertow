@@ -178,9 +178,10 @@ every published file for defanged values, handles and URLs outside the publisher
 DISARM Framework v1.6.1 (CC BY-SA 4.0). A technique is attached only when a rule in the published table matches the
 publisher's own words; the matched phrase is kept (for Google, not kept: facts only). `basis: mapped` means it is
 Undertow's reading, not the publisher's claim; `basis: reported` is for a publisher that cites an id for one
-operation (none in this slice). A behaviour no rule matches stays as text. **The rule table was reviewed on 14
-Nov 2026** (15 rules as drafted, two narrowed so that an unnamed medium is not read as images and a standalone
-website is not read as a news site); every item says so (`disarm_rules_status`).
+operation (none in this slice). A behaviour no rule matches stays as text. **An analyst reviewed the rule table on 15
+Nov 2026 (UTC).** The review kept 15 rules as drafted. It narrowed the other two, so that an unnamed medium is not read
+as images and a standalone website is not read as a news site. All 17 rules were accepted on 19 Nov 2026, and every item
+says that the table is reviewed (`disarm_rules_status`).
 
 ## Outputs
 - `data/feed.geojson`: tic-feed/2. Geometry only on stated target countries (16 Nov 2026), never on a country a
@@ -244,6 +245,8 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
     opened with the number of reported activities.
   - **What an analyst has read.** The page's Method section now gives the number of feed items that an analyst has read
     against their source, out of all items (`review` in `data/snapshot.json`). It is 0 of 537 on 30 Dec 2026.
+  - **The dates of the rule review.** This document had dated the review of the DISARM rule table to 14 Nov 2026, its
+    date in US Central time. It now gives the date in the rule table, 15 Nov 2026 in UTC, and the date of acceptance.
   - **Dates known only to the month.** Of OpenAI's 26 items, 23 are dated only to the month. Their disclosure titles,
     the source dates in the feed and the page's list of named operations had shown the first of the month as a full
     date. They now show the month.
