@@ -1,4 +1,5 @@
-"""What the method and the README say about the program's own files agrees with those files."""
+"""What the method and the README say about the program's own files agrees with those files, and the page's list of
+terms explains the short forms that the page prints."""
 from __future__ import annotations
 
 import re
@@ -55,6 +56,16 @@ class Readme(unittest.TestCase):
         self.assertIn("(https://undertow.theintelligence.company/#method)", words("README.md"))
         page = (ROOT / "site_src" / "index.html").read_text(encoding="utf-8")
         self.assertIn('<p id="review-n"></p>', page.split('id="method"', 1)[1].split("</section>", 1)[0])
+
+
+class Terms(unittest.TestCase):
+    def test_the_short_forms_of_meta_and_google_are_explained(self):
+        page = (ROOT / "site_src" / "index.html").read_text(encoding="utf-8")
+        listed = page.split('<details class="terms"', 1)[1].split("</details>", 1)[0]
+        terms = {k: re.sub(r"\s+", " ", v) for k, v in re.findall(r"<dt>(.*?)</dt><dd>(.*?)</dd>", listed, re.S)}
+        self.assertIn("Coordinated inauthentic behaviour is Meta's term", terms["CIB"])
+        self.assertIn("A takedown is a platform removing a network's accounts", terms["Disclosure, takedown"])
+        self.assertIn("Google's Threat Analysis Group (TAG)", terms["TAG Bulletin"])
 
 
 if __name__ == "__main__":
