@@ -286,6 +286,9 @@ def summary(r: dict) -> str:
         bits.append(f"No origin attributed; the publisher calls it aligned with {', '.join(_names(r['alignment']))}.")
     else:
         bits.append("No origin stated.")
+    for g in r.get("orgs") or []:
+        if g.get("wording"):
+            bits.append(f"{pub} names {g['name']} as an operator, in its own words (\"{g['wording']}\").")
     for g in r.get("linked_orgs") or []:
         bits.append(f"{pub} links {g['name']} to it in its own words (\"{g['wording']}\""
                     + (f", p. {g['page']}" if g.get("page") else "") + "), and does not name it as the operator.")

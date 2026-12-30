@@ -1,6 +1,7 @@
-"""The Meta lane on all 22 recorded network files: the figures that Meta's text states."""
+"""The Meta lane on all 22 recorded network files: the figures and the organisations that Meta's text states."""
 from __future__ import annotations
 
+import copy
 import re
 import sys
 import unittest
@@ -9,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests" / "fixtures"
 sys.path[:0] = [str(ROOT), str(ROOT / "doctrine" / "kit" / "python")]
-from undertow import feed, meta, targets  # noqa: E402
+from undertow import feed, meta, stix, targets  # noqa: E402
 
 README = (FIX / "meta_readme.md").read_text(encoding="utf-8")
 FILES = {f.name[5:]: f.read_text(encoding="utf-8") for f in sorted(FIX.glob("meta_*.md")) if f.name != "meta_readme.md"}
@@ -33,8 +34,8 @@ def flat(name: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", FILES[name]))
 
 
-def records() -> dict[str, dict]:
-    recs = meta.build_records(meta.parse_readme(README), NETWORKS, {})
+def records(**kw) -> dict[str, dict]:
+    recs = meta.build_records(meta.parse_readme(README), NETWORKS, {}, **kw)
     targets.apply(recs)
     names = {f"meta:{name[:-3]}": short for short, name in SHORT.items()}
     return {names[r["key"]]: r for r in recs}
@@ -108,6 +109,72 @@ class Figures(unittest.TestCase):
                          ("originating in Iran", "originating in Russia", "originated in Iran",
                           "originating in and targeting Moldova", "originating in and targeting Poland",
                           "originating in France and Spain"))
+
+
+class Organisations(unittest.TestCase):
+    OPERATORS = {"h2-2026-russia-4": ["Social Design Agency", "ANO Dialog", "YUS-Media"], "h1-2026-russia-2": ["Ruposters"],
+                 "h1-2026-pakistan": ["Inter-Services Public Relations"],
+                 "h2-2025-iran": ["International Union of Virtual Media"]}
+    LINKED = {"h2-2026-russia": ["Internet Research Agency"], "h2-2025-moldova": ["Gagauz Executive Committee"],
+              "h2-2025-russia-2": ["RT"]}
+
+    def test_the_register_quotes_metas_files(self):
+        self.assertEqual(meta.check_organisations(), [])
+        for row in meta.load_organisations()["operations"]:
+            for g in row.get("orgs", []) + row.get("linked_orgs", []):
+                self.assertIn(g["wording"], flat(row["file"]), g["name"])
+
+    def test_operators_and_linked_organisations(self):
+        recs = records()
+        self.assertEqual({s: [g["name"] for g in r["orgs"]] for s, r in recs.items() if r["orgs"]}, self.OPERATORS)
+        self.assertEqual({s: [g["name"] for g in r["linked_orgs"]] for s, r in recs.items() if r.get("linked_orgs")}, self.LINKED)
+        # A named operator makes the stated level high. A linked organisation leaves it as it was.
+        self.assertEqual({s for s, r in recs.items() if r["origin_level"] == "high"}, set(self.OPERATORS))
+        for s, names in self.OPERATORS.items():
+            p = feed.feature(recs[s], "2026-12-30T00:00:00Z")["properties"]
+            self.assertEqual(p["operation"]["sponsor"], names)
+            self.assertEqual([a["name"] for a in p["actors"] if a["role"] == "responsible"][1:], names)
+            self.assertIn(f"Meta names {names[-1]} as an operator, in its own words (\"", p["summary"])
+        for s, names in self.LINKED.items():
+            p = feed.feature(recs[s], "2026-12-30T00:00:00Z")["properties"]
+            self.assertEqual((p["operation"]["sponsor"], p["operation"]["origin_level_stated"]), ([], "moderate"))
+            self.assertEqual([a["name"] for a in p["actors"] if a["role"] == "unknown"], names)
+            self.assertIn("and does not name it as the operator.", p["summary"])
+
+    def test_without_the_register_no_new_organisation_is_named(self):
+        recs = records(organisations={"operations": []})
+        self.assertEqual({s: [g["name"] for g in r["orgs"]] for s, r in recs.items() if r["orgs"]},
+                         {"h2-2026-russia-4": ["Social Design Agency", "ANO Dialog"]})      # config/operations.json has these
+
+    def test_stix_names_operators_as_threat_actors_and_the_others_as_linked(self):
+        recs = list(records().values())
+        for r in recs:
+            r["disclosed_at"] = "2026-08-27T09:09:22Z"
+        bundle = stix.build_bundle(recs, "2026-12-30T00:00:00Z")
+        self.assertEqual(stix.validate(bundle), [])
+        kinds = {o["name"]: o["type"] for o in bundle["objects"] if o["type"] in ("threat-actor", "identity")}
+        for names, kind in ((self.OPERATORS, "threat-actor"), (self.LINKED, "identity")):
+            for name in sum(names.values(), []):
+                self.assertEqual(kinds[name], kind, name)
+        said = [o["description"] for o in bundle["objects"] if o["type"] == "relationship"
+                and o["relationship_type"] == "attributed-to" and o["target_ref"] == stix.sid("threat-actor", "Ruposters")]
+        self.assertEqual(len(said), 1)
+        self.assertIn('names this organisation in its disclosure ("We attribute this activity with high confidence to', said[0])
+        cid = stix.sid("campaign", "meta:meta-h2-2025-russia-based-cib-network-2")
+        self.assertEqual([len(o["x_tic_campaign_counts"]) for o in bundle["objects"] if o["id"] == cid], [2])
+
+    def test_check_refuses_a_bad_row(self):
+        good = meta.load_organisations()["operations"][0]
+        bad = copy.deepcopy(good)
+        bad.update(file="other.md", reviewed_by="Someone", reviewed_at="30 Dec", place="x")
+        bad["orgs"][0].update(country="Russia", wording="run by Jane Example at fixture[.]com", role="x")
+        bad["orgs"][1]["wording"] = ""
+        bad["linked_orgs"] = [dict(good["orgs"][2])]
+        errs = " ".join(meta.check_organisations({"operations": [bad, good, good, {**good, "orgs": []}]}))
+        for want in ("same network file", "entered twice", "no organisation", "operator and as linked", "Meta's words",
+                     "unknown fields ['place']", "unknown fields ['role']", "a link, handle, domain or person's name",
+                     "not an ISO code", "reviewed_by must be", "not an ISO date"):
+            self.assertIn(want, errs)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,9 @@ Meta gives one number of followers per audience (the Pages, the Groups, the Inst
 are never added up, because the same people can be in more than one audience. A file that states several removals gives
 figures per campaign, and those stay apart as `campaign_counts`.
 
+The organisations Meta names are kept by hand in config/register/meta-organisations.json, each with Meta's words: no
+rule can tell from prose who ran a network and who is only mentioned.
+
 The date Meta added each file comes from one call to the GitHub commits API (commit messages read
 "Add threat indicators: <file>"); without it the item carries the period only.
 """
@@ -17,9 +20,13 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date
+from pathlib import Path
 
 from . import disarm, text
+from .targets import READERS
 
+ORGANISATIONS = Path(__file__).resolve().parents[1] / "config" / "register" / "meta-organisations.json"
 REPO = "meta/threat-research"
 README_URL = f"https://raw.githubusercontent.com/{REPO}/main/README.md"
 RAW_URL = f"https://raw.githubusercontent.com/{REPO}/main/indicators/{{file}}"
@@ -127,11 +134,62 @@ def parse_network(md: str) -> dict:
             "origin_wording": om.group(0) if om else None}
 
 
+# ---- the organisations Meta names (config/register/meta-organisations.json) ----------------------------------------
+
+ROW_FIELDS = {"key", "file", "orgs", "linked_orgs", "reviewed_by", "reviewed_at"}
+ORG_FIELDS = {"name", "type", "country", "wording"}
+
+
+def load_organisations(path: Path = ORGANISATIONS) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def check_organisations(reg: dict | None = None) -> list[str]:
+    """Refuse a row that names no file or no organisation, an organisation without Meta's words or with a link, handle,
+    domain or person's name in them, a country that is not an ISO code, one organisation as both operator and linked, or
+    a bad reader or date."""
+    from tic_doctrine import geo
+    errs, seen = [], set()
+    for r in (load_organisations() if reg is None else reg).get("operations") or []:
+        key = r.get("key")
+        if set(r) - ROW_FIELDS:
+            errs.append(f"{key}: unknown fields {sorted(set(r) - ROW_FIELDS)}")
+        if not str(r.get("file", "")).endswith(".md") or key != f"meta:{str(r.get('file'))[:-3]}":
+            errs.append(f"{key}: key and file do not name the same network file")
+        if key in seen:
+            errs.append(f"{key}: entered twice")
+        seen.add(key)
+        orgs, linked = r.get("orgs") or [], r.get("linked_orgs") or []
+        if not orgs + linked:
+            errs.append(f"{key}: no organisation")
+        if {g.get("name") for g in orgs} & {g.get("name") for g in linked}:
+            errs.append(f"{key}: one organisation as operator and as linked")
+        for g in orgs + linked:
+            at = f"{key} {g.get('name')}"
+            if set(g) - ORG_FIELDS:
+                errs.append(f"{at}: unknown fields {sorted(set(g) - ORG_FIELDS)}")
+            if not g.get("name") or not g.get("type") or not g.get("wording"):
+                errs.append(f"{at}: needs a name, a type and Meta's words")
+            if text.scrub(g.get("wording"), allow=[g.get("name") or ""])[1]:
+                errs.append(f"{at}: a link, handle, domain or person's name in Meta's words")
+            if "country" in g and not (re.fullmatch(r"[A-Z]{2}", str(g["country"])) and geo.name(g["country"])):
+                errs.append(f"{at}: country is not an ISO code")
+        if r.get("reviewed_by") not in READERS:
+            errs.append(f"{key}: reviewed_by must be one of {sorted(READERS)}")
+        try:
+            date.fromisoformat(r.get("reviewed_at") or "")
+        except ValueError:
+            errs.append(f"{key}: reviewed_at is not an ISO date")
+    return errs
+
+
 def _split_places(s: str) -> tuple[list[str], list[str]]:
     return text.countries_in(s), text.regions_in(s)
 
 
-def build_records(rows: list[dict], networks: dict[str, dict], added: dict[str, str]) -> list[dict]:
+def build_records(rows: list[dict], networks: dict[str, dict], added: dict[str, str],
+                  organisations: dict | None = None) -> list[dict]:
+    named = {r["key"]: r for r in (load_organisations() if organisations is None else organisations)["operations"]}
     out = []
     for r in rows:
         net = networks.get(r["file"])
@@ -162,15 +220,17 @@ def build_records(rows: list[dict], networks: dict[str, dict], added: dict[str, 
         level = "moderate"
         if re.search(r"\b(very )?high confidence\b", full, re.I):
             level = "high"
-        orgs = []
+        row = named.get(f"meta:{r['file'][:-3]}") or {}
+        orgs = [dict(g) for g in row.get("orgs") or []]
         for oid in text.named_operations(full + " " + r["title"]):
             for o in text.operations():
                 if o["id"] == oid:
                     for org in o.get("orgs") or []:
-                        if "meta" in org.get("named_by", []) and org["name"] in full and org not in orgs:
+                        if ("meta" in org.get("named_by", []) and org["name"] in full
+                                and org["name"] not in [g["name"] for g in orgs]):
                             orgs.append({"name": org["name"], "country": org.get("country")})
         if orgs:
-            level = "high"   # the publisher names the company it holds responsible (section 4 of the plan)
+            level = "high"   # Meta names the organisation it holds responsible (doctrine/confidence-mapping.md)
         platforms = [p for p in ("Facebook", "Instagram", "Threads", "WhatsApp", "TikTok", "X", "Telegram", "YouTube")
                      if re.search(r"(?<![\w])" + re.escape(p) + r"(?![\w])", full)]
         counts = {**net["counts"], "indicators": net["indicator_count"]}
@@ -196,6 +256,7 @@ def build_records(rows: list[dict], networks: dict[str, dict], added: dict[str, 
             "summary": " ".join(kept) or None,
             "summary_note": MIT_NOTICE if kept else None,
             "orgs": orgs,
+            **({"linked_orgs": [dict(g) for g in row["linked_orgs"]]} if row.get("linked_orgs") else {}),
             "url": PAGE_URL.format(file=r["file"]),
             "withheld": withheld,
             "disarm": disarm.map_text(all_sentences),
