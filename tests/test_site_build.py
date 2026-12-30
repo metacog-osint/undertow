@@ -34,8 +34,8 @@ MANIFEST = json.loads((FIX / "MANIFEST.json").read_text(encoding="utf-8"))
 BY_URL = {v["url"]: FIX / name for name, v in MANIFEST["files"].items()}
 DATA_FILES = ["data/feed.geojson", "data/stix.json", "data/events.json", "data/snapshot.json", "data/baseline.json"]
 # What site_src/app.js reads from data/snapshot.json.
-PAGE_KEYS = {"generated_at", "method_version", "disarm_version", "disarm_rules_status", "lanes", "extra", "items",
-             "events", "country_names", "rules", "operations"}
+PAGE_KEYS = {"generated_at", "method_version", "disarm_version", "disarm_rules_status", "finding", "review", "lanes",
+             "extra", "items", "events", "country_names", "rules", "operations"}
 
 
 def recorded(url: str, timeout: int = 60) -> bytes:
@@ -123,8 +123,35 @@ class SiteBuild(unittest.TestCase):
         self.assertEqual(len(rows), len(self.records))
         self.assertEqual({r["id"] for r in rows}, {cli.feed.item_id(r["key"]) for r in self.records})
         self.assertEqual(set(page["lanes"]), set(cli.LANES))
+        self.assertIsNone(page["finding"])      # the recorded pages lack Google's first quarter of 2026
+        marks = [f["properties"]["human_review"] for f in self.data["data/feed.geojson"]["features"]]
+        by_machine = {r["publisher"] for r in self.records if (r.get("register") or {}).get("reviewed_by") == "machine-read"}
+        self.assertEqual(page["review"], {"read": len(marks) - marks.count("none"), "total": len(marks),
+                                          "machine_read_twice": sorted(by_machine)})
         ccs = {c for r in rows for c in r["origin"] + r["targets"] + r["countries_named"] + r["alignment"]}
         self.assertLessEqual(ccs, set(page["country_names"]))
+
+    def test_the_page_prints_a_reporter_s_name_and_never_its_key(self):
+        """A watch register reporter is known to the feed by a key such as "watch:iftas". Every entry's details, opened on
+        the page, print its name where they say who else names the operation, and no part of the page prints a key."""
+        import page_render
+        rows = self.data["data/snapshot.json"]["items"]
+        names = {r["independence_group"]: r["reporter"]["name"] for r in self.records if r["publisher"] == "watch"}
+        named = [(r["key"], g) for r in self.records for g in r.get("corroborated_by") or [] if g.startswith("watch:")]
+        self.assertTrue(named)
+        by_id = {r["id"]: r for r in rows}
+        for key, g in named:
+            self.assertIn(names[g], by_id[cli.feed.item_id(key)]["corroborated_by"])
+        if not page_render.NODE:
+            self.skipTest("Node is not installed")
+        drawn = page_render.draw(self.data["data/snapshot.json"], self.data["data/baseline.json"])
+        self.assertLessEqual({r["id"] for r in rows}, set(drawn))
+        for where, html in drawn.items():
+            self.assertNotIn("watch:", html, where)
+        said = [r for r in rows if r["confidence"] and "G7 Rapid Response Mechanism (Global Affairs Canada)" in r["corroborated_by"]]
+        self.assertTrue(said)
+        for r in said:
+            self.assertRegex(drawn[r["id"]], r"\(also named by [^)]*G7 Rapid Response Mechanism \(Global Affairs Canada\)")
 
     def test_every_publisher_with_rows_has_a_label_on_the_page(self):
         app = (self.site / "app.js").read_text(encoding="utf-8")

@@ -57,30 +57,30 @@
     ].map(function (t) { return '<div class="tile"><span class="k">' + esc(t[0]) + '</span><span class="v">' + esc(t[1]) + "</span></div>"; }).join("");
   }
 
-  // Today's reading (tic-shell): one sentence from the data, no fixed counts. It counts reported-activity records, as
-  // the tile does; "active" means a report within the quiet window, never that an operation is running.
+  // Today's reading (tic-shell), from the data, no fixed counts: the finding the build computed (undertow/overview.py)
+  // with its limit beside it, then the state of the register. That part counts reported-activity records, as the tile
+  // does; "active" means a report within the quiet window, never that an operation is running.
   function dmy(iso, precision) {
     var how = precision === "month" ? { month: "long", year: "numeric", timeZone: "UTC" } : { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" };
     try { return new Date(String(iso).slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-GB", how); }
     catch (e) { return known(iso, precision); }
   }
-  function reading(items) {
+  function reading(items, finding) {
     var all = items.filter(function (it) { return it.activity; });
-    var act = all.filter(function (it) { return it.activity.state === "active"; }).map(function (it) { return it.activity; });
-    var last = act.slice().sort(function (a, b) { return String(b.last_report).localeCompare(String(a.last_report)); })[0];
+    var act = all.filter(function (it) { return it.activity.state === "active"; });
     var take = items.filter(function (it) { return !it.activity && !it.designation && it.disclosed_at && it.publisher !== "watch"; })
       .sort(function (a, b) { return String(b.disclosed_at).localeCompare(String(a.disclosed_at)); })[0];
-    var days = (last && last.quiet_after_days) || 180, parts = [];
-    if (last) {
-      parts.push("<b>" + num(act.length) + "</b> of the " + num(all.length) + " reported activities tracked here had a report in the last " +
-        num(days) + " days; the latest is " + esc(last.reporter_name) + "'s, on " + esc(last.operation_name) + ", " + esc(dmy(last.last_report)) + ".");
-    } else if (all.length) {
-      parts.push("None of the " + num(all.length) + " reported activities tracked here had a report in the last " + num(days) + " days.");
+    var parts = [], n = finding && num(finding.campaigns.now);
+    if (all.length) {
+      parts.push((act.length ? num(act.length) : "None") + " of the " + num(all.length) + " reported activities tracked here had a report in the last " +
+        num(all[0].activity.quiet_after_days) + " days.");
     }
     if (take) {
       parts.push("The newest takedown disclosure is " + esc(PUB[take.publisher] || take.publisher) + "'s, " + esc(dmy(take.disclosed_at, take.disclosed_precision)) + ".");
     }
-    document.getElementById("reading").innerHTML = parts.length ? '<span class="tic-reading-k">Today’s reading</span>' + parts.join(" ") : "";
+    var html = (finding ? esc(finding.text).replace(n, "<b>" + n + "</b>") + " " + esc(finding.limit) : "") +
+      (parts.length ? '<span class="register-state">' + parts.join(" ") + "</span>" : "");
+    document.getElementById("reading").innerHTML = html ? '<span class="tic-reading-k">Today’s reading</span>' + html : "";
   }
 
   var drawnWidth = 0, matrixSmall = null, chartWatch = null;
@@ -380,6 +380,11 @@
   function method() {
     var w = S.items.reduce(function (a, it) { return a + (it.withheld || 0); }, 0);
     document.getElementById("withheld-n").textContent = "In this collection " + w + " span" + (w === 1 ? " was" : "s were") + " withheld.";
+    // How many of the feed's items an analyst has read, and which rows a machine entered and read again (overview.py).
+    var rv = S.review;
+    document.getElementById("review-n").textContent = !rv ? "" : "An analyst has read " + num(rv.read) + " of the " + num(rv.total) +
+      " items in the feed against their source" + (rv.read ? ", in full or in part." : ".") + (rv.machine_read_twice.length ? " The " +
+      rv.machine_read_twice.map(function (p) { return PUB[p] || p; }).join(" and ") + " rows were entered and read a second time by machine." : "");
     document.getElementById("disarm-v").textContent = S.disarm_version;
     document.getElementById("rules-status").textContent = S.disarm_rules_status === "reviewed" ?
       "The rule table is reviewed." :
@@ -403,7 +408,10 @@
       if (k === "tiktok" && ex.reports) { note += ". Reports read: " + ex.reports.map(function (r) { return r.name + " (" + r.networks + " networks)"; }).join(", "); }
       if (k === "eeas" && ex.page) { note += ". 4th report still listed: " + (ex.page.listed ? "yes" : "no") + (ex.page.newer_report ? "; a newer report (" + ex.page.newer_report + "th) is listed: its register needs extracting" : "; no newer report listed"); }
       if (k === "anthropic" && ex.reports) { note = ok ? (l.items || 0) + " operations from " + ex.reports.length + " reports and posts, last read against Anthropic's own list on " + ex.read_on + "; a new report is entered by hand" : note; }
-      if (k === "watch") { note = ok ? (ex.rows || 0) + " rows, entered by hand after an analyst's review" : note; }
+      if (k === "watch") {
+        var checked = S.items.filter(function (it) { return it.publisher === "watch" && it.activity && it.activity.checked_by; }).length;
+        note = ok ? (ex.rows || 0) + " rows, entered by hand after an analyst's review; a check of the row against its report is recorded for " + num(checked) + " of them" : note;
+      }
       if ((k === "dfrlab" || k === "checkfirst" || k === "correctiv") && ex.items_read) { note += ". " + ex.items_read + " feed items read this run (" + ex.pages_read + (ex.pages_read === 1 ? " page" : " pages") + "); only articles naming a tracked operation are kept"; }
       if (k === "eusanctions" && ex.entries) { note += ". " + ex.entries + " list entries read (file of " + esc(String(ex.generated || "").slice(0, 10)) + "); " + ex.kept + " organisations kept"; }
       if (k === "ofac" && ex.entries) { note += ". " + ex.entries + " list entries read; " + ex.kept + " organisations kept" + ((ex.counts || {}).withheld_personal_business ? "; " + ex.counts.withheld_personal_business + " withheld as a person's business" : "") + ((ex.not_read || []).length ? "; not read this run: " + ex.not_read.map(function (x) { return x.split(":")[0]; }).join(", ") : ""); }
@@ -416,9 +424,16 @@
   // Baseline per layer (baseline.json, 19 Nov 2026): described, never rated. Dismantled, Ongoing, technique mix,
   // and the name-match pairs ("reported before this takedown"), which are listed, never scored.
   function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
-  function topOrigins(o) {
-    return Object.keys(o || {}).sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).slice(0, 4)
-      .map(function (c) { return c === "none" ? "none stated " + o[c] : cname(c) + " " + o[c]; }).join(", ");
+  // The four countries counted most often. "none" is no country: the entries without an origin are counted apart.
+  function topOrigins(o, countNone) {
+    var top = Object.keys(o || {}).filter(function (c) { return c !== "none"; })
+      .sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).slice(0, 4);
+    return esc(top.map(function (c) { return cname(c) + " " + o[c]; }).join(", ")) +
+      (countNone && o && o.none ? '<span class="small muted">' + (top.length ? "; " : "") + "no origin stated " + o.none + "</span>" : "");
+  }
+  // Where a count stands against its trailing range `t`. A period still being filled is never called "below".
+  function against(n, t, outside, r) {
+    return !r.ready ? "not rated" : outside || (r.closed === false && n < t.min ? "not rated yet" : "inside");
   }
   function nameMatchPairs() {
     var rep = {}, out = [];
@@ -448,13 +463,18 @@
       var d = (B.dismantled || {})[p];
       if (!d) { return; }
       html += '<h5><span class="pub pub-' + p + '">' + esc(PUB[p]) + '</span> <span class="small muted">per ' + esc(d.grain) + "</span></h5>";
-      html += '<div class="scroll" tabindex="0" role="region" aria-label="' + esc(PUB[p]) + ' takedowns per period"><table class="plain"><thead><tr><th scope="col">Period</th><th scope="col">Items</th><th scope="col">Top origins</th><th scope="col">Trailing 8: min / max / mean</th><th scope="col">8 earlier periods</th><th scope="col">Against that range</th></tr></thead><tbody>' +
+      // Google's record joins two bulletins that name the linked country unequally often, so its table counts that too.
+      var byCountry = d.periods.some(function (r) { return r.named !== undefined; });
+      html += d.series ? '<p class="small">' + esc(d.series.note) + "</p>" : "";
+      html += '<div class="scroll" tabindex="0" role="region" aria-label="' + esc(PUB[p]) + ' takedowns per period"><table class="plain"><thead><tr><th scope="col">Period</th><th scope="col">Items</th>' + (byCountry ? '<th scope="col">Entries that name a linked country</th>' : "") + '<th scope="col">Top origins</th><th scope="col">Trailing 8: min / max / mean</th><th scope="col">8 earlier periods</th><th scope="col">Against that range</th></tr></thead><tbody>' +
         d.periods.slice().reverse().map(function (r) {
-          var t = r.trailing || {};
-          var vs = !r.ready ? "not rated" : r.outside === "above" ? "above" : r.outside === "below" ? "below" : "inside";
+          var t = r.trailing || {}, nt = r.named_trailing || {};
+          var vs = against(r.items, t, r.outside, r);
           if (r.ready && r.closed === false) { vs += ' <span class="small muted">(still being filled)</span>'; }
-          return "<tr><td class=\"period\">" + esc(r.period) + "</td><td>" + r.items + "</td><td>" + (r.source === "no posts" ? '<span class="small muted">no influence-operation posts</span>' : esc(topOrigins(r.origin))) + "</td><td>" +
-            (t.periods ? esc(t.min + " / " + t.max + " / " + t.mean) + ' <span class="small muted">(' + plural(t.periods, "period") + ")</span>" : "none yet") + "</td><td>" + (r.ready ? "yes" : "no") + "</td><td>" + vs + "</td></tr>";
+          return "<tr><td class=\"period\">" + esc(r.period) + '</td><td class="n">' + r.items + "</td><td>" +
+            (byCountry ? r.named + (r.ready ? ' <span class="small muted">(' + against(r.named, nt, r.named_outside, r) + ", " + nt.min + " to " + nt.max + ")</span>" : "") + "</td><td>" : "") +
+            (r.source === "no posts" ? '<span class="small muted">no influence-operation posts</span>' : topOrigins(r.origin, !byCountry)) + "</td><td>" +
+            (t.periods ? esc(t.min + " / " + t.max + " / " + t.mean) + ' <span class="small muted">(' + plural(t.periods, "period") + ")</span>" : "none yet") + '</td><td class="n">' + (r.ready ? "yes" : "no") + "</td><td>" + vs + "</td></tr>";
         }).join("") + "</tbody></table></div>";
       if (d.rated) {
         html += '<p class="small muted">The rule marks ' + d.outside + " of " + plural(d.rated, "rated period") + " (" + Math.round(d.flag_rate * 100) + "%). " +
@@ -516,7 +536,7 @@
   function render() {
     NAMES = S.country_names || {};
     document.getElementById("asof").textContent = "Collected " + when(S.generated_at) + ". Method " + S.method_version + ", DISARM v" + S.disarm_version + ".";
-    reading(S.items);
+    reading(S.items, S.finding);
     tiles(S.items);
     timeline(S.items);
     window.addEventListener("resize", function () {

@@ -480,6 +480,24 @@ def health(lanes: dict, records: list[dict], generated: str | None = None) -> di
     return out
 
 
+def _linked_country_text(layer: dict, p: dict) -> str:
+    """For a period of Google's record: whether it is held against periods of the older bulletin, how many of its
+    entries name no linked country, and where it stands when only the entries that name one are counted. The newer
+    bulletin names that country less often, so a mark can rest on the entries without one."""
+    if p.get("named") is None:
+        return ""
+    joins, named, t = (layer.get("series") or {}).get("joins_at"), p["named"], p["named_trailing"]
+    held_against_older = joins and sum(joins <= x["key"] < p["key"] for x in layer["periods"]) < t["periods"]
+    where = "above" if named > t["max"] else "below" if named < t["min"] else "inside"
+    return ((f" The periods before Q{joins[-1]} {joins[:4]} come from Google's older TAG Bulletin."
+             if held_against_older else "")
+            + (f" Google named no linked country in {p['items'] - named} of this bulletin's {p['items']} entries."
+               if named < p["items"] else " Google named a linked country in every entry of this bulletin.")
+            + f" Counting only the {named} {'entry that names' if named == 1 else 'entries that name'} one, the period is "
+            + ("still outside" if where == p["outside"] else where)
+            + f" its record ({t['min']} to {t['max']} in the previous {t['periods']} periods).")
+
+
 def enforcement_features(base: dict, records: list[dict], generated: str) -> list[dict]:
     """One item per Dismantled period outside its publisher's trailing 8-period range (baseline.RULE). It is tier
     "anomaly", worded as unusual enforcement against the publisher's own record, never as activity, only while the
@@ -527,7 +545,8 @@ def enforcement_features(base: dict, records: list[dict], generated: str) -> lis
                 "contract": CONTRACT, "id": item_id(key), "subject_id": item_id(key), "program": "undertow",
                 "title": (f"{name}, {p['period']}: {_counted(p['items'], 'takedowns')}, {word} than in any of its previous 8 "
                           f"periods ({t['min']} to {t['max']})"),
-                "summary": (lead + f" This counts what {name} chose to disclose, not how much influence activity "
+                "summary": (lead + _linked_country_text(layer, p)
+                            + f" This counts what {name} chose to disclose, not how much influence activity "
                             "there was. Rule: " + baseline.RULE
                             + (f" The origins counted are the countries {name} ties the operations to; an origin"
                                if pub != "google" else
@@ -564,6 +583,7 @@ def enforcement_features(base: dict, records: list[dict], generated: str) -> lis
                                  **({"flag_rate": rate} if rate is not None else {})},
                 "baseline": {"layer": "dismantled", "publisher": pub, "period": p["key"], "period_label": p["period"],
                              "items": p["items"], "trailing": t, "outside": p["outside"], "closed": p["closed"],
+                             **{k: p[k] for k in ("named", "named_trailing", "named_outside") if k in p},
                              "origin": p["origin"], "rated_periods": layer["rated"],
                              "outside_periods": layer["outside"], "flag_rate_cap": baseline.FLAG_RATE_CAP,
                              "rule": baseline.RULE},

@@ -49,13 +49,12 @@
 <main id="main" class="wrap">
   <noscript><p class="noscript">This page needs JavaScript to draw its tables. The feed and source code below work without it.</p></noscript>
   <section class="hero">
-    <h1>Influence operations, as the platforms and governments that took them down report them.</h1>
+    <h1>Influence operations that platforms and governments have disclosed</h1>
     <p class="tic-reading" id="reading" aria-live="polite"></p>
     <div class="tiles tic-tiles" id="tiles" aria-live="polite"></div>
     <p class="lede">Undertow lists the influence operations that Meta, Google, OpenAI, Anthropic, TikTok and the EEAS have
-      publicly disrupted or named. It also lists, separately, what independent researchers report about those operations
-      and which organisations governments have put under sanctions for them. The origin is the country the publisher ties
-      an operation to, and Undertow never reads it as who directed it.</p>
+      publicly disrupted or named. It lists researchers' reports and sanctions on organisations separately. An origin is
+      the country the publisher ties an operation to, and never a finding of who directed it.</p>
     <p class="small muted caveat">Every row is the publisher's own report, and the counts show what publishers chose to
       disclose, not how much influence activity there is. <a href="doctrine/method.md">How Undertow reads them</a>.</p>
     <details class="terms" id="terms">
@@ -76,7 +75,14 @@
           T0085.001 names one technique (here, "Develop AI-Generated Text"). Open a row to see each technique's name
           and the publisher's words that matched; the Method tab lists every rule.</dd>
         <dt>Disclosure, takedown</dt><dd>A disclosure is one report, bulletin or announcement; it may list several
-          networks the publisher took down or named.</dd>
+          networks the publisher took down or named. A takedown is a platform removing a network's accounts, channels or
+          pages.</dd>
+        <dt>CIB</dt><dd>Coordinated inauthentic behaviour is Meta's term for people who work together through fake
+          accounts and mislead others about who they are. Meta removes networks under its policy against it, and Meta's
+          summaries here use the term or its short form.</dd>
+        <dt>TAG Bulletin</dt><dd>The quarterly bulletin in which Google's Threat Analysis Group (TAG) listed the influence
+          campaigns that Google removed, up to the end of 2025. Google's Influence Operations Bulletin has listed them
+          since.</dd>
         <dt>Reported activity: active, quiet</dt><dd>An independent reporter wrote about a tracked operation. Active
           means a report in the last 180 days; quiet means none since, which is not evidence that it stopped.</dd>
         <dt>DFRLab, CheckFirst, CORRECTIV</dt><dd>Independent researchers: the Atlantic Council's Digital Forensic
@@ -106,6 +112,7 @@
           network of sites that platforms have tied to Iran. RRN: Reliable Recent News, a site in the Doppelganger
           operation.</dd>
       </dl>
+      <p>The Intelligence Company's <a href="https://theintelligence.company/glossary/">glossary</a> explains more terms.</p>
     </details>
     <p class="small muted" id="asof" aria-live="polite">Loading…</p>
   </section>
@@ -159,6 +166,7 @@
   <section class="card" id="method" aria-labelledby="me-h">
     <div class="card-head"><h2 id="me-h">Method and licences</h2></div>
     <div class="prose">
+      <p id="review-n"></p>
       <h3>Three questions, kept apart</h3>
       <ol>
         <li><strong>Did the takedown happen?</strong> The publisher reports its own action. Source grade A2: reliable on
@@ -188,7 +196,9 @@
         its own grain and is never added to another's. A period whose count is outside the range of its own previous 8
         periods is marked “above” or “below”. A marked period is rated unusual only while the rule marks no more than
         5% of that publisher's periods; below each table is the share it marks. A period still being filled is never
-        marked “below”, since its count can still grow.</p>
+        marked “below”, since its count can still grow. Google's record joins two bulletins that
+        differ in how often they name the country a campaign is linked to. Its table therefore also counts only the
+        entries that name that country, and sets the number against its own previous 8 periods.</p>
       <div id="baseline"><p class="small muted">Loading the baseline...</p></div>
       <h3 id="src-h">Sources and their terms</h3>
       <div class="scroll" tabindex="0" role="region" aria-labelledby="src-h"><table class="plain">
@@ -197,9 +207,9 @@
           <tr><td>Meta</td><td>Threat-research repository on GitHub: README table and network files</td><td>MIT. Network summaries quoted with the notice: Copyright (c) Meta Platforms, Inc. and affiliates</td></tr>
           <tr><td>Google</td><td>Influence Operations Bulletin pages, found from blog.google's security feed</td><td>Facts and counts only; no bulletin text republished</td></tr>
           <tr><td>OpenAI</td><td>News RSS feed only. Report pages are not read: OpenAI's terms bar programmatic extraction</td><td>Title and one-line summary quoted with credit</td></tr>
-          <tr><td>Anthropic</td><td>Threat reports and posts. Influence operations only: cases of fraud, malware, surveillance and other misuse are left out. Read once from the reports by machine, with page numbers. An analyst has not yet checked them against the reports. No run fetches Anthropic's site</td><td>Facts, counts and short quotes with credit. Anthropic's Consumer Terms bar crawling its Services and do not say whether its public website is one of them, so Undertow does not. Source: Anthropic</td></tr>
+          <tr><td>Anthropic</td><td>Threat reports and posts. Influence operations only: cases of fraud, malware, surveillance and other misuse are left out. Entered from the reports by machine, with page numbers, and read a second time by machine. An analyst has not yet checked them against the reports. No run fetches Anthropic's site</td><td>Facts, counts and short quotes with credit. Anthropic's Consumer Terms bar crawling its Services and do not say whether its public website is one of them, so Undertow does not. Source: Anthropic</td></tr>
           <tr><td>TikTok</td><td>TikTok's reports to the EU Code of Conduct on Disinformation, from the Code's Transparency Centre. Never tiktok.com: TikTok's terms bar automated extraction</td><td>No terms of use stated by the Centre</td></tr>
-          <tr><td>EEAS</td><td>4th report on FIMI threats (March 2026), named operations read once from the report's text by machine, with page numbers; not yet checked against the report by an analyst</td><td>Reuse authorised with acknowledgement. Source: European External Action Service</td></tr>
+          <tr><td>EEAS</td><td>4th report on FIMI threats (March 2026), named operations. Entered from the report's text by machine, with page numbers, and read a second time by machine. An analyst has not yet checked them against the report</td><td>Reuse authorised with acknowledgement. Source: European External Action Service</td></tr>
           <tr><td>DFRLab</td><td>The Atlantic Council's Digital Forensic Research Lab RSS feed. Only articles that name an operation listed here are kept, as reported activity; DFRLab's attribution, titles, text and authors are not kept</td><td>Atlantic Council terms: noncommercial use with credit. Source: Atlantic Council's Digital Forensic Research Lab</td></tr>
           <tr><td>CheckFirst</td><td>CheckFirst's RSS feed, read the same way: operation names, dates and links only</td><td>No terms of use published; CheckFirst asks to be cited with a link. Source: CheckFirst</td></tr>
           <tr><td>CORRECTIV</td><td>CORRECTIV's English RSS feed, read the same way: operation names, dates and links only (grade B3: a newsroom often reports others' findings)</td><td>No terms published: facts only, no text. Source: CORRECTIV</td></tr>

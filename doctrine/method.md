@@ -133,6 +133,25 @@ page's metadata gives a publication or change on or after the quarter's last day
 ended, a Meta or TikTok report until a later report exists. A count only grows, so "above" is marked on an open
 period too. The half-year technique mix counts an item in the half-year of its disclosure date.
 
+**Google's two series.** Google's record joins two bulletins. The periods up to Q4 2025 come from the older TAG Bulletin
+of its Threat Analysis Group, and those from Q1 2026 on come from its Influence Operations Bulletin. The seven bulletins
+of 2025 and 2026 were compared on 30 Dec 2026. An entry means the same in both series. The introduction and the form of
+the sentence are the same, and the median entry with YouTube channels has 20 to 40 of them in the bulletins of 2025 and
+28 to 37 in those of 2026. What changed is how often Google names the country that a campaign is linked to. That country
+is missing from 4 of the 179 entries of 2025, and from 9 of 91, 78 of 158 and 18 of 93 entries in the first three
+bulletins of 2026. Many of these entries name a country in another role, such as the one whose government the content
+supported. Each Google period therefore also carries the number of its entries that name the linked country (`named`),
+the range of that number over the previous 8 periods (`named_trailing`) and whether the period would be outside it
+(`named_outside`). On that count Q1 2026 is still above its record (82 against 27 to 55). Q2 2026 is inside it (80
+against 28 to 82), so its mark "above" rests on the entries that name no linked country. The rule and its marks use every
+entry, as they do for the other publishers.
+
+**The finding at the top of the page.** The page opens with a comparison that the build computes from these counts
+(`finding` in `data/snapshot.json`). It sets the campaigns that Google listed for the closed quarters of the newest year
+against those of the same quarters a year earlier, and does the same for the campaigns linked to Russia. The next
+sentences state the limit. Google chose what to list, and it did not link some of the campaigns to a country. The page
+shows no finding while one of these quarters is missing.
+
 `python tools/undertow.py closing` (laptop only) lists, for each open watch row, the disclosures from its first
 report up to 12 months later that share a country with it or name its tracked operation. It shows each one's
 period, because a quarterly bulletin published after the report may cover action taken before it. A candidate is a
@@ -169,9 +188,10 @@ every published file for defanged values, handles and URLs outside the publisher
 DISARM Framework v1.6.1 (CC BY-SA 4.0). A technique is attached only when a rule in the published table matches the
 publisher's own words; the matched phrase is kept (for Google, not kept: facts only). `basis: mapped` means it is
 Undertow's reading, not the publisher's claim; `basis: reported` is for a publisher that cites an id for one
-operation (none in this slice). A behaviour no rule matches stays as text. **The rule table was reviewed on 14
-Nov 2026** (15 rules as drafted, two narrowed so that an unnamed medium is not read as images and a standalone
-website is not read as a news site); every item says so (`disarm_rules_status`).
+operation (none in this slice). A behaviour no rule matches stays as text. **An analyst reviewed the rule table on 15
+Nov 2026 (UTC).** The review kept 15 rules as drafted. It narrowed the other two, so that an unnamed medium is not read
+as images and a standalone website is not read as a news site. All 17 rules were accepted on 19 Nov 2026, and every item
+says that the table is reviewed (`disarm_rules_status`).
 
 ## Outputs
 - `data/feed.geojson`: tic-feed/2. Geometry only on stated target countries (16 Nov 2026), never on a country a
@@ -226,6 +246,17 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
   - **Google's Q4 2024 count.** The counts register now holds the 38 entries of the Q4 2024 bulletin, where it had held
     36. Two were missing because they say "originating from" (Bangladesh and Ukraine), a wording the program did not
     read. Google's mean over the previous 8 periods rises by 0.2 to 0.5, and no period changes its mark.
+  - **Google's two series.** The baseline, the page and the two enforcement items now say that Google's periods before
+    Q1 2026 come from its older TAG Bulletin. They had compared the periods without saying that they come from two
+    bulletins. Each Google period also counts the entries that name a linked country. No mark changes. The titles of the
+    105 entries without one now say "no linked country named". They had said "no country named", although at least 86 of
+    the 105 name a country in another role.
+  - **The finding at the top of the page.** The page now opens with the comparison described above and its limit. It had
+    opened with the number of reported activities.
+  - **What an analyst has read.** The page's Method section now gives the number of feed items that an analyst has read
+    against their source, out of all items (`review` in `data/snapshot.json`). It is 0 of 537 on 30 Dec 2026.
+  - **The dates of the rule review.** This document had dated the review of the DISARM rule table to 14 Nov 2026, its
+    date in US Central time. It now gives the date in the rule table, 15 Nov 2026 in UTC, and the date of acceptance.
   - **Dates known only to the month.** Of OpenAI's 26 items, 23 are dated only to the month. Their disclosure titles,
     the source dates in the feed and the page's list of named operations had shown the first of the month as a full
     date. They now show the month.

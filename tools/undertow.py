@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from undertow import (activity, analysis, anthropic, archive, baseline, disarm, eeas, evidence, feed, fetch, google, listings, meta, openai_rss, reporters, targets,  # noqa: E402
+from undertow import (activity, analysis, anthropic, archive, baseline, disarm, eeas, evidence, feed, fetch, google, listings, meta, openai_rss, overview, reporters, targets,  # noqa: E402
                       sanctions, stix, tiktok)
 from tic_doctrine import contract, registers  # noqa: E402
 from tic_doctrine.lint import check_header  # noqa: E402
@@ -315,11 +315,15 @@ def all_records(snap: dict) -> list[dict]:
     return out
 
 
-def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict]) -> dict:
-    """What the page reads: one row per item, plus lane status and the method tables."""
+def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict], base: dict) -> dict:
+    """What the page reads: one row per item, the finding that opens it, how many items an analyst has read, lane status
+    and the method tables."""
     from tic_doctrine import geo
     rows = []
     by_id = {f["properties"]["id"]: f["properties"] for f in feed_doc["features"]}
+    # The feed names the publishers of the same operation by key. A watch register reporter has no lane of its own, so
+    # its key is made from its name ("watch:..."), and the page prints the name.
+    reporter = {r["independence_group"]: r["reporter"]["name"] for r in records if r.get("lane") == "watch"}
     for r in records:
         iid = feed.item_id(r["key"])
         p = by_id[iid]
@@ -337,7 +341,8 @@ def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict
                      "summary": p["summary"], "publisher_text": r.get("summary"), "publisher_text_note": r.get("summary_note"),
                      "behaviours": r.get("behaviours") or [], "page": r.get("page"),
                      "disarm": p["disarm_mapping"], "confidence": p.get("confidence"),
-                     "corroborated_by": r.get("corroborated_by") or [], "withheld": r.get("withheld", 0),
+                     "corroborated_by": [reporter[g] if g.startswith("watch:") else g for g in r.get("corroborated_by") or []],
+                     "withheld": r.get("withheld", 0),
                      "evidence": r.get("evidence_checklist"),
                      "url": r["url"], "disclosure": r["disclosure"], "languages": r.get("languages") or [],
                      "orgs": [o["name"] for o in r.get("orgs") or []], "grade": p["sources"][0]["grade"],
@@ -350,6 +355,7 @@ def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict
     ccs = {c for row in rows for c in row["origin"] + row["targets"] + row["countries_named"] + row["alignment"]}
     return {"generated_at": snap["generated_at"], "method_version": snap["method_version"],
             "disarm_version": snap["disarm_version"], "disarm_rules_status": "reviewed" if disarm.reviewed() else "proposed",
+            "finding": overview.finding(base), "review": overview.review(feed_doc, records),
             "lanes": snap["lanes"], "extra": snap.get("extra") or {}, "items": rows, "events": events,
             "country_names": {c: geo.name(c) or c for c in sorted(ccs)},
             "rules": disarm.rules()["rules"], "operations": [{"id": o["id"], "name": o["name"], "aliases": o.get("aliases") or []}
@@ -384,7 +390,7 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
         "data/stix.json": dump(bundle),
         "data/events.json": dump({"source": "undertow", "note": "Expected dates on each publisher's past pattern. "
                                   "Dates only, no probabilities; none is a published schedule.", "events": events}),
-        "data/snapshot.json": dump(page_data(snap, records, feed_doc, events)),
+        "data/snapshot.json": dump(page_data(snap, records, feed_doc, events, base)),
         "data/baseline.json": dump(base),
     }
     src_dir = root / "site_src"

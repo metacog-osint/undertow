@@ -351,5 +351,108 @@ class DismantledAnomalyTest(unittest.TestCase):
         d = baseline.dismantled([rec("meta", "meta:h2-2025", "2026-05-19T00:00:00Z", ["RU"])] * 3, {"pages": []})
         self.assertEqual([x["outside"] for x in d["meta"]["periods"]], [None])
 
+
+def bulletin(year, q, named, missing, published):
+    """Records of one Google bulletin: `named` entries linked to a country and `missing` entries without one."""
+    recs = google_recs(year, q, named + missing, published)
+    for r in recs[named:]:
+        r["origin"] = []
+    return recs
+
+
+class GoogleTwoSeriesTest(unittest.TestCase):
+    """Google's record joins the TAG Bulletin (the counts register, up to Q4 2025) and the Influence Operations Bulletin
+    (the lane, from Q1 2026). The entries that name a linked country are counted beside all entries, and no mark changes."""
+
+    @classmethod
+    def setUpClass(cls):
+        from undertow import google
+        # Q2 and Q3 2026 are the recorded pages. Q1 2026 has the counts of its page: 91 entries, 9 without a country.
+        fixtures = ROOT / "tests" / "fixtures"
+        pages = [google.parse_page((fixtures / f"google_q{q}_2026.html").read_bytes(), 2026, q) for q in (2, 3)]
+        cls.recs = bulletin(2026, 1, 82, 9, "2026-05-08") + google.build_records(
+            pages, {(2026, q): google.PAGE_URL.format(q=q, y=2026) for q in (2, 3)})
+        cls.layer = baseline.dismantled(cls.recs, baseline.load_register(), date(2026, 12, 30))["google"]
+        cls.periods = {p["key"]: p for p in cls.layer["periods"]}
+
+    def test_entries_that_name_a_linked_country(self):
+        got = {k: (p["items"], p["named"], (p["named_trailing"]["min"], p["named_trailing"]["max"]), p["named_outside"])
+               for k, p in self.periods.items() if p["ready"]}
+        self.assertEqual(got, {"2026-Q1": (91, 82, (27, 55), "above"), "2026-Q2": (158, 80, (28, 82), None),
+                               "2026-Q3": (93, 75, (28, 82), None)})
+        self.assertEqual([p["named"] for p in self.layer["periods"][:8]], [27, 28, 42, 36, 40, 28, 55, 52])
+        for p in self.layer["periods"]:
+            self.assertEqual(p["named"], sum(n for c, n in p["origin"].items() if c != "none"), p["key"])
+
+    def test_the_marks_and_the_rate_use_every_entry(self):
+        self.assertEqual([p["outside"] for p in self.layer["periods"][8:]], ["above", "above", None])
+        self.assertEqual((self.layer["rated"], self.layer["outside"], self.layer["flag_rate"]), (3, 2, 0.667))
+
+    def test_the_series_note_says_where_they_join(self):
+        s = self.layer["series"]
+        self.assertEqual((s["joins_at"], s["older"], s["newer"]),
+                         ("2026-Q1", "TAG Bulletin", "Influence Operations Bulletin"))
+        self.assertIn("The periods up to Q4 2025 come from Google's older TAG Bulletin, and those from Q1 2026 on come from "
+                      "its Influence Operations Bulletin.", s["note"])
+        self.assertIn("Google now names the country a campaign is linked to less often. That country is missing from 4 of "
+                      "the 179 entries of 2025 and from 105 of the 342 entries since.", s["note"])
+
+    def test_the_note_follows_the_numbers(self):
+        reg = {"pages": [{"year": 2025, "quarter": q, "entries": [{"origin": ["RU"]}, {"origin": []}]} for q in (3, 4)]}
+        note = baseline.dismantled(bulletin(2026, 1, 5, 0, "2026-05-08"), reg, date(2026, 6, 1))["google"]["series"]["note"]
+        self.assertNotIn("less often", note)
+        self.assertIn("missing from 2 of the 4 entries of 2025 and from none of the 5 entries since", note)
+        for recs, pages in ((self.recs, []), ([], reg["pages"])):       # one bulletin alone joins nothing
+            self.assertIsNone(baseline.dismantled(recs, {"pages": pages}, date(2026, 12, 30))["google"]["series"])
+
+    def test_only_google_periods_carry_the_second_count(self):
+        d = baseline.dismantled([rec("openai", "o", "2026-10-15T00:00:00Z")] + self.recs, baseline.load_register(),
+                                date(2026, 12, 30))
+        self.assertNotIn("named", d["openai"]["periods"][0])
+        self.assertNotIn("series", d["openai"])
+
+    def summaries(self, layer, recs):
+        from undertow import feed
+        return {f["properties"]["baseline"]["period"]: f["properties"] for f in feed.enforcement_features(
+            {"dismantled": {"google": layer}}, recs, "2026-12-30T00:00:00Z")}
+
+    def test_enforcement_items_say_what_the_mark_rests_on(self):
+        items = self.summaries(self.layer, self.recs)
+        self.assertEqual(sorted(items), ["2026-Q1", "2026-Q2"])
+        for key, said in (
+                ("2026-Q1", "Google named no linked country in 9 of this bulletin's 91 entries. Counting only the 82 entries "
+                            "that name one, the period is still outside its record (27 to 55 in the previous 8 periods)."),
+                ("2026-Q2", "Google named no linked country in 78 of this bulletin's 158 entries. Counting only the 80 entries "
+                            "that name one, the period is inside its record (28 to 82 in the previous 8 periods).")):
+            p = items[key]
+            self.assertIn("The periods before Q1 2026 come from Google's older TAG Bulletin. " + said, p["summary"])
+            self.assertRegex(p["summary"], r"never a finding of who directed it\.$")
+            self.assertEqual((p["baseline"]["named"], p["baseline"]["named_outside"]),
+                             (self.periods[key]["named"], self.periods[key]["named_outside"]))
+            self.assertNotIn("none", p["countries"])
+
+    def test_the_text_follows_the_numbers(self):
+        """The same period with other counts: every entry with a country, one entry with a country, and a period held against
+        the newer bulletin alone."""
+        quarters = (1, 2, 3, 4)
+        reg = {"pages": [{"year": y, "quarter": q, "entries": [{"origin": ["RU"]}] * 2}
+                         for y in (2024, 2025) for q in quarters]}
+        for named, missing, said in (
+                (5, 0, "Google named a linked country in every entry of this bulletin. Counting only the 5 entries that "
+                       "name one, the period is still outside its record (2 to 2 in the previous 8 periods)."),
+                (1, 4, "in 4 of this bulletin's 5 entries. Counting only the 1 entry that names one, the period is below "
+                       "its record")):
+            recs = bulletin(2026, 1, named, missing, "2026-05-08")
+            layer = baseline.dismantled(recs, reg, date(2026, 6, 1))["google"]
+            self.assertIn(said, self.summaries(layer, recs)["2026-Q1"]["summary"])
+        recs = [r for y in (2026, 2027) for q in quarters
+                for r in bulletin(y, q, 2, 0, f"{y + (q == 4)}-{q * 3 % 12 + 1:02d}-20")]
+        recs += bulletin(2028, 1, 4, 1, "2028-05-08")
+        layer = baseline.dismantled(recs, reg, date(2028, 6, 1))["google"]
+        text = self.summaries(layer, recs)["2028-Q1"]["summary"]
+        self.assertNotIn("TAG Bulletin", text)
+        self.assertIn("in 1 of this bulletin's 5 entries. Counting only the 4 entries that name one, the period is still "
+                      "outside", text)
+
 if __name__ == "__main__":
     unittest.main()

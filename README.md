@@ -26,6 +26,22 @@ which DISARM v1.6.1 techniques the publisher's words describe. The whole registe
 [`doctrine/confidence-mapping.md`](doctrine/confidence-mapping.md) how confidence is set, and
 [`doctrine/sources.json`](doctrine/sources.json) lists every source with its terms and grade.
 
+## How the register is checked
+
+Four checks run before each deploy. If one of them fails, the deploy stops and the last good version of the site stays up.
+
+- The automated tests run on recorded replies from the publishers.
+- The shared doctrine files in `doctrine/kit/` are compared with their list of checksums, so an edited copy is found.
+- The registers in `config/register/` and `doctrine/`, every item of the feed and the STIX bundle are checked against
+  their formats.
+- The published data files are scanned for account handles, defanged links and any web address outside a fixed list of
+  publishers' and reference pages.
+
+The rows for Anthropic and the EEAS were entered by machine from the reports and then read a second time by machine.
+The rules that tag DISARM techniques have no accuracy figure yet. The page's
+[Method section](https://undertow.theintelligence.company/#method) says how many items of the feed an analyst has read
+against their source.
+
 ## Run it
 
 Python 3.12 or later, standard library only.

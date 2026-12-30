@@ -25,6 +25,12 @@ on). No warning tier anywhere.
 Google's bulletins before the lane's first quarter (TAG Bulletin pages, Q1 2024 to Q4 2025) enter as a counts-only
 register, `config/register/google-tag-2024-2025.json`, written on the laptop by `tools/undertow.py tagbackfill`:
 per entry the month, the linked-to country code and asset counts; no bulletin text.
+
+So Google's record joins two bulletins. An entry means the same in both, but the newer one names the country a campaign
+is linked to less often. Each Google period therefore also carries how many of its entries name that country (`named`),
+the range of that number over its previous 8 periods (`named_trailing`) and whether the period would be outside it
+(`named_outside`), and the layer's `series` says where the two join. The rule and its marks use every entry, as for the
+other publishers.
 """
 from __future__ import annotations
 
@@ -47,6 +53,7 @@ GRAIN = {"google": "bulletin (quarter)", "meta": "report", "tiktok": "report", "
          "anthropic": "report or post"}
 ZERO_FILL = ("openai",)   # a calendar quarter of a feed read whole: a quarter with no posts counts 0
 NO_POSTS = "no posts"
+TAG_SOURCE = "TAG register (counts)"    # the `source` of a Google period counted from the register
 ENTRY_FIELDS = {"key", "month", "origin", "wording", "assets", "ongoing"}
 PAGE_FIELDS = {"year", "quarter", "url", "published", "updated", "updated_note", "sha256", "entries", "unparsed"}
 
@@ -164,11 +171,56 @@ def _next_quarter(key: str) -> str:
     return f"{y + 1}-Q1" if q == 4 else f"{y}-Q{q + 1}"
 
 
+def _against(count: int, before: list[int], closed: bool) -> tuple[dict, str | None]:
+    """The range of the counts of the periods before (`before`, up to 8 of them) and the rule's mark for `count`
+    against it: "above", "below" or None. A count only grows, so "above" holds on an open period too."""
+    outside = None
+    if len(before) >= TRAILING:
+        if count > max(before):
+            outside = "above"
+        elif closed and count < min(before):
+            outside = "below"
+    return {"periods": len(before), "min": min(before, default=None), "max": max(before, default=None),
+            "mean": round(sum(before) / len(before), 1) if before else None}, outside
+
+
+def _named(period: dict) -> int:
+    """How many of a period's entries name the country the campaign is linked to: all but those counted under "none"."""
+    return period["items"] - period["origin"].get("none", 0)
+
+
+def google_series(periods: list[dict]) -> dict | None:
+    """Where Google's record joins its two bulletins, and how often each names the country a campaign is linked to: the
+    last year of the older one against every period of the newer one. None while the record holds only one of them."""
+    older = [p for p in periods if p["source"] == TAG_SOURCE]
+    newer = [p for p in periods if p["source"] != TAG_SOURCE]
+    if not older or not newer:
+        return None
+
+    def label(p):
+        return f"Q{p['key'][-1]} {p['key'][:4]}"
+
+    def missing(ps):
+        return sum(p["items"] - p["named"] for p in ps), sum(p["items"] for p in ps)
+
+    def of(n, total):
+        return f"{n or 'none'} of the {total} entries"
+    year = older[-1]["key"][:4]
+    was, now = missing([p for p in older if p["key"].startswith(year)]), missing(newer)
+    less_often = now[0] * was[1] > was[0] * now[1]
+    return {"joins_at": newer[0]["key"], "older": "TAG Bulletin", "newer": "Influence Operations Bulletin",
+            "note": (f"The periods up to {label(older[-1])} come from Google's older TAG Bulletin, and those from "
+                     f"{label(newer[0])} on come from its Influence Operations Bulletin. An entry has the same form in both"
+                     + (", but Google now names the country a campaign is linked to less often" if less_often else "")
+                     + f". That country is missing from {of(*was)} of {year} and from {of(*now)} since.")}
+
+
 def dismantled(records: list[dict], reg: dict, today: date | None = None,
                read_on: dict[str, date] | None = None) -> dict:
     """`read_on`: the day each lane's source was last read (snapshot lanes' fetched_at; default today). A ZERO_FILL
     publisher's quarters with no posts count 0 only up to the last quarter that ended before that day, so a lane
-    showing its last good copy never turns quarters it has not read into zeros."""
+    showing its last good copy never turns quarters it has not read into zeros. Google's periods also carry the
+    entries that name a linked country, against their own trailing range; no mark or rate is taken from them."""
     today = today or date.today()
     rows: dict[str, dict[str, dict]] = {p: {} for p in PLATFORMS}
 
@@ -186,7 +238,7 @@ def dismantled(records: list[dict], reg: dict, today: date | None = None,
             continue    # the lane's own reading wins where both exist
         for e in pg["entries"]:
             add("google", f"{pg['year']}-Q{pg['quarter']}", f"Q{pg['quarter']} {pg['year']} bulletin", e["origin"],
-                "TAG register (counts)", pg.get("published"), pg.get("updated"))
+                TAG_SOURCE, pg.get("published"), pg.get("updated"))
     for r in records:
         if r.get("publisher") not in PLATFORMS or r.get("lane") != r.get("publisher"):
             continue
@@ -207,21 +259,16 @@ def dismantled(records: list[dict], reg: dict, today: date | None = None,
         series = []
         for i, k in enumerate(keys):
             b = rows[pub][k]
-            prior = [rows[pub][x]["items"] for x in keys[max(0, i - TRAILING):i]]
-            ready = len(prior) >= TRAILING
+            before = [rows[pub][x] for x in keys[max(0, i - TRAILING):i]]
             closed = _closed(pub, k, b["dated"], i < len(keys) - 1, today)
-            outside = None
-            if ready and b["items"] > max(prior):
-                outside = "above"           # a count only grows, so "above" holds on an open period too
-            elif ready and closed and b["items"] < min(prior):
-                outside = "below"
+            trailing, outside = _against(b["items"], [x["items"] for x in before], closed)
             series.append({"key": k, "period": b["period"], "items": b["items"],
                            "origin": dict(sorted(b["origin"].items(), key=lambda kv: (-kv[1], kv[0]))),
-                           "source": b["source"],
-                           "trailing": {"periods": len(prior), "min": min(prior) if prior else None,
-                                        "max": max(prior) if prior else None,
-                                        "mean": round(sum(prior) / len(prior), 1) if prior else None},
-                           "ready": ready, "closed": closed, "outside": outside})
+                           "source": b["source"], "trailing": trailing,
+                           "ready": len(before) >= TRAILING, "closed": closed, "outside": outside})
+            if pub == "google":
+                named_trailing, named_outside = _against(_named(b), [_named(x) for x in before], closed)
+                series[-1] |= {"named": _named(b), "named_trailing": named_trailing, "named_outside": named_outside}
         # Rated: a ready period that is closed, or open and already above its range.
         rated = [x for x in series if x["ready"] and (x["closed"] or x["outside"])]
         flagged = sum(1 for x in rated if x["outside"])
@@ -229,6 +276,7 @@ def dismantled(records: list[dict], reg: dict, today: date | None = None,
         out[pub] = {"grain": GRAIN[pub], "periods": series, "rated": len(rated), "outside": flagged,
                     "flag_rate": rate, "flag_rate_cap": FLAG_RATE_CAP,
                     "rated_unusual": rate is not None and flagged > 0 and rate <= FLAG_RATE_CAP}
+    out["google"]["series"] = google_series(out["google"]["periods"])
     return out
 
 
