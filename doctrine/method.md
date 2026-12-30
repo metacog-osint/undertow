@@ -242,6 +242,8 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
     the 105 name a country in another role.
   - **The finding at the top of the page.** The page now opens with the comparison described above and its limit. It had
     opened with the number of reported activities.
+  - **What an analyst has read.** The page's Method section now gives the number of feed items that an analyst has read
+    against their source, out of all items (`review` in `data/snapshot.json`). It is 0 of 537 on 30 Dec 2026.
   - **Dates known only to the month.** Of OpenAI's 26 items, 23 are dated only to the month. Their disclosure titles,
     the source dates in the feed and the page's list of named operations had shown the first of the month as a full
     date. They now show the month.

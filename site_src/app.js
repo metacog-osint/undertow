@@ -368,6 +368,11 @@
   function method() {
     var w = S.items.reduce(function (a, it) { return a + (it.withheld || 0); }, 0);
     document.getElementById("withheld-n").textContent = "In this collection " + w + " span" + (w === 1 ? " was" : "s were") + " withheld.";
+    // How many of the feed's items an analyst has read, and which rows a machine entered and read again (overview.py).
+    var rv = S.review;
+    document.getElementById("review-n").textContent = !rv ? "" : "An analyst has read " + num(rv.read) + " of the " + num(rv.total) +
+      " items in the feed against their source" + (rv.read ? ", in full or in part." : ".") + (rv.machine_read_twice.length ? " The " +
+      rv.machine_read_twice.map(function (p) { return PUB[p] || p; }).join(" and ") + " rows were entered and read a second time by machine." : "");
     document.getElementById("disarm-v").textContent = S.disarm_version;
     document.getElementById("rules-status").textContent = S.disarm_rules_status === "reviewed" ?
       "The rule table is reviewed." :
@@ -391,7 +396,10 @@
       if (k === "tiktok" && ex.reports) { note += ". Reports read: " + ex.reports.map(function (r) { return r.name + " (" + r.networks + " networks)"; }).join(", "); }
       if (k === "eeas" && ex.page) { note += ". 4th report still listed: " + (ex.page.listed ? "yes" : "no") + (ex.page.newer_report ? "; a newer report (" + ex.page.newer_report + "th) is listed: its register needs extracting" : "; no newer report listed"); }
       if (k === "anthropic" && ex.reports) { note = ok ? (l.items || 0) + " operations from " + ex.reports.length + " reports and posts, last read against Anthropic's own list on " + ex.read_on + "; a new report is entered by hand" : note; }
-      if (k === "watch") { note = ok ? (ex.rows || 0) + " rows, entered by hand after an analyst's review" : note; }
+      if (k === "watch") {
+        var checked = S.items.filter(function (it) { return it.publisher === "watch" && it.activity && it.activity.checked_by; }).length;
+        note = ok ? (ex.rows || 0) + " rows, entered by hand after an analyst's review; a check of the row against its report is recorded for " + num(checked) + " of them" : note;
+      }
       if ((k === "dfrlab" || k === "checkfirst" || k === "correctiv") && ex.items_read) { note += ". " + ex.items_read + " feed items read this run (" + ex.pages_read + (ex.pages_read === 1 ? " page" : " pages") + "); only articles naming a tracked operation are kept"; }
       if (k === "eusanctions" && ex.entries) { note += ". " + ex.entries + " list entries read (file of " + esc(String(ex.generated || "").slice(0, 10)) + "); " + ex.kept + " organisations kept"; }
       if (k === "ofac" && ex.entries) { note += ". " + ex.entries + " list entries read; " + ex.kept + " organisations kept" + ((ex.counts || {}).withheld_personal_business ? "; " + ex.counts.withheld_personal_business + " withheld as a person's business" : "") + ((ex.not_read || []).length ? "; not read this run: " + ex.not_read.map(function (x) { return x.split(":")[0]; }).join(", ") : ""); }

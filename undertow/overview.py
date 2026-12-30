@@ -4,8 +4,12 @@ finding() opens the page. It sets the campaigns that Google listed in the closed
 same quarters of the year before, on the baseline's counts (baseline.dismantled), and its limit is written with it.
 Every word of change follows the numbers, so the sentences stay true when a count rises, falls, stays level or is zero.
 There is no finding while one of the quarters is missing in either year.
+
+review() counts how many of the feed's items an analyst has read.
 """
 from __future__ import annotations
+
+from .targets import MACHINE_READ
 
 SPANS = {1: "the first quarter", 2: "the first two quarters", 3: "the first three quarters"}
 
@@ -63,3 +67,14 @@ def finding(base: dict) -> dict | None:
             "campaigns": {"now": now, "before": was}, "linked_to_russia": {"now": russia[1], "before": russia[0]},
             "no_linked_country": {"now": missing[1], "before": missing[0]},
             "text": f"{listed} {_russia(*russia, was, now)}", "limit": _limit(*missing, was, now)}
+
+
+def review(feed_doc: dict, records: list[dict]) -> dict:
+    """How many of the feed's items an analyst has read against their source, in full or in part (`human_review` other
+    than "none"), out of how many. `machine_read_twice` lists the publishers whose rows were entered by machine from
+    their reports and read a second time by machine (the register's `reviewed_by` and `checked_by`)."""
+    marks = [f["properties"]["human_review"] for f in feed_doc["features"]]
+    registers = {r["publisher"]: r["register"] for r in records if r.get("register")}
+    return {"read": sum(m != "none" for m in marks), "total": len(marks),
+            "machine_read_twice": sorted(p for p, reg in registers.items()
+                                         if reg.get("reviewed_by") == MACHINE_READ and reg.get("checked_by"))}

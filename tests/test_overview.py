@@ -115,6 +115,27 @@ class Finding(unittest.TestCase):
                          [(342, 127), (77, 66), (105, 4)])
 
 
+def feed_of(*marks) -> dict:
+    return {"features": [{"properties": {"human_review": m}} for m in marks]}
+
+
+class Review(unittest.TestCase):
+    def test_every_mark_other_than_none_is_a_reading(self):
+        for marks, read in ((("none",) * 3, 0), (("none", "sampled", "full"), 2), ((), 0)):
+            r = overview.review(feed_of(*marks), [])
+            self.assertEqual((r["read"], r["total"], r["machine_read_twice"]), (read, len(marks), []))
+
+    def test_rows_read_twice_by_machine_are_named_until_an_analyst_has_read_them(self):
+        def rows(publisher, reviewed_by, checked_by):
+            return [{"publisher": publisher, "register": {"reviewed_by": reviewed_by, "checked_by": checked_by}}] * 2
+        twice = rows("eeas", "machine-read", "a second machine reading")
+        for recs, want in ((twice + rows("anthropic", "machine-read", "a second machine reading"), ["anthropic", "eeas"]),
+                           (twice + rows("anthropic", "tic-analyst", "an analyst"), ["eeas"]),
+                           (twice + rows("anthropic", "machine-read", None), ["eeas"]),
+                           ([{"publisher": "meta"}], [])):
+            self.assertEqual(overview.review(feed_of(), recs)["machine_read_twice"], want)
+
+
 @unittest.skipUnless(page_render.NODE, "Node is not installed")
 class OpeningOfThePage(unittest.TestCase):
     """The page prints the finding as the build wrote it, with its limit directly after it."""
@@ -141,6 +162,23 @@ class OpeningOfThePage(unittest.TestCase):
 
     def test_a_page_without_a_finding_or_items_still_draws(self):
         self.assertEqual(self.reading(items=[], finding=None), "")
+
+    def test_the_method_says_how_many_items_an_analyst_has_read(self):
+        for review, said in (
+                ({"read": 0, "total": 1537, "machine_read_twice": ["anthropic", "eeas"]},
+                 "An analyst has read 0 of the 1,537 items in the feed against their source. The Anthropic and EEAS rows were "
+                 "entered and read a second time by machine."),
+                ({"read": 9, "total": 537, "machine_read_twice": []},
+                 "An analyst has read 9 of the 537 items in the feed against their source, in full or in part."),
+                (None, "")):
+            self.assertEqual(page_render.draw(snapshot(review=review), None)["review-n"], said)
+
+    def test_the_watch_register_says_how_many_rows_were_checked(self):
+        from test_page_render import item
+        rows = [item("watch", activity=self.ACTIVITY | {"checked_by": who}) for who in (None, None, "an analyst")]
+        lanes = {"lanes": {"watch": {"status": "ok"}}, "extra": {"watch": {"rows": 3}}}
+        self.assertIn("3 rows, entered by hand after an analyst's review; a check of the row against its report is recorded for "
+                      "1 of them", text(page_render.draw(snapshot(items=rows, **lanes), None)["lanes"]))
 
 
 if __name__ == "__main__":

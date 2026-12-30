@@ -316,7 +316,8 @@ def all_records(snap: dict) -> list[dict]:
 
 
 def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict], base: dict) -> dict:
-    """What the page reads: one row per item, the finding that opens it, lane status and the method tables."""
+    """What the page reads: one row per item, the finding that opens it, how many items an analyst has read, lane status
+    and the method tables."""
     from tic_doctrine import geo
     rows = []
     by_id = {f["properties"]["id"]: f["properties"] for f in feed_doc["features"]}
@@ -347,7 +348,7 @@ def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict
     ccs = {c for row in rows for c in row["origin"] + row["targets"] + row["countries_named"] + row["alignment"]}
     return {"generated_at": snap["generated_at"], "method_version": snap["method_version"],
             "disarm_version": snap["disarm_version"], "disarm_rules_status": "reviewed" if disarm.reviewed() else "proposed",
-            "finding": overview.finding(base),
+            "finding": overview.finding(base), "review": overview.review(feed_doc, records),
             "lanes": snap["lanes"], "extra": snap.get("extra") or {}, "items": rows, "events": events,
             "country_names": {c: geo.name(c) or c for c in sorted(ccs)},
             "rules": disarm.rules()["rules"], "operations": [{"id": o["id"], "name": o["name"], "aliases": o.get("aliases") or []}
