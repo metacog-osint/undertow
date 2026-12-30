@@ -12,10 +12,10 @@ individuals. It states no probability.
 | Lane | Source | Read how | Cadence | Kept |
 |---|---|---|---|---|
 | `meta` | Meta threat-research repository on GitHub (MIT) | README table and each network's Markdown file; one GitHub API call for the dates files were added | Twice a year | Title, period, origin, targets, Meta's counts, Meta's network summary (scrubbed, quoted under MIT), the indicator **count** by type |
-| `google` | Google Influence Operations Bulletin | Quarterly pages found from blog.google's security RSS and the URL pattern, Q1 2026 onward | Quarterly | Month, counts of channels, blogs, accounts and domains, the linked-to country, languages, countries named in the stance. No bulletin text. Unparsed entries kept and counted |
+| `google` | Google Influence Operations Bulletin | Quarterly pages found from blog.google's security RSS and the URL pattern, Q1 2026 onward | Quarterly | Month, counts of channels, blogs, accounts and domains, the linked-to country, languages, countries named in the stance, the page's publication date. No bulletin text. Unparsed entries kept and counted |
 | `openai` | OpenAI news RSS feed only | `openai.com/news/rss.xml`; report pages never fetched (OpenAI's terms bar programmatic extraction) | Irregular | Operation name, origin wording, the one-line summary (scrubbed, quoted with credit) |
 | `anthropic` | Anthropic's threat reports and posts (from 28 Dec 2026) | Entered once into `config/register/anthropic.json`, each row cited to its report and PDF page. No run fetches anthropic.com: the Consumer Terms bar crawling the Services and do not say whether the site is one of them | Occasional; a new report is entered by hand | The case name Anthropic gives (GTG numbers), attribution wording, operators it names, targets, counts, its Breakout Scale category, short behaviour quotes with pages |
-| `tiktok` | TikTok's reports to the EU Code of Conduct on Disinformation | Transparency Centre JSON, `disinfocode.eu/reports/tiktok/<n>/json`; never tiktok.com (TikTok's terms bar automated extraction) | Semiannual | Origin, target audience, accounts, followers, the month where the elections chapter gives it, TikTok's description (scrubbed) |
+| `tiktok` | TikTok's reports to the EU Code of Conduct on Disinformation | Transparency Centre JSON, `disinfocode.eu/reports/tiktok/<n>/json`; never tiktok.com (TikTok's terms bar automated extraction) | Semiannual | Origin, target audience, accounts, followers, the month where the elections chapter gives it, TikTok's description (scrubbed). An origin or a figure TikTok leaves out stays missing |
 | `eeas` | EEAS 4th report on FIMI threats (March 2026) | Named Information Manipulation Sets entered once into `config/register/eeas-fimi-4.json`, each row cited to its printed page; the FIMI page is read each run for a newer report | Annual | Name, aliases EEAS gives, attribution wording, operators EEAS names, alignment, targets, counts, short behaviour quotes with pages |
 | `dfrlab` | Atlantic Council's Digital Forensic Research Lab (from 16 Nov 2026) | `dfrlab.org/feed/` RSS pages, one at a time with a pause; never the article pages | Several a month | Reporter lane (below). Grade B2 |
 | `checkfirst` | CheckFirst, a Finnish research firm (from 16 Nov 2026) | `checkfirst.network/feed/` RSS pages, as DFRLab's | A few a month | Reporter lane. Grade B2 |
@@ -23,6 +23,16 @@ individuals. It states no probability.
 | `ofac` | US Treasury, Office of Foreign Assets Control: the SDN list (from 29 Nov 2026) | `SDN.CSV`, `ALT.CSV`, `ADD.CSV` and `SDN_ADVANCED.ZIP` from OFAC's Sanctions List Service, read whole each run | Changes several times a month | Sanctions lane (below). Grade A1 |
 | `eusanctions` | The EU's consolidated list of persons, groups and entities subject to financial sanctions (from 29 Nov 2026) | Financial Sanctions Files XML v1.1 (public download token), read whole each run | Changes several times a month | Sanctions lane (below). Grade A1 |
 | `watch` | Undertow's watch register, `config/register/watch.json` (from 16 Nov 2026) | Entered by hand from the private triage list (below) | When a row is promoted by hand | Reported activity entered by hand after review: activity a reporter lane does not match by title (unnamed, or naming tracked operations only in the report's text) |
+
+**Google's dates.** An entry's date is the day its bulletin was published, which the page's metadata gives. The page
+also prints a "last updated" date. That date is kept with the disclosure and is not used as the entry's date, because
+on the Q1 and Q2 2026 bulletins it is the last day of the quarter, more than four weeks before publication. Google
+published its 2024 bulletins inside the quarter and added entries later, so an entry of a later month than the
+publication takes the day the page last changed.
+
+**OpenAI's dates.** OpenAI's feed dates the case studies of a report at midnight on the first of a month. Undertow reads
+that as the month alone. The item's `data_as_of_precision` is `month`, the page and the disclosure's title print the
+month, and the source entry gives no `published_at`, because a source has no field that says how exact its date is.
 
 **What is taken from Anthropic's reports.** Only the operations that Anthropic itself describes as influence
 operations, or as deceptive political news or account networks, are included; its cases of fraud, malware,
@@ -35,18 +45,30 @@ or attribution, because headlines name individuals. A match on a name says that 
 operation, not that it found the operation running.
 
 **The sanctions lane** keeps one item per designated **organisation**, read from the official list itself. It keeps
-every organisation designated under a programme listed in `config/sanctions.json` because the programme is about
+every organisation listed under a programme that `config/sanctions.json` names because the programme is about
 election interference or information manipulation (for OFAC, E.O. 13848, tag `ELECTION-EO13848`; for the EU, the
 regime on Russia's destabilising activities, code `RUSDA`, Decision (CFSP) 2024/2643, which also covers sabotage and
 other hybrid activity), and any organisation, on any programme, whose
 printed name or alias is one `config/sanctions.json` gives for an organisation a publisher names as running a tracked
 operation, at the country and under a programme that table gives (Social Design Agency, ANO Dialog and Struktura are
-listed under `RUSSIA-EO14024`, not E.O. 13848, and by the EU under `UKR`). It keeps the list's entry number, printed name, programmes, address
-countries and entry date, and links the publisher's notice for that day (OFAC's Recent Actions page; for the EU, the earliest Official Journal
-act that lists the organisation under the programme, whose publication date is the date shown). A person on the list is never kept: the item
-says how many individuals were designated the same day under the same programme, nothing more. An entry whose printed
-name reads as a person's own business ("IP ...") is counted as withheld. Birth dates, identity documents, addresses
-and remarks are never kept. A designation is the government's legal act, not a disclosure of an operation: it names no
+listed under `RUSSIA-EO14024`, not E.O. 13848, and by the EU under `UKR`). It keeps the list's entry number, printed
+name, programmes, address countries, the day the entry was first listed and, from OFAC's file, its legal bases. It
+links the publisher's notice for that day: OFAC's Recent Actions page, or the EU's Official Journal act of that day
+(the list's own page when the entry names no act of that day).
+
+**A list does not date each programme.** It gives one day for an entry, the day it was first listed, and a programme
+can be added later. E.O. 13848 was signed on 12 September 2018, and its tag is on organisations first listed in
+October 2007 and March 2018. So an item says "designated under" a programme, with the day, only where that day can
+belong to that programme and nothing else on the entry can explain it. The day must not be before the act behind the
+programme, and no other legal basis on the entry (for the EU, no other programme) may have been in force on that day.
+Every other item says when the organisation was first listed, which programmes the list gives for it now, and that the
+list does not say when each was added. The item's date and its `event_start` are always the day of the first listing.
+
+A person on the list is never kept. An item that is dated under its programme says how many individuals were designated
+the same day under the same programme, and it says nothing else about them. They are counted by the same rule, and the
+number reads "at least" where more people first listed that day are under the programme now. An entry whose printed name reads as a
+person's own business ("IP ...") is counted as withheld. Birth dates, identity documents, addresses and remarks are
+never kept. A designation is the government's legal act, not a disclosure of an operation: it names no
 operation, adds no origin and changes no confidence. An organisation matched to one keeps that link apart
 (`operations_via_org`), so it never counts as a publisher naming the operation. Graded A1: the list is the act.
 
@@ -97,8 +119,9 @@ rule marks no more than 5% of that publisher's rated periods, the feed contract'
 (`baseline_ref.flag_rate`); otherwise it is routine and says so. A range rule over 8 earlier periods marks about 2
 periods in 9 when nothing has changed, so at least 20 rated periods are needed before one mark can stay within 5%.
 A period still being filled is never marked below its range: a Google bulletin until its quarter has ended and the
-page's own update date reaches the quarter's last day, an OpenAI quarter until it has ended, a Meta or TikTok
-report until a later report exists. A count only grows, so "above" is marked on an open period too.
+page's metadata gives a publication or change on or after the quarter's last day, an OpenAI quarter until it has
+ended, a Meta or TikTok report until a later report exists. A count only grows, so "above" is marked on an open
+period too. The half-year technique mix counts an item in the half-year of its disclosure date.
 
 `python tools/undertow.py closing` (laptop only) lists, for each open watch row, the disclosures from its first
 report up to 12 months later that share a country with it or name its tracked operation. It shows each one's
@@ -112,7 +135,9 @@ signal.
 2. **Which country does the publisher tie it to?** (origin) The publisher's judgment, kept verbatim
    (`origin_wording`) with the publisher's stated level (`origin_level_stated`: high, moderate, none or none stated;
    see `confidence-mapping.md`). Some publishers say where the operators worked. Google says only that a campaign is
-   "linked to" a country: that is recorded as its origin, never as a location, and in STIX as `related-to`.
+   "linked to" a country: that is recorded as its origin, never as a location, and in STIX as `related-to`. The only
+   exceptions so far are two entries of the Q4 2024 bulletin, which say "originating from". The lane reads those words
+   as a stated origin, with the level moderate and the STIX relationship `originates-from`.
 3. **Who directed it?** Recorded only when a publisher names an operator (`sponsor`, as reported actors).
    An organisation the publisher ties to an operation in weaker words ("linked to", "leveraged by") is kept apart
    as `linked_orgs`, with the publisher's words: an actor whose part is not established (role `unknown`), a STIX
@@ -151,7 +176,9 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
   BY-SA marking) with `uses`, intrusion-set with `attributed-to` for named operations, TLP:CLEAR and a statement
   marking per source licence. Never: indicator, observed-data, cyber-observables, an identity for a person.
 - `data/events.json`: expected next disclosures for Verdict's calendar, on each publisher's past pattern. Dates
-  only, no probabilities; none is a published schedule.
+  only, no probabilities; none is a published schedule. Google's next bulletin takes the middle of the days its
+  predecessors were published after their quarter ended, and the title gives the earliest and latest. Only the
+  bulletins since the start of 2025 count, because the four of 2024 were published inside their quarter.
 
 ## What the method does not do
 - It does not judge whether an operation worked, how far it reached, or who sponsored it. Anthropic's Breakout Scale
@@ -169,5 +196,27 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
 - **`undertow-1.1` (30 Dec 2026).** Origin is defined as the country the publisher ties an operation to. Until then the
   text said that every origin was where the operators were, which Google's "linked to" does not say. Google's entries
   read "none stated" for the publisher's level, where they had read "moderate", and their STIX relationship to the
-  country is `related-to`, where it had been `originates-from`.
+  country is `related-to`, where it had been `originates-from`. The same version corrects published facts:
+  - **Sanctions.** An item no longer says that an organisation was designated under a programme on the day it was first
+    listed when the list does not show that. This changes 28 of the 44 OFAC items, three of which had named a day
+    before E.O. 13848 existed. Two EU items (Struktura and ANO Dialog) now carry the day they were listed, 28 July
+    2023, where they had the date of the last act that amended the entry, 13 September 2024.
+  - **TikTok.** Eight networks in the elections chapter of the September 2025 report are included for the first time:
+    three operated from Germany, two from Poland, two from Romania, and one that targeted a Portuguese audience, for
+    which TikTok gives no size or origin.
+  - **Google's dates.** An entry carries the day its bulletin was published, from the page's metadata. The 249 entries
+    of the Q1 and Q2 2026 bulletins had carried the "last updated" date the page prints, 31 March and 30 June, and now
+    carry 8 May and 31 July. The technique mix counts 91 Google items in the first half of 2026 and 251 in the second.
+  - **OpenAI's May 2024 report.** The report of 30 May 2024 covers several operations and is now a round-up, like
+    OpenAI's later reports. It had been counted as a network (UT-OPENAI-91e61ea05c) beside the four case studies taken
+    from it. The item leaves the feed, which says nothing about any operation.
+  - **Expected bulletin date.** The expected date of Google's next bulletin follows from the publication dates held
+    here. The seven bulletins since the start of 2025 were published 21 to 45 days after their quarter ended. The text
+    had said 0 to 31 days.
+  - **Google's Q4 2024 count.** The counts register now holds the 38 entries of the Q4 2024 bulletin, where it had held
+    36. Two were missing because they say "originating from" (Bangladesh and Ukraine), a wording the program did not
+    read. Google's mean over the previous 8 periods rises by 0.2 to 0.5, and no period changes its mark.
+  - **Dates known only to the month.** Of OpenAI's 26 items, 23 are dated only to the month. Their disclosure titles,
+    the source dates in the feed and the page's list of named operations had shown the first of the month as a full
+    date. They now show the month.
 - **`undertow-1.0` (14 Nov 2026).** First version.

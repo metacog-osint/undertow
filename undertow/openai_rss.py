@@ -7,8 +7,9 @@ operation item: the name OpenAI gives it, the origin wording ("Russia-origin", "
 "Iran-linked"), the one-line summary (scrubbed, quoted with credit), the date and the link.
 
 An item is an influence-operation item when its title or summary says "influence". Report round-ups ("Disrupting
-malicious uses of AI: October 2025", the 10 Jun 2026 Global Affairs note) are disclosures, not operations, and are
-kept as such. Cyber, scam and surveillance-only items are not read.
+malicious uses of AI: October 2025", the 30 May 2024 report on covert influence operations, the 10 Jun 2026 Global
+Affairs note) are disclosures, not operations, and are kept as such. An operation they cover has an item of its own
+where OpenAI posts a case study. Cyber, scam and surveillance-only items are not read.
 """
 from __future__ import annotations
 
@@ -65,7 +66,8 @@ def classify(item: dict) -> str | None:
     if item["published"] < SINCE:
         return None
     blob = item["title"] + " " + item["description"]
-    if ROUNDUP_RE.search(item["title"]) and not re.search(r"covert|Iranian influence operation", item["title"], re.I):
+    # A title on the uses of AI is a report on several operations, unless it speaks of one ("by a ... operation").
+    if ROUNDUP_RE.search(item["title"]) and not re.search(r"\bby an? \b.*\boperation\b", item["title"], re.I):
         return "roundup"
     if not re.search(r"\binfluence\b", blob, re.I):
         return None
@@ -112,16 +114,18 @@ def build_records(items: list[dict]) -> tuple[list[dict], list[dict]]:
         named = [c for c in text.countries_in(re.sub(r"\b\w+-based\b", "", blob)) if c not in origin]
         n_ops = 2 if re.search(r"\btwo\b[^.]{0,40}operations", it["description"]) else 1
         op_name = text.scrub(raw_name, allow)[0] if raw_name else None
+        precision = date_precision(it["published"])
+        dated = it["published"][:7 if precision == "month" else 10]
         out = {
             "key": f"openai:{slug}", "lane": "openai", "publisher": "openai",
-            "disclosure": {"id": f"openai:{it['published'][:10]}", "title": f"OpenAI threat reporting, {it['published'][:10]}",
+            "disclosure": {"id": f"openai:{it['published'][:10]}", "title": f"OpenAI threat reporting, {dated}",
                            "url": it["link"]},
             "title": f"OpenAI: {title}",
             "operation_name": op_name,
             "named_operations": text.named_operations((op_name or "") + " " + blob),
             "period": it["published"][:7],
             "disclosed_at": it["published"],
-            "disclosed_precision": date_precision(it["published"]),
+            "disclosed_precision": precision,
             "origin": origin, "origin_text": place, "origin_wording": wording,
             "origin_level": level,
             "alignment": [],

@@ -80,7 +80,8 @@ def _lane_google(raw_dir, prev, getter):
             raise
         recs.append(rr)
         pg = google.parse_page(b, y, q)
-        pg["updated"] = baseline.page_entry(pg, b, "")["updated"]   # a date before the quarter is a slip: use dateModified
+        entry = baseline.page_entry(pg, b, "")      # a date before the quarter is a slip and is not used
+        pg["updated"], pg["published"] = entry["updated"], entry["published"]
         if not pg["entries"] and not pg["unparsed"]:
             raise ValueError(f"Q{q} {y} bulletin parsed to no entries")
         pages.append(pg)
@@ -96,7 +97,8 @@ def _lane_google(raw_dir, prev, getter):
                 r["coverage_fraction"] = cov
     extra = {"rss_read": rss is not None, "not_published": missing,
              "pages": [{"year": p["year"], "quarter": p["quarter"], "url": urls[(p["year"], p["quarter"])],
-                        "updated": p["updated"], "entries": len(p["entries"]), "unparsed": p["unparsed"]}
+                        "published": p["published"], "modified": p["modified"], "updated": p["updated"],
+                        "entries": len(p["entries"]), "unparsed": p["unparsed"]}
                        for p in pages]}
     return {"records": records, "extra": extra}, recs
 
@@ -191,9 +193,9 @@ def _reporter_lane(lane: str):
 
 
 def _lane_ofac(raw_dir, prev, getter):
-    """The SDN list, its other names, address countries and entry dates. Only the list itself must be read: without
-    the other files an entry is matched on its printed name alone, has no country, or has no date (its notice is then
-    the Recent Actions index)."""
+    """The SDN list, its other names, address countries, entry dates and legal bases. Only the list itself must be
+    read: without the other files an entry is matched on its printed name alone, has no country, or has no date (its
+    notice is then the Recent Actions index)."""
     body, rec = fetch.fetch("ofac-sdn", sanctions.OFAC_SDN_CSV, raw_dir, "csv", timeout=180, getter=getter)
     recs, missing = [rec], []
     sdn = sanctions.parse_sdn_csv(body.decode("utf-8", errors="replace"))
@@ -212,8 +214,8 @@ def _lane_ofac(raw_dir, prev, getter):
 
     alt = extra("ofac-alt", sanctions.OFAC_ALT_CSV, "csv", lambda b: sanctions.parse_alt_csv(b.decode("utf-8", errors="replace")))
     add = extra("ofac-add", sanctions.OFAC_ADD_CSV, "csv", lambda b: sanctions.parse_add_csv(b.decode("utf-8", errors="replace")))
-    dates = extra("ofac-sdn-advanced", sanctions.OFAC_ADVANCED_ZIP, "zip", sanctions.parse_sdn_advanced_dates)
-    entries = sanctions.ofac_entries(sdn, alt, add, dates)
+    advanced = extra("ofac-sdn-advanced", sanctions.OFAC_ADVANCED_ZIP, "zip", sanctions.parse_sdn_advanced)
+    entries = sanctions.ofac_entries(sdn, alt, add, advanced)
     kept, counts = sanctions.select("ofac", entries)
     if not any(e["programmes"] and set(e["programmes"]) & set(sanctions.config()["ofac"]["programmes"]) for e in entries):
         raise ValueError("no entry on the SDN list carries a kept programme: has the file's layout changed?")
@@ -365,10 +367,11 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     feed_doc = feed.build_feed(records, snap["generated_at"], feed.health(snap.get("lanes") or {}, records, snap["generated_at"]),
                                extra=feed.enforcement_features(base, records, snap["generated_at"]))
     bundle = stix.build_bundle(records, snap["generated_at"])
-    gq = [(p["year"], p["quarter"]) for p in (snap.get("extra", {}).get("google") or {}).get("pages", [])]
+    bulletins = [(p["year"], p["quarter"], p.get("published")) for p in baseline.load_register().get("pages", [])
+                 + (snap.get("extra", {}).get("google") or {}).get("pages", [])]
     tr = (snap.get("extra", {}).get("tiktok") or {}).get("reports", [])
     ep = ((snap.get("extra", {}).get("eeas") or {}).get("report") or {}).get("published")
-    events = analysis.expected_disclosures(records, gq, tr, ep, today)
+    events = analysis.expected_disclosures(records, bulletins, tr, ep, today)
 
     def dump(obj) -> str:
         return json.dumps(obj, indent=2, ensure_ascii=False) + "\n"
@@ -580,8 +583,8 @@ def closing_list(root: Path = ROOT, months: int = activity.CLOSE_MONTHS) -> dict
 
 
 def tag_backfill(getter=None, raw_dir: Path | None = None, pause: float = 2.0) -> dict:
-    """Read Google's TAG Bulletin pages for the quarters before the lane's first, keep counts only (the default
-    for ideas#16, 19 Nov 2026). The full replies go to data/raw/ only, never committed."""
+    """Read Google's TAG Bulletin pages for the quarters before the lane's first and keep counts only. The full
+    replies go to data/raw/ only, never committed."""
     import time
     raw_dir = raw_dir if raw_dir is not None else ROOT / "data" / "raw"
     pages = []
@@ -597,8 +600,10 @@ def tag_backfill(getter=None, raw_dir: Path | None = None, pause: float = 2.0) -
     reg = {"register": "google-tag-2024-2025",
            "note": ("Counts only, from Google's TAG Bulletin pages (the Influence Operations Bulletin's earlier name), "
                     "read by tools/undertow.py tagbackfill. Per entry: month, the linked-to country code as the lane's "
-                    "parser reads it, asset counts, ongoing. No bulletin text kept. Used only by the baseline "
-                    "(site/data/baseline.json), not as feed items."),
+                    "parser reads it, asset counts, ongoing, and `wording` where the bulletin says \"originating "
+                    "from\" the country. No bulletin text kept. Used only by the baseline (site/data/baseline.json), "
+                    "not as feed items. The two entries worded that way, google:2024-q4:2024-10:15 and "
+                    "google:2024-q4:2024-12:01, were missing until the pages were read again on 30 Dec 2026."),
            "licence": "Google; facts and counts only (14 Nov 2026)",
            "read_at": fetch.now_utc(), "pages": pages}
     errs = baseline.check_register(reg)
@@ -663,7 +668,7 @@ def main(argv=None) -> int:
         reg = tag_backfill()
         for pg in reg["pages"]:
             print(f"  Q{pg['quarter']} {pg['year']}: {len(pg['entries'])} entries, {pg['unparsed']} unparsed, "
-                  f"updated {pg['updated']}{' (' + pg['updated_note'] + ')' if pg['updated_note'] else ''}")
+                  f"published {pg['published']}, updated {pg['updated']}{' (' + pg['updated_note'] + ')' if pg['updated_note'] else ''}")
         print(f"Wrote {baseline.REGISTER.relative_to(ROOT)}; check it, then commit it.")
         return 0
     if args.cmd == "triage":

@@ -153,7 +153,8 @@ class Feeds(unittest.TestCase):
 class Google(unittest.TestCase):
     def test_empty_page_has_no_entries_and_no_date(self):
         self.assertEqual(google.parse_page(b"", 2026, 3),
-                         {"year": 2026, "quarter": 3, "updated": None, "entries": [], "unparsed": []})
+                         {"year": 2026, "quarter": 3, "published": None, "modified": None, "updated": None,
+                          "entries": [], "unparsed": []})
 
     def test_unreadable_date_is_none_and_odd_entries_are_counted_as_unparsed(self):
         body = ("<article><p>Last updated on Febtober 31, 2026</p><p>" + ENTRY + "</p><h3>July</h3><p>" + ENTRY

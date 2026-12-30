@@ -32,13 +32,24 @@ SDN = [
     ("1008", "DIALOG LLC", N, "UKRAINE-EO13660"),
     ("1009", "TESTPERSON, Gamma", "individual", "RUSSIA-EO14024"),
     ("1010", "EXAMPLE VESSEL", "vessel", "ELECTION-EO13848"),
+    ("1011", "EXAMPLE OLDER CORPS", N, "SDGT] [ELECTION-EO13848"),
+    ("1012", "EXAMPLE CONTENT COMPANY LLC", N, "CYBER2] [ELECTION-EO13848"),
+    ("1013", "EXAMPLE BROADCAST UNION", N, "ELECTION-EO13848] [RUSSIA-EO14024"),
 ]
 ALT = [("1001", "11", "a.k.a.", "AGENTSTVO SOTSIALNOGO PROEKTIROVANIYA"), ("1002", "12", "a.k.a.", "ANO DIALOG"),
        ("1004", "13", "a.k.a.", "TESTALIAS, Delta")]
 ADD = [("1001", "21", N, "Moscow", "Russia"), ("1002", "22", N, "Moscow", "Russia"), ("1003", "23", N, "Tehran", "Iran"),
        ("1004", "24", N, "Moscow", "Russia"), ("1008", "25", N, "Moscow", "Russia")]
 DATES = {"1001": "2024-03-20", "1002": "2024-09-04", "1003": "2024-12-31", "1004": "2024-12-31", "1005": "2024-12-31",
-         "1006": "2024-12-31", "1007": "2019-05-01", "1008": "2022-02-24", "1009": "2024-03-20", "1010": "2024-12-31"}
+         "1006": "2024-12-31", "1007": "2019-05-01", "1008": "2022-02-24", "1009": "2024-03-20", "1010": "2024-12-31",
+         "1011": "2007-10-25", "1012": "2021-04-15", "1013": "2020-10-22"}
+# The file's own table of legal bases, and the ones each entry names. As in the official file, an entry has one
+# "Created" event for each legal basis, and every event carries the day the entry was first listed.
+BASES = {"1": "Unknown", "1828": "Executive Order 13224 (Terrorism)", "91711": "Executive Order 13694 (Cyber)",
+         "91870": "Executive Order 13848 (Election)", "92049": "Executive Order 14024 (Russia)"}
+ENTRY_BASES = {"1001": ["92049"], "1002": ["92049"], "1003": ["91870"], "1004": ["91870"], "1005": ["91870", "92049"],
+               "1006": ["91870"], "1009": ["92049"], "1010": ["91870"], "1011": ["1828", "91870"],
+               "1012": ["91711", "91870"], "1013": ["91870", "92049"]}
 
 
 def q(v: str) -> str:
@@ -63,11 +74,14 @@ def advanced_zip() -> bytes:
     entries = []
     for i, (uid, day) in enumerate(DATES.items()):
         y, m, d = (int(x) for x in day.split("-"))
-        entries.append(f'<SanctionsEntry ID="{9000 + i}" ProfileID="{uid}" ListID="1550">'
-                       f'<EntryEvent ID="{8000 + i}" EntryEventTypeID="1" LegalBasisID="1">'
-                       f"<Date CalendarTypeID=\"1\"><Year>{y}</Year><Month>{m}</Month><Day>{d}</Day></Date>"
-                       f"</EntryEvent></SanctionsEntry>")
-    xml = (f'<?xml version="1.0" encoding="utf-8"?><Sanctions xmlns="{ns}"><SanctionsEntries>'
+        events = "".join(f'<EntryEvent ID="{8000 + 100 * j + i}" EntryEventTypeID="1" LegalBasisID="{b}">'
+                         f"<Date CalendarTypeID=\"1\"><Year>{y}</Year><Month>{m}</Month><Day>{d}</Day></Date>"
+                         f"</EntryEvent>" for j, b in enumerate(ENTRY_BASES.get(uid, ["1"])))
+        entries.append(f'<SanctionsEntry ID="{9000 + i}" ProfileID="{uid}" ListID="1550">{events}</SanctionsEntry>')
+    bases = "".join(f'<LegalBasis ID="{k}" LegalBasisShortRef="{v}" LegalBasisTypeID="1" SanctionsProgramID="1">'
+                    f"{v}</LegalBasis>" for k, v in BASES.items())
+    xml = (f'<?xml version="1.0" encoding="utf-8"?><Sanctions xmlns="{ns}"><ReferenceValueSets><LegalBasisValues>'
+           f"{bases}</LegalBasisValues></ReferenceValueSets><SanctionsEntries>"
            + "".join(entries) + "</SanctionsEntries></Sanctions>")
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
@@ -75,16 +89,19 @@ def advanced_zip() -> bytes:
     return buf.getvalue()
 
 
-# The EU file: (logicalId, subject type, names (first is strong), [(programme, publication date)], country)
+# The EU file: (logicalId, subject type, names (first is strong), designationDate, [(programme, publication date of the
+# last act that amended the entry under it)], [publication dates of the acts its names cite], country). An entry with
+# no designationDate, and one whose own act is an amendment of a year later, are both in the official file.
 EU = [
-    ("2001", "enterprise", ["Social Design Agency (Агентство социального проектирования)"],
-     [("UKR", "2023-07-28"), ("RUSDA", "2026-11-16")], "RU"),
-    ("2002", "enterprise", ["Example Hybrid Media Group"], [("RUSDA", "2025-05-20")], "RU"),
-    ("2003", "person", ["Testperson Epsilon"], [("RUSDA", "2025-05-20")], "RU"),
-    ("2004", "person", ["Testperson Zeta", "Testalias Eta"], [("RUSDA", "2025-05-20")], "RU"),
-    ("2005", "enterprise", ["Structura National Technologies"], [("UKR", "2023-07-28")], "RU"),
-    ("2006", "enterprise", ["Example Bank"], [("RUS", "2022-02-25")], "RU"),
-    ("2007", "enterprise", ["Dialog"], [("IRN", "2019-01-08")], "IR"),
+    ("2001", "enterprise", ["Social Design Agency (Агентство социального проектирования)"], "2023-07-28",
+     [("UKR", "2023-07-28"), ("RUSDA", "2026-11-16")], [], "RU"),
+    ("2002", "enterprise", ["Example Hybrid Media Group"], "2025-05-20", [("RUSDA", "2025-05-20")], [], "RU"),
+    ("2003", "person", ["Testperson Epsilon"], "2025-05-20", [("RUSDA", "2025-07-15")], ["2025-05-20"], "RU"),
+    ("2004", "person", ["Testperson Zeta", "Testalias Eta"], None, [("RUSDA", "2025-05-20")], [], "RU"),
+    ("2005", "enterprise", ["Structura National Technologies"], "2023-07-28", [("UKR", "2024-09-13")],
+     ["2023-07-28"], "RU"),
+    ("2006", "enterprise", ["Example Bank"], "2022-02-25", [("RUS", "2022-02-25")], [], "RU"),
+    ("2007", "enterprise", ["Dialog"], "2019-01-08", [("IRN", "2019-01-08")], [], "IR"),
 ]
 
 
@@ -93,8 +110,9 @@ def eu_xml() -> bytes:
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<export xmlns="http://eu.europa.ec/fpi/fsd/export" generationDate="2026-11-28T18:00:00.000+01:00" '
            'globalFileId="999">']
-    for lid, kind, names, regs, cc in EU:
-        out.append(f'<sanctionEntity designationDate="{regs[0][1]}" designationDetails="" unitedNationId="" '
+    for lid, kind, names, listed, regs, cited, cc in EU:
+        date = f'designationDate="{listed}" ' if listed else ""
+        out.append(f'<sanctionEntity {date}designationDetails="" unitedNationId="" '
                    f'euReferenceNumber="EU.{lid}.1" logicalId="{lid}">')
         out.append("<remark>Constructed for a test.</remark>")
         for i, (prog, day) in enumerate(regs):
@@ -104,10 +122,13 @@ def eu_xml() -> bytes:
                        f"<publicationUrl>https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:3{day[:4]}R{lid}{i}"
                        "</publicationUrl></regulation>")
         out.append(f'<subjectType code="{kind}" classificationCode="{"P" if kind == "person" else "E"}"/>')
+        acts = "".join(f'<regulationSummary regulationType="amendment" publicationDate="{day}" '
+                       f'numberTitle="{day[:4]}/{lid}9 (OJ L)" publicationUrl="https://eur-lex.europa.eu/legal-content/'
+                       f'EN/TXT/?uri=CELEX:3{day[:4]}R{lid}9"/>' for day in cited)
         for i, nm in enumerate(names):
             out.append(f'<nameAlias firstName="" middleName="" lastName="" wholeName={quoteattr(nm)} function="" '
                        f'gender="" title="" nameLanguage="" strong="{"true" if i == 0 else "false"}" '
-                       f'regulationLanguage="en" logicalId="{lid}{i}"/>')
+                       f'regulationLanguage="en" logicalId="{lid}{i}">{acts}</nameAlias>')
         out.append(f'<address city="Example" street="" poBox="" zipCode="" region="" place="" asAtListingTime="false" '
                    f'countryIso2Code="{cc}" countryDescription="" logicalId="{lid}9"/>')
         out.append("</sanctionEntity>")

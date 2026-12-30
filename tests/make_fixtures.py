@@ -1,7 +1,7 @@
 """Record test fixtures from the raw copies a live `collect` kept in data/raw/ (real replies, not made up).
 
     python tests/make_fixtures.py                 # every lane
-    python tests/make_fixtures.py --only dfrlab checkfirst   # reporter lanes only; the other fixtures stay
+    python tests/make_fixtures.py --only dfrlab google   # reporter lanes and Google only; the other fixtures stay
     python tests/make_fixtures.py --recut         # apply the cuts below to the fixtures already here
 
 Large replies are cut to the parts the parsers read, and the cut is stated in tests/fixtures/MANIFEST.json with
@@ -57,6 +57,20 @@ def reporter_fixtures(lane, idx, save) -> None:
 
 
 REPORTER_LANES = ("dfrlab", "checkfirst", "correctiv")
+
+
+def google_fixtures(idx, save) -> None:
+    """Google: the Q2 and Q3 2026 bulletins, cut to the dates in the page's metadata and the <article> element."""
+    from undertow import google
+    for q in (2, 3):
+        url = google.PAGE_URL.format(q=q, y=2026)
+        t = raw_bytes(idx[url]).decode("utf-8", errors="replace")
+        meta = re.findall(r'<meta (?:property="article:published_time"|name="published_time") content="[^"]*" />', t)
+        dates = ", ".join(f'"{k}": "{v}"' for k, v in re.findall(r'"(datePublished|dateModified)": "([^"]*)"', t))
+        article = re.search(r"<article.*?</article>", t, re.S).group(0)
+        body = "\n".join(meta + [f'<script type="application/ld+json">{{{dates}}}</script>', article])
+        save(f"google_q{q}_2026.html", url, body.encode("utf-8"),
+             "the publication and change dates in the page's metadata, and the <article> element")
 
 
 # --- Cuts that keep the public repo inside Undertow's rules and its sources' terms (audit of 25 Nov 2026) ---
@@ -172,6 +186,8 @@ def main() -> int:
                 del manifest["files"][name]
                 (OUT / name).unlink(missing_ok=True)
             reporter_fixtures(lane, idx, save)
+        if "google" in only:
+            google_fixtures(idx, save)
         (OUT / "MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"updated {only}; {len(manifest['files'])} fixtures in {OUT}")
         return 0
@@ -190,12 +206,7 @@ def main() -> int:
     save("meta_commits.json", meta.COMMITS_URL, json.dumps(slim, indent=1).encode("utf-8"),
          "kept commit.message and commit.committer.date only (no author names or e-mail addresses)")
 
-    # Google: Q2 and Q3 bulletins, cut to the <article> element; the RSS whole.
-    for q in (2, 3):
-        url = google.PAGE_URL.format(q=q, y=2026)
-        t = raw_bytes(idx[url]).decode("utf-8", errors="replace")
-        m = re.search(r"<article.*?</article>", t, re.S)
-        save(f"google_q{q}_2026.html", url, m.group(0).encode("utf-8"), "the <article> element only")
+    google_fixtures(idx, save)
     save("google_rss.xml", google.RSS_URL, raw_bytes(idx[google.RSS_URL]))
 
     # OpenAI: the RSS cut to the influence items, the round-ups and the first 15 other items.

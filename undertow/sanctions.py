@@ -8,6 +8,11 @@ One item per designated organisation, read from the official list itself each ru
 - `eusanctions`: the EU's consolidated financial sanctions list (Financial Sanctions Files). Kept the same way, with
   the EU's regime on Russia's destabilising activities (its "hybrid" regime), which covers information manipulation.
 
+A list says when an entry was first listed and which programmes it is under now. It does not date each programme, and
+a programme can be added years later: E.O. 13848 of 2018 is on entries first listed in 2007. So an item says
+"designated under" a programme, with the day, only where that day can belong to that programme and to nothing else on
+the entry (designated_on). Every other item says when the organisation was first listed and what it is listed under now.
+
 Organisations only. A person on the list is never kept: the item says how many individuals were designated the same
 day under the same programme, and nothing else about them. Birth dates, addresses, identity documents, remarks and
 reasons are never kept either. An entry whose printed name looks like a person's business (an individual
@@ -42,7 +47,8 @@ OFAC_EXPORTS = "https://sanctionslistservice.ofac.treas.gov/api/PublicationPrevi
 OFAC_SDN_CSV = f"{OFAC_EXPORTS}/SDN.CSV"
 OFAC_ALT_CSV = f"{OFAC_EXPORTS}/ALT.CSV"
 OFAC_ADD_CSV = f"{OFAC_EXPORTS}/ADD.CSV"
-# The SDN list in OFAC's advanced XML (zipped): read only for each entry's date, which the CSV files do not carry.
+# The SDN list in OFAC's advanced XML (zipped): read only for the day each entry was first listed and its legal bases,
+# which the CSV files do not carry.
 OFAC_ADVANCED_ZIP = f"{OFAC_EXPORTS}/SDN_ADVANCED.ZIP"
 OFAC_RECENT = "https://ofac.treasury.gov/recent-actions"
 
@@ -159,17 +165,23 @@ def parse_add_csv(text: str) -> dict[str, list[str]]:
     return {k: sorted(v) for k, v in out.items()}
 
 
-def parse_sdn_advanced_dates(body: bytes) -> dict[str, str]:
-    """{entry id: "YYYY-MM-DD"} from sdn_advanced.zip: the "Created" date (EntryEvent type 1) of each
-    SanctionsEntry, whose ProfileID is the entry id in sdn.csv; the earliest counts. Raises when the file holds none,
-    so a changed layout is not read as a list without dates."""
-    dates: dict[str, str] = {}
+def parse_sdn_advanced(body: bytes) -> dict[str, dict]:
+    """{entry id: {"listed": "YYYY-MM-DD", "legal_bases": [names]}} from sdn_advanced.zip. The ProfileID of each
+    SanctionsEntry is the entry id in sdn.csv. Its "Created" events (EntryEvent type 1) each name one legal basis, by
+    its id in the file's own table, and a day; the earliest day counts. The day is the entry's and not the legal
+    basis's: every event of an entry carries the same one, also where a basis is younger than the entry. Raises when
+    the file holds no day, so a changed layout is not read as a list without dates."""
+    names: dict[str, str] = {}
+    out: dict[str, dict] = {}
     with zipfile.ZipFile(io.BytesIO(body)) as z:
         member = next(n for n in z.namelist() if n.lower().endswith(".xml"))
         with z.open(member) as fh:
             for _, el in ET.iterparse(fh):
                 tag = el.tag.rsplit("}", 1)[-1]
-                if tag == "SanctionsEntry":
+                if tag == "LegalBasis" and el.get("ID"):
+                    names[el.get("ID")] = " ".join((el.text or "").split())
+                elif tag == "SanctionsEntry":
+                    uid = el.get("ProfileID") or ""
                     for event in el.findall("{*}EntryEvent"):
                         if event.get("EntryEventTypeID") != "1":
                             continue
@@ -178,13 +190,18 @@ def parse_sdn_advanced_dates(body: bytes) -> dict[str, str]:
                                              for k in ("Year", "Month", "Day"))).strftime("%Y-%m-%d")
                         except ValueError:
                             continue
-                        uid = el.get("ProfileID") or ""
-                        dates[uid] = min(day, dates.get(uid, day))
+                        e = out.setdefault(uid, {"listed": day, "legal_bases": []})
+                        e["listed"] = min(day, e["listed"])
+                        basis = event.get("LegalBasisID")
+                        if basis:
+                            basis = names.get(basis) or f"legal basis {basis}"
+                            if basis not in e["legal_bases"]:
+                                e["legal_bases"].append(basis)
                 if tag in ("SanctionsEntry", "DistinctParty", "IDRegDocument", "Location", "ProfileRelationship"):
                     el.clear()
-    if not dates:
+    if not out:
         raise ValueError("no entry dates in the advanced XML")
-    return dates
+    return out
 
 
 # OFAC's address country names (ADD.CSV) as ISO 3166-1 alpha-2 codes. A name not in the table stays as printed in
@@ -213,14 +230,15 @@ ISO_COUNTRY = {
 }
 
 
-def ofac_entries(sdn: dict, alt: dict, add: dict, dates: dict) -> list[dict]:
+def ofac_entries(sdn: dict, alt: dict, add: dict, advanced: dict) -> list[dict]:
     """The SDN list as plain entries for select()."""
     out = []
     for uid, e in sdn.items():
+        adv = advanced.get(uid) or {}
         out.append({"id": uid, "type": "entity" if e["type"] == "entity" else "individual" if e["type"] == "individual"
                     else e["type"], "name": e["name"], "aliases": alt.get(uid, []), "programmes": e["programmes"],
-                    "countries": sorted({ISO_COUNTRY.get(c, c) for c in add.get(uid, [])}), "designated": dates.get(uid),
-                    "notice": None})
+                    "countries": sorted({ISO_COUNTRY.get(c, c) for c in add.get(uid, [])}), "listed": adv.get("listed"),
+                    "legal_bases": list(adv.get("legal_bases") or [])})
     return out
 
 
@@ -251,8 +269,14 @@ def parse_eu_xml(body: bytes) -> tuple[str | None, list[dict]]:
     """The EU Financial Sanctions Files, XML v1.1: one sanctionEntity per entry, keyed on its logicalId. Kept per
     entry: type, its printed names (nameAlias wholeName; the name shown is the strong English alias in Latin letters
     with the lowest alias id, so it does not move between files), programmes, address and citizenship countries, the
-    entry's designation date, and for each programme the earliest act that lists it (its Official Journal address on
-    eur-lex, its title and publication date). Remarks, birth dates and identity documents are never read."""
+    day the entry was first listed, and by publication day the Official Journal acts the entry names (address on
+    eur-lex and title). Remarks, birth dates and identity documents are never read.
+
+    The act in an entry's own `regulation` is the last one that amended it, so its date is not the listing's. The day
+    is the entry's designationDate, and the act that listed it is found by that day, also among the
+    `regulationSummary` of the entry's names and addresses. An entry without a designationDate (582 of 8,009 on 16 Dec
+    2026) takes the day of the earliest act it names, which is the listing day on every other entry of the hybrid
+    regime."""
     root = ET.fromstring(body)
     out = []
     for e in root.findall("e:sanctionEntity", EU_NS):
@@ -264,32 +288,31 @@ def parse_eu_xml(body: bytes) -> tuple[str | None, list[dict]]:
         aliases = [a for a in e.findall("e:nameAlias", EU_NS) if (a.get("wholeName") or "").strip()]
         strong = [a for a in aliases if a.get("strong") == "true"]
         pick = min(strong or aliases, key=_alias_order) if aliases else None
+        regs = e.findall("e:regulation", EU_NS)
         acts: dict[str, dict] = {}
-        for r in e.findall("e:regulation", EU_NS):
-            prog, day = r.get("programme"), _iso_day(r.get("publicationDate"))
-            if not prog:
-                continue
-            url = (r.findtext("e:publicationUrl", default="", namespaces=EU_NS) or "").strip()
-            act = {"day": day, "url": url if url.startswith("https://eur-lex.europa.eu/") else None,
+        for r in regs + e.findall(".//e:regulationSummary", EU_NS):
+            day = _iso_day(r.get("publicationDate"))
+            url = (r.findtext("e:publicationUrl", default="", namespaces=EU_NS) or r.get("publicationUrl") or "").strip()
+            act = {"url": url if url.startswith("https://eur-lex.europa.eu/") else None,
                    "title": (r.get("numberTitle") or "").strip() or None}
-            old = acts.get(prog)
-            if old is None or (day and (not old["day"] or day < old["day"])):
-                acts[prog] = act
+            if day and not (acts.get(day) or {}).get("url"):
+                acts[day] = act
         cs = [x.get("countryIso2Code") for tag in ("e:citizenship", "e:address") for x in e.findall(tag, EU_NS)]
         out.append({"id": lid, "type": {"person": "individual", "enterprise": "entity"}.get(code, code or "unknown"),
                     "name": " ".join(pick.get("wholeName").split()) if pick is not None else None,
-                    "aliases": [a.get("wholeName").strip() for a in aliases], "programmes": sorted(acts),
+                    "aliases": [a.get("wholeName").strip() for a in aliases],
+                    "programmes": sorted({r.get("programme") for r in regs if r.get("programme")}),
                     "countries": sorted({c for c in cs if c and c != "00"}),
-                    "designated": _iso_day(e.get("designationDate")), "acts": acts})
+                    "listed": _iso_day(e.get("designationDate")) or min(acts, default=None), "acts": acts})
     return root.get("generationDate"), out
 
 
-def eu_notice(e: dict, prog: str | None) -> tuple[str, str]:
-    """The Official Journal act that listed the entry under the programme, or the list's own page."""
-    act = (e.get("acts") or {}).get(prog) or {}
+def eu_notice(e: dict) -> tuple[str, str]:
+    """The Official Journal act of the day the entry was first listed, or the list's own page when the entry names no
+    act of that day."""
+    act = (e.get("acts") or {}).get(e.get("listed")) or {}
     if act.get("url"):
-        title = act.get("title") or "EU legal act"
-        return act["url"], f"{title} ({_dmy(act['day'])})" if act.get("day") else title
+        return act["url"], f"{act.get('title') or 'EU legal act'} ({_dmy(e['listed'])})"
     return EU_PAGE, "EU consolidated list of persons, groups and entities subject to financial sanctions"
 
 
@@ -300,23 +323,58 @@ def _dmy(day: str) -> str:
     return f"{d.day} {d:%b %Y}"
 
 
-def day_of(e: dict, prog: str | None) -> str | None:
-    """The day an entry was designated under a programme: the EU's earliest act for it, else the entry's own date."""
-    act = (e.get("acts") or {}).get(prog) or {}
-    return act.get("day") or e.get("designated")
+def order(label: str | None) -> str | None:
+    """The number of the executive order in a programme's tag ("ELECTION-EO13848") or in a legal basis ("Executive
+    Order 13848 (Election)"), else None."""
+    m = re.search(r"\b(?:E\.?O\.?|Executive Order)\s?(\d{5})\b", label or "")
+    return m[1] if m else None
+
+
+def designated_on(lane: str, e: dict, prog: str | None) -> str | None:
+    """The day an entry was designated under a programme, or None when the list does not show it.
+
+    The list gives one day, the day the entry was first listed. It is the programme's day only when both hold:
+    - it is not before the act behind the programme (config/sanctions.json, `starts`)
+    - nothing else on the entry can explain it. The other explanations are the entry's other legal bases where the
+      list gives them (OFAC's advanced file), otherwise its other programmes. One that began after the day explains
+      nothing; one whose start is not in the configuration is taken to be able to explain it."""
+    day = e.get("listed")
+    starts = {p: s["day"] for p, s in (config()[lane].get("starts") or {}).items()}
+    if not day or not prog or day < starts.get(prog, day):
+        return None
+    bases = e.get("legal_bases") or []
+    if bases and order(prog):
+        if order(prog) not in {order(b) for b in bases}:
+            return None
+        began = {order(p): d for p, d in starts.items() if order(p)}
+        others = [began.get(order(b)) for b in bases if order(b) != order(prog)]
+    else:
+        others = [starts.get(p) for p in e["programmes"] if p != prog]
+    return None if any(d is None or d <= day for d in others) else day
+
+
+def _tally(c: Counter) -> dict:
+    return {f"{d or 'undated'}|{p}": n for (d, p), n in sorted(c.items(), key=lambda x: (str(x[0][0]), x[0][1]))}
+
+
+def _on(tally: dict | None, day: str, progs) -> int:
+    return sum(n for k, n in (tally or {}).items() if k.split("|")[0] == day and k.split("|")[1] in progs)
 
 
 def select(lane: str, entries: list[dict]) -> tuple[list[dict], dict]:
-    """The organisations a lane keeps, and the counts the page shows: individuals designated per (day, programme)
-    under a kept programme (never their names), and entries withheld because their name reads as a person's."""
+    """The organisations a lane keeps, and the counts the page shows, never with a name: individuals under a kept
+    programme by the day they were designated under it ("undated" where the list does not show that day), the same
+    individuals by the day they were first listed, and entries withheld because their name reads as a person's."""
     progs = config()[lane]["programmes"]
     kept, withheld = [], 0
     people: Counter = Counter()
+    first: Counter = Counter()
     for e in entries:
         inf = [p for p in e["programmes"] if p in progs]
         if e["type"] == "individual":
             for p in inf:
-                people[(day_of(e, p), p)] += 1
+                people[(designated_on(lane, e, p), p)] += 1
+                first[(e.get("listed"), p)] += 1
             continue
         if e["type"] != "entity":
             continue
@@ -327,15 +385,15 @@ def select(lane: str, entries: list[dict]) -> tuple[list[dict], dict]:
             withheld += 1
             continue
         kept.append(dict(e, influence_programmes=inf, org=org))
-    return kept, {"individuals": {f"{d or 'undated'}|{p}": n for (d, p), n in sorted(people.items(), key=lambda x: (str(x[0][0]), x[0][1]))},
+    return kept, {"individuals": _tally(people), "individuals_first_listed": _tally(first),
                   "withheld_personal_business": withheld}
 
 
-def notice(lane: str, e: dict, day: str | None, prog: str | None) -> tuple[str, str]:
-    """The publisher's own notice for an entry's designation: its address and title."""
+def notice(lane: str, e: dict) -> tuple[str, str]:
+    """The publisher's own notice for the day an entry was first listed: its address and title."""
     if lane == "eusanctions":
-        return eu_notice(e, prog)
-    return ofac_notice(day)
+        return eu_notice(e)
+    return ofac_notice(e.get("listed"))
 
 
 def build_records(lane: str, kept: list[dict], counts: dict) -> list[dict]:
@@ -347,33 +405,61 @@ def build_records(lane: str, kept: list[dict], counts: dict) -> list[dict]:
         inf = e["influence_programmes"]
         matched = [p for p in e["programmes"] if p in want.get(e.get("org"), set())]
         prog = inf[0] if inf else matched[0] if matched else e["programmes"][0] if e["programmes"] else None
-        day = day_of(e, prog)
-        url, ntitle = notice(lane, e, day, prog)
+        listed, day = e.get("listed"), designated_on(lane, e, prog)
+        url, ntitle = notice(lane, e)
         label = progs.get(prog, prog) if prog else "a sanctions programme"
-        people = sum(n for k, n in counts["individuals"].items() if k.split("|")[0] == (day or "undated") and k.split("|")[1] in inf)
+        people = _on(counts["individuals"], day, inf) if day and inf else None
         org = e.get("org")
         name = org or e["name"]
+        # The item's date is the day of the first listing, which is what its title and summary say it is.
+        what = f"designated under {prog}" if day else f"is listed under {prog}" + (
+            f" (on the list since {_dmy(listed)})" if listed else "")
         out.append({
             "key": f"{lane}:{e['id']}", "lane": lane, "publisher": lane,
-            "disclosure": {"id": f"{lane}:{day or 'undated'}:{prog}", "title": ntitle, "url": url},
-            "title": f"{cfg['short']}: {name} designated under {prog}",
+            "disclosure": {"id": f"{lane}:{listed or 'undated'}:{prog}", "title": ntitle, "url": url},
+            "title": f"{cfg['short']}: {name} {what}",
             "operation_name": None, "named_operations": [],
             "operations_via_org": operations_for(org) if org else [],
             "period": None,
-            "disclosed_at": f"{day}T00:00:00Z" if day else None, "disclosed_precision": "day" if day else None,
+            "disclosed_at": f"{listed}T00:00:00Z" if listed else None, "disclosed_precision": "day" if listed else None,
             "origin": [], "origin_text": None, "origin_wording": None, "origin_level": None,
             "alignment": [], "targets": [], "target_regions": [], "countries_named": [],
             "platforms": [], "counts": {}, "behaviours": [], "summary": None, "summary_note": None,
             "orgs": [{"name": org, "country": org_country(org)}] if org else [],
             "designation": {"list": LIST_ID[lane], "entry_id": e["id"], "printed_name": e["name"],
                             "programmes": e["programmes"], "influence_programmes": inf,
-                            "programme_label": label, "designated": day,
+                            "programme_label": label, "designated": day, "first_listed": listed,
+                            **({"legal_bases": e["legal_bases"]} if e.get("legal_bases") else {}),
                             "basis": "programme" if inf else "organisation",
-                            "individuals_same_day": people if inf else None,
+                            "individuals_same_day": people,
+                            # True when more people first listed that day carry the programme now, and the list does
+                            # not show whether they have carried it since then.
+                            "individuals_at_least": bool(people) and people < _on(
+                                counts.get("individuals_first_listed"), day, inf),
                             "countries": e.get("countries") or []},
             "url": url, "withheld": 0, "disarm": [],
         })
     return out
+
+
+def _undated(d: dict, cfg: dict, who: str, under: str) -> list[str]:
+    """What an entry's listing shows when its day cannot be tied to the programme it is kept for."""
+    first = d.get("first_listed")
+    others = [p for p in d["programmes"] if p not in d["influence_programmes"]] if d["basis"] == "programme" else []
+    more = ""
+    if others:
+        names = others[0] if len(others) == 1 else ", ".join(others[:-1]) + " and " + others[-1]
+        more = f" and under {'another programme' if len(others) == 1 else f'{len(others)} other programmes'} ({names})"
+    bits = [f"{cfg['publisher']} first listed {who} on {_dmy(first)}." if first else
+            f"{cfg['publisher']} lists {who}, and the list gives no date for it.",
+            f"The list now has it under {under}{more}."]
+    if first:
+        bits.append("It does not say when each programme was added.")
+        for p in d["influence_programmes"]:
+            start = (cfg.get("starts") or {}).get(p) or {}
+            if start and first < start["day"]:
+                bits.append(f"{start['act']} is dated {_dmy(start['day'])}, so that programme was added later.")
+    return bits
 
 
 def summary(r: dict) -> str:
@@ -381,9 +467,11 @@ def summary(r: dict) -> str:
     d = r["designation"]
     cfg = config()[r["publisher"]]
     who = r["orgs"][0]["name"] if r.get("orgs") else d["printed_name"]
-    when = f"on {_dmy(d['designated'])}" if d.get("designated") else "(the list gives no date)"
     under = d["programme_label"] if d["basis"] == "programme" else ", ".join(d["programmes"])
-    bits = [f"{cfg['publisher']} designated {who} {when} under {under}."]
+    if d.get("designated"):
+        bits = [f"{cfg['publisher']} designated {who} on {_dmy(d['designated'])} under {under}."]
+    else:
+        bits = _undated(d, cfg, who, under)
     if r.get("orgs") and d["printed_name"] and norm(d["printed_name"]) != norm(who):
         bits.append(f"The list prints the name as {d['printed_name']}.")
     if r.get("operations_via_org"):
@@ -393,8 +481,9 @@ def summary(r: dict) -> str:
                     f"{ops}; the designation itself does not name {'it' if len(r['operations_via_org']) == 1 else 'them'}.")
     n = d.get("individuals_same_day")
     if n:
-        bits.append(f"{n} individual{'s were' if n != 1 else ' was'} designated the same day under the same programme; "
-                    "Undertow keeps no person's name.")
+        least = "At least " if d.get("individuals_at_least") else ""
+        bits.append(f"{least}{n} individual{'s were' if n != 1 else ' was'} designated the same day under the same "
+                    "programme; Undertow keeps no person's name.")
     listed = listings.sentence(r.get("orgs"))
     bits.append(listed or "A designation is the government's legal act against the organisation: it is not an "
                           "origin and changes no confidence.")

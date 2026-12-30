@@ -1,5 +1,6 @@
-"""What an origin says: the country the publisher ties an operation to. Google's bulletin says only "linked to", so its
-entries carry no place for the operators and no stated level (offline, the recorded Q3 2026 bulletin)."""
+"""What an origin says: the country the publisher ties an operation to. Google's bulletin says "linked to", so its
+entries carry no place for the operators and no stated level (offline, the recorded Q3 2026 bulletin). An entry that says
+"originating from", as two of the Q4 2024 bulletin do, states an origin."""
 import json
 import re
 import sys
@@ -69,6 +70,42 @@ class OriginWording(unittest.TestCase):
         rels = [o["relationship_type"] for o in b["objects"]
                 if o["type"] == "relationship" and o["target_ref"].startswith("location--")]
         self.assertEqual(rels, ["originates-from"] * len(r["origin"]))
+
+    def test_originating_from_is_a_stated_origin(self):
+        """The two wordings side by side, as a bulletin would print them: the level, the text and the STIX relationship
+        follow the words of each entry."""
+        body = ("<article><p>This bulletin was last updated on December 31, 2026.</p><h2>December</h2>"
+                "<li>We terminated 1 Ads account as part of our investigation into coordinated influence operations "
+                "originating from Ukraine. The campaign was sharing content supportive of Russia.</li>"
+                "<li>We terminated 2 YouTube channels as part of our investigation into coordinated influence operations "
+                "linked to Ukraine. The campaign was sharing content supportive of Russia.</li></article>")
+        page = google.parse_page(body.encode(), 2026, 4)
+        self.assertEqual((len(page["entries"]), page["unparsed"]), (2, []))
+        said, linked = recs = google.build_records([page], {(2026, 4): google.PAGE_URL.format(q=4, y=2026)})
+        analysis.assess(recs)
+        self.assertEqual([r["key"] for r in recs], ["google:2026-q4:2026-12:01", "google:2026-q4:2026-12:02"])
+        self.assertEqual([r["origin"] for r in recs], [["UA"], ["UA"]])
+        self.assertEqual((said["origin_level"], said["origin_wording"]), ("moderate", "originating from Ukraine"))
+        self.assertEqual((linked["origin_level"], linked["origin_wording"]), ("none stated", "linked to Ukraine"))
+        self.assertEqual(said["title"], "Google: 1 Ads account terminated, originating from Ukraine (2026-12)")
+        text_said = feed.summary(said)
+        self.assertIn('Origin as Google states it: Ukraine ("originating from Ukraine").', text_said)
+        self.assertNotIn("links it to", text_said)
+        self.assertNotIn("does not say where the operators worked", text_said)
+        self.assertRegex(text_said, r"never a finding of who directed it\.$")
+        self.assertIn("Google links it to Ukraine and states no level", feed.summary(linked))
+        b = stix.build_bundle(recs, WHEN)
+        self.assertEqual(stix.validate(b), [])
+        rels = {o["source_ref"]: o["relationship_type"] for o in b["objects"]
+                if o["type"] == "relationship" and o["target_ref"].startswith("location--")}
+        self.assertEqual([rels[stix.sid("campaign", r["key"])] for r in recs], ["originates-from", "related-to"])
+        # An enforcement item over both wordings names both.
+        period = {"key": "2026-Q4", "period": "Q4 2026 bulletin", "items": 2, "outside": "below", "closed": True,
+                  "origin": {"UA": 2}, "trailing": {"min": 27, "max": 158, "mean": 60.0, "periods": 8}}
+        layer = {"grain": "test", "flag_rate": 0.5, "rated_unusual": False, "outside": 1, "rated": 2, "periods": [period]}
+        (item,) = feed.enforcement_features({"dismantled": {"google": layer}}, recs, WHEN)
+        self.assertIn("countries Google links the campaigns to or says they originate from, and an origin is never a "
+                      "finding of who directed it.", item["properties"]["summary"])
 
     def test_enforcement_items_name_the_link(self):
         for pub, want in (("google", "countries Google links the campaigns to"),

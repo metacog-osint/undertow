@@ -5,7 +5,9 @@ A disclosure's time is the period its publisher gives for the action or the acti
 report that states it (Meta's "H2 2026" in an August report), so its end is held at the month of the disclosure: a
 publisher cannot have reported what had not happened yet.
 
-Two kinds of item have no such period, and neither is given one:
+Three kinds of item have no such period, and none is given one:
+- A sanctions item's time is the day the organisation was first listed, the only day the list gives. Its text says
+  whether that is also the day of the programme the item is kept for (undertow/sanctions.py).
 - OpenAI's `period` is only the month of the post, so the item's time is the disclosure itself. Anthropic's reports
   date the activity loosely or not at all, so its items carry no period and take the report's date too.
 - A reporter's item with no stated activity period covers its reports: event_start is the first report and there is

@@ -5,7 +5,8 @@ Mapping (plan section 3; STIX 2.1 OS, docs.oasis-open.org/cti/stix/v2.1/os/stix-
 - a disclosure (one Meta report, one Google bulletin, one TikTok report, one OpenAI item, the EEAS report): report
 - a disclosed network or operation: campaign, with x_tic_* properties for grade, status class, counts and wording
 - origin country: location + relationship originates-from; target countries: location + relationship targets. Google's
-  "linked to" a country is related-to with Google's words, since the bulletin does not say the campaign came from there
+  "linked to" a country is related-to with Google's words, since the bulletin does not say the campaign came from
+  there; where a bulletin says "originating from", the relationship is originates-from
 - a DISARM technique: DISARM's own attack-pattern object, id and content unchanged, with DISARM's CC BY-SA 4.0
   marking, + relationship uses
 - a named persistent operation: intrusion-set + relationship attributed-to (campaign -> intrusion-set)
@@ -23,8 +24,9 @@ Mapping (plan section 3; STIX 2.1 OS, docs.oasis-open.org/cti/stix/v2.1/os/stix-
 - a sanctions designation (lanes ofac and the like): a report by the list's publisher (report_types ["threat-actor"]
   for a hand-kept organisation, whose threat-actor it refers to, or ["identity"] for any other organisation, whose
   identity of class organization it refers to), with the publisher's notice as external reference and x_tic_designation
-  holding the list, entry, programmes and date. No campaign, origin or relationship: a designation is a legal act
-  against the organisation, not a disclosure of an operation. Never a person
+  holding the list, entry, programmes and dates: `first_listed`, and `designated` only where the list shows the day
+  of the programme the entry is kept for. No campaign, origin or relationship: a designation is a legal act against
+  the organisation, not a disclosure of an operation. Never a person
 - markings: TLP:CLEAR (TLP 2.0, copied from OASIS) plus a statement marking per source licence
 
 Never emitted: indicator, observed-data, any cyber-observable (user-account, url, domain-name), an identity for a
@@ -39,7 +41,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from . import disarm, text
-from .feed import SOURCES, item_id, summary
+from .feed import SOURCES, item_id, only_linked, summary
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMESPACE = uuid.uuid5(uuid.NAMESPACE_DNS, "undertow.theintelligence.company")
@@ -164,7 +166,7 @@ def build_bundle(records: list[dict], generated: str) -> dict:
         for cc in r.get("origin") or []:
             lid = _location(add, cc)
             refs.append(lid)
-            if lane == "google":
+            if only_linked(r):
                 rel("related-to", lid, f"Google: \"{r.get('origin_wording')}\". The bulletin does not say where the "
                                        "operators worked, and a link is not a finding of sponsorship.")
             else:
@@ -287,7 +289,8 @@ def _designation_report(r: dict, marks: list[str], tlp_id: str) -> dict:
                                      "url": f"https://undertow.theintelligence.company/#{item_id(r['key'])}"}],
             "object_marking_refs": marks, "x_tic_source_grade": SOURCES[r["publisher"]].get("grade", "A2"),
             "x_tic_status_class": "reported",
-            "x_tic_designation": {k: d[k] for k in ("list", "entry_id", "programmes", "designated", "basis")}}
+            "x_tic_designation": {k: d[k] for k in ("list", "entry_id", "programmes", "designated", "first_listed",
+                                                    "basis") if d.get(k) is not None}}
 
 
 ORG_NOTE = ("An organisation that a publisher names in its disclosure of an influence operation. Undertow records the "

@@ -2,14 +2,23 @@
 
 Pages are found from blog.google's security RSS and from the URL pattern
 blog.google/security/influence-operations-bulletin-qN-YYYY/ for every quarter from FIRST_QUARTER to the current
-one (a quarter not yet published answers 404 and is skipped). Decided 14 Nov 2026: automate; facts and
-counts only, no bulletin text republished. robots.txt disallows only search paths.
+one (a quarter not yet published answers 404 and is skipped). Facts and counts only, no bulletin text republished.
+robots.txt disallows only search paths.
+
+An entry's disclosure date is the page's own publication date, which its metadata gives (JSON-LD `datePublished`,
+`article:published_time`). The article prints another date: the Q1 2026 bulletin reads "last updated on March 31,
+2026", the last day of its quarter, and was published on 8 May 2026. That line is kept apart as the disclosure's
+`updated`.
 
 Each bulletin entry is one sentence pair of a fixed form: "We terminated N YouTube channels [and ...] as part of
 our [ongoing] investigation into coordinated influence operations [linked to X]. The campaign was sharing content
 in <languages> that was supportive of <...> and critical of <...>." Kept per entry: month, asset counts, the
 linked-to country, languages, and the countries the stance names. Not kept: the stance wording itself.
 Entries the pattern does not read are kept and counted (`unparsed`), with whatever asset counts can be read.
+
+"Linked to" a country is not a statement of where a campaign came from, so the stated level is "none stated". Two
+entries of the Q4 2024 bulletin say "originating from" a country, which is one: an entry worded that way takes the
+level "moderate" (doctrine/confidence-mapping.md).
 """
 from __future__ import annotations
 
@@ -29,11 +38,16 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July", "Augus
 PAGE_LINK_RE = re.compile(r"https://blog\.google/security/influence-operations-bulletin-q([1-4])-(\d{4})/")
 ENTRY_RE = re.compile(
     r"^We (?P<verb>terminated|blocked|removed|banned|suspended) (?P<assets>.+?) as part of our (?P<ongoing>ongoing )?investigation into "
-    r"(?:a )?coordinated influence operations?(?: (?:campaign )?linked to (?P<linked>[^.]+?))?\.\s*(?P<rest>.*)$")
+    r"(?:a )?coordinated influence operations?(?: (?:campaign )?(?P<wording>linked to|originating from) (?P<linked>[^.]+?))?"
+    r"\.\s*(?P<rest>.*)$")
+LEVEL = {"linked to": "none stated", "originating from": "moderate"}   # the level each wording of the country states
 ASSET_RE = re.compile(r"(?P<n>\d[\d,]*)\s+(?P<what>YouTube channels?|Blogger blogs?|Ads accounts?|AdSense accounts?|"
                       r"(?:Google )?Play (?:developers?|(?:developer )?accounts?)|Drive accounts?|Gmail accounts?|Photos accounts?|"
                       r"Google News (?:surfaces? )?(?:and Discover )?(?:domains?)?|domains?|accounts?|channels?|blogs?)", re.I)
 DATE_RE = re.compile(r"last updated on (?P<d>[A-Z][a-z]+ \d{1,2}, \d{4})")
+PUBLISHED_RES = (re.compile(r'"datePublished"\s*:\s*"(\d{4}-\d{2}-\d{2})'),
+                 re.compile(r'<meta\b[^>]*"(?:article:)?published_time"[^>]*\bcontent="(\d{4}-\d{2}-\d{2})'))
+MODIFIED_RE = re.compile(r'"dateModified"\s*:\s*"(\d{4}-\d{2}-\d{2})')
 
 
 def candidate_urls(today: date, rss: bytes | None) -> list[tuple[int, int, str]]:
@@ -98,6 +112,22 @@ def _phrase_list(s: str | None) -> list[str]:
     return [p.strip() for p in parts if p.strip()]
 
 
+def page_dates(body: bytes) -> dict:
+    """The days the page's metadata gives for its publication and its last change (None where it gives none)."""
+    t = body.decode("utf-8", errors="replace")
+    pub = next((m for m in (rx.search(t) for rx in PUBLISHED_RES) if m), None)
+    mod = MODIFIED_RE.search(t)
+    return {"published": pub[1] if pub else None, "modified": mod[1] if mod else None}
+
+
+def disclosed_on(pg: dict, month: str) -> str | None:
+    """The day a page disclosed an entry of `month`: its publication date. Google published its 2024 bulletins inside
+    the quarter and added entries later, so an entry of a later month than the publication takes the day the page
+    last changed. The printed update line is used only on a page without metadata."""
+    days = [d for d in (pg.get("published"), pg.get("modified"), pg.get("updated")) if d]
+    return next((d for d in days if d[:7] >= month), days[0] if days else None)
+
+
 def parse_page(body: bytes, year: int, quarter: int) -> dict:
     lines = page_lines(body)
     m = None
@@ -156,6 +186,7 @@ def parse_page(body: bytes, year: int, quarter: int) -> dict:
             "ongoing": bool(em.group("ongoing")),
             "consistent_with_previous": "consistent with our previous reports" in rest,
             "linked_to": _clean_country(linked) if linked else None,
+            "wording": em.group("wording"),
             "origin": origin_cc,
             "linked_org_wording": firm,
             "languages": langs,
@@ -163,7 +194,8 @@ def parse_page(body: bytes, year: int, quarter: int) -> dict:
             "leads_from": leads.group("who") if leads else None,
             "_rest": rest,
         })
-    return {"year": year, "quarter": quarter, "updated": updated, "entries": entries, "unparsed": unparsed}
+    return {"year": year, "quarter": quarter, **page_dates(body), "updated": updated, "entries": entries,
+            "unparsed": unparsed}
 
 
 ASSET_WORDS = {"youtube_channels": "YouTube channels", "blogger_blogs": "Blogger blogs", "ads_accounts": "Ads accounts",
@@ -191,8 +223,8 @@ def build_records(pages: list[dict], urls: dict[tuple[int, int], str]) -> list[d
         url = urls[(pg["year"], pg["quarter"])]
         for e in pg["entries"]:
             from tic_doctrine import geo
-            where = (f"linked to {geo.name(e['origin'][0]) or e['linked_to']}" if e["origin"]
-                     else f"linked to {e['linked_to']}" if e["linked_to"] else "no country named")
+            where = (f"{e['wording']} {geo.name(e['origin'][0]) or e['linked_to']}" if e["origin"]
+                     else f"{e['wording']} {e['linked_to']}" if e["linked_to"] else "no country named")
             verb = {"blocked": "blocked", "banned": "banned"}.get(e["verb"], "terminated")
             title = f"Google: {assets_text(e['assets'])} {verb}, {where} ({e['month']})"
             if set(e["assets"]) == {"news_discover_domains"}:
@@ -202,19 +234,22 @@ def build_records(pages: list[dict], urls: dict[tuple[int, int], str]) -> list[d
             for d in maps:
                 d["phrase"] = None    # facts only: the matched Google wording is not republished
             counts = dict(e["assets"])
+            day = disclosed_on(pg, e["month"])
             out.append({
                 "key": e["key"], "lane": "google", "publisher": "google",
                 "disclosure": {"id": f"google:{pg['year']}-q{pg['quarter']}",
-                               "title": f"Google Influence Operations Bulletin Q{pg['quarter']} {pg['year']}", "url": url},
+                               "title": f"Google Influence Operations Bulletin Q{pg['quarter']} {pg['year']}", "url": url,
+                               "updated": pg["updated"]},     # the update date the article prints
+                "page_modified": pg.get("modified"),
                 "title": title,
                 "operation_name": None,
                 "named_operations": [],
                 "period": e["month"],
-                "disclosed_at": f"{pg['updated']}T00:00:00Z" if pg["updated"] else None,
-                "disclosed_precision": "day" if pg["updated"] else None,   # the bulletin gives a date, no time
+                "disclosed_at": f"{day}T00:00:00Z" if day else None,
+                "disclosed_precision": "day" if day else None,
                 "origin": e["origin"], "origin_text": e["linked_to"],
-                "origin_wording": f"linked to {e['linked_to']}" if e["linked_to"] else None,
-                "origin_level": "none stated",    # the bulletin says "linked to" and gives no level of confidence
+                "origin_wording": f"{e['wording']} {e['linked_to']}" if e["linked_to"] else None,
+                "origin_level": LEVEL[e["wording"]] if e["origin"] else "none stated",
                 "alignment": [],
                 "targets": [], "target_regions": [], "target_text": None,
                 "countries_named": e["stance_countries"],

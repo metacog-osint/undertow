@@ -97,13 +97,13 @@ class Pipeline(unittest.TestCase):
         counts = {k: len(v) for k, v in self.snap["records"].items()}
         self.assertEqual(counts["meta"], 22)
         self.assertEqual(counts["eeas"], 9)
-        self.assertEqual(counts["tiktok"], 33)        # 25 from reports 8-9, 8 from report 6 (report 5 holds none)
+        self.assertEqual(counts["tiktok"], 41)        # 25 from reports 8-9, 16 from report 6 (report 5 holds none)
         self.assertGreater(counts["google"], 240)     # Q2 158 + Q3 93 recorded; Q1 not recorded
         self.assertGreater(counts["openai"], 20)
         self.assertEqual(counts["dfrlab"], 15)        # report records, folded into reported-activity items at build
         self.assertEqual(counts["checkfirst"], 5)
         self.assertEqual(counts["correctiv"], 3)
-        self.assertEqual(counts["ofac"], 3)           # constructed list files: two matched organisations, one under E.O. 13848
+        self.assertEqual(counts["ofac"], 6)           # constructed list files: two matched organisations, four under E.O. 13848
         self.assertEqual(counts["eusanctions"], 3)    # constructed: two under the hybrid regime, one matched by name
         self.assertEqual(counts["watch"], len(activity.load_watch()["rows"]))   # 1 since 16 Nov 2026 (Armenia)
 
@@ -151,6 +151,13 @@ class Pipeline(unittest.TestCase):
         self.assertTrue(all(p.get("data_as_of_precision") is None for p in by_pub["meta"]))
         self.assertTrue(all(p["data_as_of_precision"] == "day" for p in by_pub["google"] + by_pub["eeas"]))
         self.assertTrue(any(p.get("data_as_of_precision") == "month" for p in by_pub["openai"]))
+        # A date known only to the month is never printed as the 1st: the title gives the month, and the source, which
+        # has no field for precision, gives no date.
+        for p in by_pub["openai"]:
+            src, month = p["sources"][0], p.get("data_as_of_precision") == "month"
+            self.assertEqual(src["title"], "OpenAI threat reporting, " + p["data_as_of"][:7 if month else 10])
+            self.assertEqual(src.get("published_at"), None if month else p["data_as_of"])
+            self.assertTrue(src["accessed_at"])
         self.assertEqual(openai_rss.date_precision("2026-06-01T00:00:00Z"), "month")
         self.assertEqual(openai_rss.date_precision("2026-10-08T00:00:00Z"), "day")
         self.assertIsNone(openai_rss.date_precision("2024-08-16T11:00:00Z"))
@@ -463,6 +470,28 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(e["kind"], "data_release")
             self.assertNotIn("probability", json.dumps(e))
             self.assertIn("not a published date", e["title"])
+
+    def test_next_google_bulletin_from_the_publication_dates(self):
+        """The seven bulletins since the start of 2025 were published 21 to 45 days after their quarter ended. The four
+        of 2024 were published inside it and are not part of the pattern."""
+        from undertow import baseline
+        held = [(p["year"], p["quarter"], p["published"]) for p in baseline.load_register()["pages"]]
+        live = [(2026, 1, "2026-05-08"), (2026, 2, "2026-07-31"), (2026, 3, "2026-10-30")]
+        self.assertEqual(analysis.bulletin_lags(held + live), [30, 31, 38, 29, 44, 21, 45])
+        self.assertEqual(analysis.bulletin_lags(held[:4]), [])
+
+        def event(bulletins, today):
+            ev = analysis.expected_disclosures([], bulletins, [], None, today)
+            return ev[0] if ev else None
+        e = event(held + live, date(2026, 12, 30))
+        self.assertEqual((e["id"], e["date"]), ("undertow-google-iob-q4-2026", "2027-01-31"))
+        self.assertIn("Q4 2026 expected about this date, between 2027-01-21 and 2027-02-14 (the last 7 bulletins were "
+                      "published 21 to 45 days after their quarter ended; not a published date)", e["title"])
+        self.assertEqual(event(held + live, date(2027, 2, 5))["date"], "2027-02-14")   # late, and still inside the range
+        self.assertIsNone(event(held + live, date(2027, 2, 15)))
+        self.assertIsNone(event([(2026, 3, None)], date(2026, 12, 30)))                # no publication date, no estimate
+        self.assertEqual([analysis._quarter_end(2026, q).isoformat() for q in (1, 2, 3, 4)],
+                         ["2026-03-31", "2026-06-30", "2026-09-30", "2026-12-31"])
 
 
 class HealthAndHistory(unittest.TestCase):
@@ -777,7 +806,7 @@ class Lanes(unittest.TestCase):
 
     def test_google_parse(self):
         pg = google.parse_page((FIX / "google_q3_2026.html").read_bytes(), 2026, 3)
-        self.assertEqual(pg["updated"], "2026-10-30")
+        self.assertEqual((pg["published"], pg["modified"], pg["updated"]), ("2026-10-30", "2026-10-30", "2026-10-30"))
         self.assertEqual(len(pg["entries"]), 93)
         self.assertEqual(pg["unparsed"], [])
         first = pg["entries"][0]
@@ -789,15 +818,47 @@ class Lanes(unittest.TestCase):
         self.assertTrue(all(d["phrase"] is None for r in recs for d in r["disarm"]))
         self.assertTrue(all("_rest" not in r for r in recs))
 
+    def test_google_entries_carry_the_publication_date(self):
+        """The Q2 2026 bulletin prints "last updated on June 30, 2026" and was published on 31 July 2026. Its entries
+        carry the publication date, the printed date stays beside it, and the keys do not depend on either."""
+        pg = google.parse_page((FIX / "google_q2_2026.html").read_bytes(), 2026, 2)
+        self.assertEqual((pg["published"], pg["modified"], pg["updated"]), ("2026-07-31", "2026-07-31", "2026-06-30"))
+        recs = google.build_records([pg], {(2026, 2): "u"})
+        self.assertEqual(len(recs), 158)
+        self.assertEqual({(r["disclosed_at"], r["disclosed_precision"]) for r in recs}, {("2026-07-31T00:00:00Z", "day")})
+        self.assertEqual({r["disclosure"]["updated"] for r in recs}, {"2026-06-30"})
+        self.assertEqual(recs[0]["key"], "google:2026-q2:2026-04:01")
+        p = feed.feature(recs[0], "2026-12-30T00:00:00Z")["properties"]
+        self.assertEqual((p["data_as_of"], p["sources"][0]["published_at"]), ("2026-07-31T00:00:00Z",) * 2)
+        # The meta tag serves when the page has no JSON-LD, and the printed date when it has no metadata at all.
+        body = (FIX / "google_q2_2026.html").read_text(encoding="utf-8")
+        no_ld = re.sub(r'<script type="application/ld\+json">.*?</script>', "", body)
+        self.assertEqual(google.parse_page(no_ld.encode(), 2026, 2)["published"], "2026-07-31")
+        bare = google.parse_page(re.sub(r"<meta[^>]*>", "", no_ld).encode(), 2026, 2)
+        self.assertEqual((bare["published"], bare["modified"]), (None, None))
+        self.assertEqual({r["disclosed_at"][:10] for r in google.build_records([bare], {(2026, 2): "u"})}, {"2026-06-30"})
+
+    def test_google_entry_added_after_publication(self):
+        """Google published its 2024 bulletins inside the quarter and added entries later: an entry of a later month
+        than the publication cannot have been disclosed that day, so it takes the day the page last changed."""
+        pg = {"published": "2024-12-17", "modified": "2025-02-19", "updated": "2025-02-19"}
+        self.assertEqual(google.disclosed_on(pg, "2024-12"), "2024-12-17")
+        pg = {"published": "2024-06-04", "modified": "2024-09-23", "updated": "2024-09-23"}
+        self.assertEqual([google.disclosed_on(pg, m) for m in ("2024-05", "2024-06")], ["2024-06-04"] * 2)
+        pg = {"published": "2024-03-06", "modified": "2024-07-08", "updated": None}
+        self.assertEqual(google.disclosed_on(pg, "2024-04"), "2024-07-08")
+        self.assertIsNone(google.disclosed_on({"published": None, "modified": None, "updated": None}, "2024-04"))
+
     def test_google_old_year_in_the_update_line(self):
         # The Q4 2024 bulletin says "last updated on February 19, 2024"; its dateModified has the right year.
         page = (FIX / "google_q3_2026.html").read_text(encoding="utf-8").replace("October 30, 2026", "January 29, 2026")
-        page = '<script>{"dateModified": "2026-10-30T20:00:00+00:00"}</script>' + page
         with tempfile.TemporaryDirectory() as d:
             snap = cli.collect(root=Path(d), getter=lambda u, timeout=60: page.encode() if "q3-2026" in u else getter(u),
                                only=["google"])
-        got = {r["disclosed_at"] for r in snap["records"]["google"] if r["disclosure"]["id"] == "google:2026-q3"}
-        self.assertEqual(got, {"2026-10-30T00:00:00Z"})
+        q3 = [r for r in snap["records"]["google"] if r["disclosure"]["id"] == "google:2026-q3"]
+        self.assertEqual({(r["disclosed_at"][:10], r["disclosure"]["updated"]) for r in q3}, {("2026-10-30", "2026-10-30")})
+        got = next(p for p in snap["extra"]["google"]["pages"] if p["quarter"] == 3)
+        self.assertEqual((got["published"], got["modified"], got["updated"]), ("2026-10-30",) * 3)
 
     def test_google_candidates(self):
         c = google.candidate_urls(date(2026, 11, 14), None)
@@ -811,6 +872,19 @@ class Lanes(unittest.TestCase):
         self.assertIn("STORM-2035", names)
         self.assertFalse(any("distillation" in r["title"] for r in ops))      # cyber, not influence
         self.assertTrue(any("October 2025" in r["title"] for r in roundups))
+        # The report of 30 May 2024 covers several operations. It is a round-up, and the case studies taken from it are
+        # the operations.
+        may = "openai:disrupting-deceptive-uses-of-ai-by-covert-influence-operations"
+        self.assertIn(may, {r["key"] for r in roundups})
+        self.assertNotIn(may, {r["key"] for r in ops})
+        self.assertEqual({r["operation_name"] for r in ops if r["disclosed_at"].startswith("2024-05")},
+                         {"Zero Zeno", "Spamouflage", "Doppelganger", "IUVM"})
+        self.assertEqual((len(ops), len(roundups)), (26, 7))
+        # One operation in the title is an operation, whether or not the title speaks of the uses of AI.
+        for title in ("Disrupting a covert Iranian influence operation",
+                      "Disrupting deceptive uses of AI by a covert influence operation"):
+            self.assertEqual(openai_rss.classify({"title": title, "description": "", "categories": [],
+                                                  "published": "2024-08-16T11:00:00Z"}), "operation", title)
         dcb = next(r for r in ops if r["operation_name"] == "Data Center Bandwagon")
         self.assertEqual((dcb["origin"], dcb["origin_wording"]), (["CN"], "likely PRC-origin"))
 
@@ -819,11 +893,82 @@ class Lanes(unittest.TestCase):
         self.assertEqual(rep5["entries"], [])           # TTP 6 data is in a PDF, not in the JSON
         rep6 = tiktok.parse_report(json.loads((FIX / "tiktok_report_6.json").read_text(encoding="utf-8")))
         self.assertEqual(rep6["window"], ("2025-01-01", "2025-06-30"))
-        got = sorted((e["origin"][0], e["accounts"], e["followers"]) for e in rep6["entries"])
+        got = [("".join(e["origin"]), e["accounts"], e["followers"]) for e in rep6["entries"]]
         # Two blocks carry no "Description:" label (28,713 and 116 accounts); both must still be read.
         self.assertIn(("UA", 28713, 300456), got)
         self.assertIn(("RU", 116, 4372), got)
-        self.assertEqual(len(got), 8)
+        self.assertEqual(len(got), 16)
+
+    def test_tiktok_report_6_elections_chapter(self):
+        """The elections chapter of report 6 words its networks in three ways, and all nine are read. One of them (12
+        accounts) also stands in the crisis chapter and is one entry. A figure TikTok does not give stays missing."""
+        rep = tiktok.parse_report(json.loads((FIX / "tiktok_report_6.json").read_text(encoding="utf-8")))
+        recs = {r["key"]: r for r in tiktok.build_records([rep])}
+        chapter = sorted(k for k, r in recs.items() if "Elections chapter" in r["contexts"])
+        self.assertEqual(chapter, ["tiktok:r6:de:14:-", "tiktok:r6:de:17:-", "tiktok:r6:de:40:-", "tiktok:r6:pl:12:10252",
+                                   "tiktok:r6:pl:16:14743", "tiktok:r6:pl:49:11424", "tiktok:r6:ro:27:9474",
+                                   "tiktok:r6:ro:60:23822", "tiktok:r6:xx:-:-:pt"])
+        self.assertEqual(recs["tiktok:r6:pl:12:10252"]["contexts"], ["Elections chapter", "Crisis chapter"])
+        # The keys that were there before stay as they were: the items' ids are made from them.
+        for k in ("md:38:41305", "pl:12:10252", "ua:28713:300456", "ua:32:13940", "ua:20:200048", "ru:314:108823",
+                  "ru:116:4372", "us:12:26647"):
+            self.assertIn("tiktok:r6:" + k, recs)
+        de = recs["tiktok:r6:de:40:-"]
+        self.assertEqual((de["counts"], de["origin"], de["targets"], de["period"]),
+                         ({"accounts": 40}, ["DE"], ["DE"], "2025-02"))
+        self.assertEqual(de["origin_wording"], "operated from Germany")
+        self.assertEqual(recs["tiktok:r6:de:14:-"]["title"],
+                         "TikTok removed a network of 14 accounts operated from Germany that targeted a German audience")
+        pt = recs["tiktok:r6:xx:-:-:pt"]
+        self.assertEqual((pt["counts"], pt["origin"], pt["origin_level"], pt["targets"], pt["period"]),
+                         ({}, [], "none", ["PT"], "2025-05"))
+        self.assertEqual(pt["title"], "TikTok removed a network that targeted a Portuguese audience")
+        # TikTok dates the two Romanian networks "in 2025" only, so they take the report's window, not the month the
+        # Portuguese network before them was removed in.
+        ro = recs["tiktok:r6:ro:27:9474"]
+        self.assertEqual((ro["counts"], ro["period"], ro["targets"]),
+                         ({"accounts": 27, "followers": 9474}, "2025-01 to 2025-06", ["RO"]))
+        self.assertTrue(ro["title"].endswith("operated from Romania that attempted to target Romanian audiences"))
+        # A person's name inside a party's name is withheld like any other.
+        self.assertNotIn("Wagenknecht", json.dumps(list(recs.values()), ensure_ascii=False))
+
+    def test_tiktok_elections_chapter_reads_as_many_networks_as_it_states(self):
+        """Each opening sentence of the elections chapters states how many networks follow. The entries must agree."""
+        words = {"a": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+        for n, want in ((6, {"2025-02": 3, "2025-05": 1, None: 2}), (9, {"2026-02": 2, "2026-03": 3, "2026-05": 1})):
+            doc = json.loads((FIX / f"tiktok_report_{n}.json").read_text(encoding="utf-8"))
+            stated = {}
+            for s in {tiktok.strip_html(x) for x in tiktok._strings(doc["chapters"])}:
+                for m in tiktok.LEAD_RE.finditer(s):
+                    w = re.match(r"\s+(\w+)\s+(?:small scale |CIO |covert influence )?(?:networks?|covert influence operations?)",
+                                 s[m.end():])
+                    if w:
+                        month = f"{m['y']}-{tiktok.MONTHS.index(m['m']) + 1:02d}" if m["m"] else None
+                        stated[month] = stated.get(month, 0) + (words.get(w[1]) or int(w[1]))
+            self.assertEqual(stated, want, n)
+            read = [e for e in tiktok.parse_report(doc)["entries"] if "Elections chapter" in e["contexts"]]
+            for month, k in stated.items():
+                got = [e for e in read if e["month"] == month and (month or "Romanian" in (e["target_wording"] or ""))]
+                self.assertEqual(len(got), k, (n, month))
+
+    def test_tiktok_network_without_its_figures_is_not_counted_twice(self):
+        """A network the TTP 6 chapter gives with both figures and the elections chapter without them is one entry."""
+        ttp6 = ("Germany - 40 Accounts; 1,234 Followers. We assess that this network operated from Germany and targeted a "
+                "German audience. The network posted news.\n"
+                "Unidentified - 7 Accounts; 55 Followers. We assess that this network targeted a Portuguese audience. "
+                "It hid its accounts.")
+        elections = ("In February 2025, we disrupted two small scale covert influence operations targeting two markets:\n"
+                     "A network of 40 accounts operated from Germany and targeted a German audience. It posted news.\n"
+                     "We assess that this network targeted a Portuguese audience. It hid its accounts.")
+        for chapters in ([{"a": ttp6}, {"b": elections}], [{"b": elections}, {"a": ttp6}]):
+            rep = tiktok.parse_report({"id": 7, "chapters": chapters})
+            self.assertEqual(sorted((e["accounts"], e["followers"], e["month"]) for e in rep["entries"]),
+                             [(7, 55, "2025-02"), (40, 1234, "2025-02")])
+        # Alone, both are entries with their figures missing; two networks alike in origin and size stay two.
+        alone = tiktok.parse_report({"id": 7, "chapters": [{"b": elections + "\nA network of 40 accounts operated from "
+                                                            "Germany and targeted a German audience. It posted videos."}]})
+        self.assertEqual([r["key"] for r in tiktok.build_records([alone])],
+                         ["tiktok:r7:de:40:-", "tiktok:r7:de:40:-:2", "tiktok:r7:xx:-:-:pt"])
 
     def test_diaspora_is_an_audience_not_a_target(self):
         """'targeted the Pakistani and Indian diasporas globally' names an audience: PK and IN are countries named,
