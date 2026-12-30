@@ -199,7 +199,8 @@ Undertow's reading, not the publisher's claim; `basis: reported` is for a publis
 operation (none in this slice). A behaviour no rule matches stays as text. **An analyst reviewed the rule table on 15
 Nov 2026 (UTC).** The review kept 15 rules as drafted. It narrowed the other two, so that an unnamed medium is not read
 as images and a standalone website is not read as a news site. All 17 rules were accepted on 19 Nov 2026, and every item
-says that the table is reviewed (`disarm_rules_status`).
+says that the table is reviewed (`disarm_rules_status`). A narrower rule for AI-generated text (dr-02) was accepted on 30
+Dec 2026. An unnamed medium, as in "AI-generated content", is no longer read as text either.
 
 ## Outputs
 - `data/feed.geojson`: tic-feed/2. Geometry only on stated target countries (16 Nov 2026), never on a country a
@@ -266,6 +267,11 @@ says that the table is reviewed (`disarm_rules_status`).
     against their source, out of all items (`review` in `data/snapshot.json`). It is 0 of 537 on 30 Dec 2026.
   - **The dates of the rule review.** This document had dated the review of the DISARM rule table to 14 Nov 2026, its
     date in US Central time. It now gives the date in the rule table, 15 Nov 2026 in UTC, and the date of acceptance.
+  - **The rule for AI-generated text.** Rule dr-02 had read "AI-generated content" as text (T0085.001), although those words
+    do not name the medium. It now needs a noun that names text: an article, a post, a comment, text or written content. The
+    words before that noun stop at a preposition or a relative pronoun, and "AI" has to start a word, so the end of "OpenAI"
+    no longer counts. Of the 24 items with the technique, 11 lose it, and nine of those have no technique left. The number
+    of items with a technique falls from 65 to 56. Three items show a shorter phrase, and no item gains a technique.
   - **Dates known only to the month.** Of OpenAI's 26 items, 23 are dated only to the month. Their disclosure titles,
     the source dates in the feed and the page's list of named operations had shown the first of the month as a full
     date. They now show the month.

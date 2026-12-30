@@ -27,11 +27,16 @@ class Method(unittest.TestCase):
     def test_the_dates_of_the_rule_review_are_the_register_s(self):
         method, table = words("doctrine/method.md"), disarm.rules()
         rules, review = table["rules"], table["review"]
-        narrowed = [r["id"] for r in rules if r.get("changed")]
+        later = review["changed_since"]
+        narrowed = [r["id"] for r in rules if r.get("changed") and r["id"] not in later]
         self.assertEqual(len(narrowed), 2)
         self.assertIn(f"An analyst reviewed the rule table on {dmy(review['reviewed_on'])} (UTC).** The review kept "
                       f"{len(rules) - len(narrowed)} rules as drafted. It narrowed the other two,", method)
         self.assertIn(f"All {len(rules)} rules were accepted on {dmy(review['accepted_on'])},", method)
+        self.assertEqual(sorted(later), ["dr-02"])
+        for rule, day in later.items():
+            self.assertTrue(next(r for r in rules if r["id"] == rule)["changed"], rule)
+            self.assertIn(f"({rule}) was accepted on {dmy(day)}.", method)
 
 
 class Readme(unittest.TestCase):
