@@ -148,8 +148,8 @@ entry, as they do for the other publishers.
 
 **The finding at the top of the page.** The page opens with a comparison that the build computes from these counts
 (`finding` in `data/snapshot.json`). It sets the campaigns that Google listed for the closed quarters of the newest year
-against those of the same quarters a year earlier, and does the same for the campaigns linked to Russia. The sentence
-after it states the limit: Google chose what to list, and it did not link some of the campaigns to a country. The page
+against those of the same quarters a year earlier, and does the same for the campaigns linked to Russia. The next
+sentences state the limit. Google chose what to list, and it did not link some of the campaigns to a country. The page
 shows no finding while one of these quarters is missing.
 
 `python tools/undertow.py closing` (laptop only) lists, for each open watch row, the disclosures from its first

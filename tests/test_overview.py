@@ -36,8 +36,8 @@ class Finding(unittest.TestCase):
                                   q1_2026=(91, 26, 9), q2_2026=(158, 28, 78), q3_2026=(93, 23, 18)))
         self.assertEqual(f["text"], "Google listed 342 influence campaigns for the first three quarters of 2026, up from 127 for "
                                     "the same quarters of 2025. The number it linked to Russia rose less, from 66 to 77.")
-        self.assertEqual(f["limit"], LISTED + ", and part of the rise comes from campaigns that it did not link to a "
-                                              "country (105 of the 342, against 4 of the 127).")
+        self.assertEqual(f["limit"], LISTED + ". Part of the rise comes from campaigns that it did not link to a country "
+                                              "(105 of the 342, against 4 of the 127).")
         self.assertEqual({k: f[k] for k in ("publisher", "year", "quarters", "campaigns", "linked_to_russia", "no_linked_country")},
                          {"publisher": "google", "year": 2026, "quarters": [1, 2, 3], "campaigns": {"now": 342, "before": 127},
                           "linked_to_russia": {"now": 77, "before": 66}, "no_linked_country": {"now": 105, "before": 4}})
@@ -77,10 +77,10 @@ class Finding(unittest.TestCase):
 
     def test_the_limit_follows_the_entries_without_a_country(self):
         for was, now, said in (
-                ((20, 5, 0), (30, 5, 10), ", and the whole rise comes from campaigns that it did not link to a country (10 of "
-                                          "the 30, against none of the 20)."),
-                ((20, 5, 1), (30, 5, 12), ", and the whole rise comes from campaigns that it did not link to a country (12 of "
-                                          "the 30, against 1 of the 20)."),
+                ((20, 5, 0), (30, 5, 10), ". The whole rise comes from campaigns that it did not link to a country (10 of the "
+                                          "30, against none of the 20)."),
+                ((20, 5, 1), (30, 5, 12), ". The whole rise comes from campaigns that it did not link to a country (12 of the "
+                                          "30, against 1 of the 20)."),
                 ((20, 5, 4), (30, 5, 2), ". It did not link 2 of the 30 to a country, against 4 of the 20 a year earlier."),
                 ((20, 5, 4), (30, 5, 0), ", and it linked each of them to a country. The year before, it did not link 4 of the "
                                          "20 to one.")):

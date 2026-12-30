@@ -35,9 +35,9 @@ def _limit(was: int, now: int, all_was: int, all_now: int) -> str:
             f". The year before, it did not link {_of(was, all_was)} to one." if was else ".")
     if all_now > all_was and now > was:
         # Where the campaigns with a linked country did not rise at all, the rise is wholly the others.
-        part = "part of the rise" if now - was < all_now - all_was else "the whole rise"
-        return (f"{chose}, and {part} comes from campaigns that it did not link to a country ({_of(now, all_now)}, "
-                f"against {_of(was, all_was)}).")
+        part = "Part of the rise" if now - was < all_now - all_was else "The whole rise"
+        return (f"{chose}. {part} comes from campaigns that it did not link to a country ({_of(now, all_now)}, against "
+                f"{_of(was, all_was)}).")
     return f"{chose}. It did not link {_of(now, all_now)} to a country, against {_of(was, all_was)} a year earlier."
 
 
