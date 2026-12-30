@@ -115,14 +115,19 @@ class Organisations(unittest.TestCase):
     OPERATORS = {"h2-2026-russia-4": ["Social Design Agency", "ANO Dialog", "YUS-Media"], "h1-2026-russia-2": ["Ruposters"],
                  "h1-2026-pakistan": ["Inter-Services Public Relations"],
                  "h2-2025-iran": ["International Union of Virtual Media"]}
-    LINKED = {"h2-2026-russia": ["Internet Research Agency"], "h2-2025-moldova": ["Gagauz Executive Committee"],
-              "h2-2025-russia-2": ["RT"]}
+    LINKED = {"h2-2025-moldova": ["Gagauz Executive Committee"], "h2-2025-russia-2": ["RT"]}
 
     def test_the_register_quotes_metas_files(self):
         self.assertEqual(meta.check_organisations(), [])
         for row in meta.load_organisations()["operations"]:
             for g in row.get("orgs", []) + row.get("linked_orgs", []):
                 self.assertIn(g["wording"], flat(row["file"]), g["name"])
+
+    def test_a_tie_of_some_people_is_not_a_link_of_the_network(self):
+        said = "Some of these individuals were previously suspected of ties to the Internet Research Agency"
+        self.assertIn(said, flat(SHORT["h2-2026-russia"]))
+        r = records()["h2-2026-russia"]
+        self.assertEqual((r["orgs"], r.get("linked_orgs")), ([], None))
 
     def test_operators_and_linked_organisations(self):
         recs = records()

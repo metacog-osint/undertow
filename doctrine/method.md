@@ -29,10 +29,10 @@ Pages, the Groups or the Instagram accounts. Undertow keeps each number and neve
 can be in more than one audience. Where a file gives figures for several campaigns, each campaign keeps its own. The
 organisations come from `config/register/meta-organisations.json`, which quotes Meta's words for each one. An operator
 is an organisation that Meta attributes the network to, or that Meta says ran a campaign in the file. An organisation
-that Meta ties to the network in weaker words is a linked organisation. Targets come from the Targets column of the
-README. Where the text of a file states target countries that the column leaves out, a row in
-`config/register/targets.json` adds them and quotes the sentences. A country that the text only mentions is not a
-target.
+that Meta ties to the network in weaker words is a linked organisation. An organisation is left out where Meta ties only
+some of the people behind a network to it. Targets come from the Targets column of the README. Where the text of a file
+states target countries that the column leaves out, a row in `config/register/targets.json` adds them and quotes the
+sentences. A country that the text only mentions is not a target.
 
 **Google's dates.** An entry's date is the day its bulletin was published, which the page's metadata gives. The page
 also prints a "last updated" date. That date is kept with the disclosure and is not used as the entry's date, because
@@ -233,9 +233,8 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
     Public Relations (UT-META-280d1c57e3), Ruposters (UT-META-1da3c42858) and the International Union of Virtual Media
     (UT-META-8a141ee28c). A named operator makes the stated level of the origin high. The Pakistani and Iranian networks
     had read moderate. The Doppelganger report (UT-META-27d0708765) also names YUS-Media, a public relations firm that
-    Meta says coordinated one campaign with ANO Dialog. Three more networks carry an organisation that Meta only links to
-    them: the Gagauz Executive Committee (UT-META-d4c173f935), RT (UT-META-d499c2a47b) and the Internet Research Agency
-    (UT-META-f6a52f7deb).
+    Meta says coordinated one campaign with ANO Dialog. Two more networks carry an organisation that Meta only links to
+    them: the Gagauz Executive Committee (UT-META-d4c173f935) and RT (UT-META-d499c2a47b).
   - **Meta's figures.** Each audience keeps its own number of followers. An entry had shown only the first number that
     Meta gives. On 12 of the 18 networks with a number, at least one more was missing. The Pakistan network now shows the
     23 Facebook accounts, 8 Pages and 14 Instagram accounts that Meta removed, and their followers. The two reports that

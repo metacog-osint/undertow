@@ -1,6 +1,6 @@
 {
   "register": "meta-organisations",
-  "note": "The organisations Meta names in its network files (github.com/meta/threat-research, indicators/<file>), kept by hand and read by undertow/meta.py, because no rule can tell from prose who ran a network and who is only mentioned. `orgs`: Meta attributes the network to the organisation, or says that it ran or coordinated a campaign in the file. `linked_orgs`: Meta ties the organisation to the network in weaker words and does not name it as the operator. `wording` is Meta's own text, with its link addresses left out: Copyright (c) Meta Platforms, Inc. and affiliates, MIT License. YUS-Media is a transliteration of the name that Meta prints in Russian. `country` is given only where Meta's words place the organisation. All 22 files of the README's table were read on 30 December 2026. Left out: people, a client or party that a network only supported, brands a network made up, and Structura National Technology, which Meta mentions as named by the US Department of Justice. `reviewed_by` is `tic-analyst` when an analyst checked the row against the file and `machine-read` when none has yet.",
+  "note": "The organisations Meta names in its network files (github.com/meta/threat-research, indicators/<file>), kept by hand and read by undertow/meta.py, because no rule can tell from prose who ran a network and who is only mentioned. `orgs`: Meta attributes the network to the organisation, or says that it ran or coordinated a campaign in the file. `linked_orgs`: Meta ties the organisation to the network in weaker words and does not name it as the operator. `wording` is Meta's own text, with its link addresses left out: Copyright (c) Meta Platforms, Inc. and affiliates, MIT License. YUS-Media is a transliteration of the name that Meta prints in Russian. `country` is given only where Meta's words place the organisation. All 22 files of the README's table were read on 30 December 2026. Left out: people, a client or party that a network only supported, brands a network made up, Structura National Technology, which Meta mentions as named by the US Department of Justice, and the Internet Research Agency, to which Meta says only that some of the people behind one network were previously suspected of ties. `reviewed_by` is `tic-analyst` when an analyst checked the row against the file and `machine-read` when none has yet.",
   "operations": [
     {
       "key": "meta:meta-h2-2026-russia-cib-based-network-4",
@@ -23,19 +23,6 @@
           "type": "company",
           "country": "RU",
           "wording": "Coordinated by ANO Dialog alongside the Russian PR firm ООО «ЮС-МЕДИА»"
-        }
-      ],
-      "reviewed_by": "machine-read",
-      "reviewed_at": "2026-12-30"
-    },
-    {
-      "key": "meta:meta-h2-2026-russia-cib-based-network",
-      "file": "meta-h2-2026-russia-cib-based-network.md",
-      "linked_orgs": [
-        {
-          "name": "Internet Research Agency",
-          "type": "company",
-          "wording": "Some of these individuals were previously suspected of ties to the Internet Research Agency, which was shuttered in 2023"
         }
       ],
       "reviewed_by": "machine-read",
