@@ -11,7 +11,8 @@ are never added up, because the same people can be in more than one audience. A 
 figures per campaign, and those stay apart as `campaign_counts`.
 
 The organisations Meta names are kept by hand in config/register/meta-organisations.json, each with Meta's words: no
-rule can tell from prose who ran a network and who is only mentioned.
+rule can tell from prose who ran a network and who is only mentioned. Targets come from the README's Targets column, and
+a row of config/register/targets.json adds the countries that only the file's text states.
 
 The date Meta added each file comes from one call to the GitHub commits API (commit messages read
 "Add threat indicators: <file>"); without it the item carries the period only.

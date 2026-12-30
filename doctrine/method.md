@@ -29,7 +29,10 @@ Pages, the Groups or the Instagram accounts. Undertow keeps each number and neve
 can be in more than one audience. Where a file gives figures for several campaigns, each campaign keeps its own. The
 organisations come from `config/register/meta-organisations.json`, which quotes Meta's words for each one. An operator
 is an organisation that Meta attributes the network to, or that Meta says ran a campaign in the file. An organisation
-that Meta ties to the network in weaker words is a linked organisation.
+that Meta ties to the network in weaker words is a linked organisation. Targets come from the Targets column of the
+README. Where the text of a file states target countries that the column leaves out, a row in
+`config/register/targets.json` adds them and quotes the sentences. A country that the text only mentions is not a
+target.
 
 **Google's dates.** An entry's date is the day its bulletin was published, which the page's metadata gives. The page
 also prints a "last updated" date. That date is kept with the disclosure and is not used as the entry's date, because
@@ -238,4 +241,6 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
     23 Facebook accounts, 8 Pages and 14 Instagram accounts that Meta removed, and their followers. The two reports that
     cover several campaigns (UT-META-27d0708765 and UT-META-d499c2a47b) show the figures of each campaign, where they had
     shown none.
+  - **Targets in Meta's text.** Eight networks gain target countries that the text of Meta's file states and Meta's table
+    leaves out. Five of them had shown only a region.
 - **`undertow-1.0` (14 Nov 2026).** First version.

@@ -4,11 +4,13 @@ A stored target is a country the cited report itself states as targeted. Most ta
 Targets column, TikTok's "targeted ..." sentence, and, for the reporter lanes, the countries their feed text names
 that a disclosure of the same operation records as targets (activity.place). A rule can misread a report: a region
 ("the Baltic states") names no country, a feed description can name a country the report does not target, and a
-diaspora is an audience, not a place. Each row of this register is a reading of the report itself and wins over the
-rule, for one disclosed item (`key`) or for one reporter's report (`report_url`).
+diaspora is an audience, not a place. Meta's column can give a region, or leave out a country, where the text of the
+same file says which countries were targeted. Each row of this register is a reading of the report itself and wins over
+the rule, for one disclosed item (`key`) or for one reporter's report (`report_url`).
 
 A row keeps the value it replaced (`replaces`), and history/ keeps the earlier item, so no earlier mapping is lost.
-Rows hold facts and a pointer to where the report states them (`basis`), never a reporter's own text.
+Rows hold facts and a pointer to where the report states them (`basis`), never a reporter's own text. Only a row for
+one of Meta's files gives the sentences themselves (`quotes`), under Meta's MIT licence.
 """
 from __future__ import annotations
 
@@ -17,9 +19,11 @@ import re
 from datetime import date
 from pathlib import Path
 
+from . import text
+
 ROOT = Path(__file__).resolve().parent.parent
 REGISTER = ROOT / "config" / "register" / "targets.json"
-FIELDS = {"key", "report_url", "targets", "target_regions", "countries_named", "audience", "basis", "replaces",
+FIELDS = {"key", "report_url", "targets", "target_regions", "countries_named", "audience", "basis", "quotes", "replaces",
           "reviewed_by", "reviewed_at"}
 REVIEWED_BY = "tic-analyst"       # an analyst checked the row against the report
 MACHINE_READ = "machine-read"     # read from the report by machine; no analyst has checked it yet
@@ -44,7 +48,8 @@ def by_report(reg: dict | None = None) -> dict[str, dict]:
 
 def check(reg: dict | None = None) -> list[str]:
     """Errors in the register: unknown fields, a row for neither or both of an item and a report, codes that are not
-    ISO 3166-1 alpha-2, no basis, no earlier value, a reviewer other than the public name, a bad date."""
+    ISO 3166-1 alpha-2, no basis, no earlier value, a reviewer other than the public name, a bad date. A row for a Meta
+    file needs Meta's sentences, with no link, handle, domain or person's name in them; no other row may quote."""
     from tic_doctrine import geo
     reg = reg or load()
     errs, seen = [], set()
@@ -69,6 +74,12 @@ def check(reg: dict | None = None) -> list[str]:
             errs.append(f"{at}: targets and target_regions must be lists")
         if not r.get("basis"):
             errs.append(f"{at}: no basis (where the report states the targets)")
+        quotes = r.get("quotes") or []
+        if bool(quotes) != str(r.get("key") or "").startswith("meta:"):
+            errs.append(f"{at}: Meta's sentences (quotes) belong to every row for a Meta file and to no other row")
+        for q in quotes:
+            if text.scrub(q) != (q, 0):
+                errs.append(f"{at}: a link, handle, domain or person's name in {q[:40]!r}")
         if not isinstance(r.get("replaces"), dict):
             errs.append(f"{at}: no replaces (the value the rule gave before this reading)")
         if r.get("reviewed_by") not in READERS:
@@ -85,7 +96,8 @@ def analyst_checked(row: dict | None) -> bool:
 
 
 def review_note(row: dict) -> dict:
-    return {"basis": row["basis"], "reviewed_by": row["reviewed_by"], "reviewed_at": row["reviewed_at"],
+    return {"basis": row["basis"], **({"quotes": row["quotes"]} if row.get("quotes") else {}),
+            "reviewed_by": row["reviewed_by"], "reviewed_at": row["reviewed_at"],
             "note": READERS[row["reviewed_by"]], "replaces": row["replaces"]}
 
 

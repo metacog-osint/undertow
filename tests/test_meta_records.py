@@ -1,4 +1,4 @@
-"""The Meta lane on all 22 recorded network files: the figures and the organisations that Meta's text states."""
+"""The Meta lane on all 22 recorded network files: the figures, the organisations and the targets that Meta's text states."""
 from __future__ import annotations
 
 import copy
@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests" / "fixtures"
 sys.path[:0] = [str(ROOT), str(ROOT / "doctrine" / "kit" / "python")]
-from undertow import feed, meta, stix, targets  # noqa: E402
+from undertow import feed, meta, stix, targets, text  # noqa: E402
 
 README = (FIX / "meta_readme.md").read_text(encoding="utf-8")
 FILES = {f.name[5:]: f.read_text(encoding="utf-8") for f in sorted(FIX.glob("meta_*.md")) if f.name != "meta_readme.md"}
@@ -175,6 +175,50 @@ class Organisations(unittest.TestCase):
                      "unknown fields ['place']", "unknown fields ['role']", "a link, handle, domain or person's name",
                      "not an ISO code", "reviewed_by must be", "not an ISO date"):
             self.assertIn(want, errs)
+
+
+class Targets(unittest.TestCase):
+    WANT = {"h2-2026-israel": ["FR", "GB", "AU", "IR", "TG", "GA", "AO", "US"], "h2-2026-iran-2": ["AZ", "GE", "AM"],
+            "h2-2026-iran-3": ["NG", "ZA", "KE", "ET", "SD"], "h2-2026-russia": ["UA", "MD", "AE", "SY", "LY", "CF"],
+            "h1-2026-russia-2": ["UA", "MD", "AM"], "h1-2026-russia-1": ["AO", "GH", "KE", "ZA"], "h2-2026-russia-2": ["FR"],
+            "h2-2026-russia-4": ["FR", "DE", "HU", "UA", "AM", "MD", "US"]}
+
+    def test_each_row_quotes_the_file_for_each_country_it_adds(self):
+        column = {f"meta:{r['file'][:-3]}": r["targets_text"] for r in meta.parse_readme(README)}
+        rows = [r for r in targets.load()["rows"] if str(r.get("key") or "").startswith("meta:")]
+        self.assertEqual(len(rows), len(self.WANT))
+        for r in rows:
+            for q in r["quotes"]:
+                self.assertIn(q, flat(r["key"][5:] + ".md"))
+            added = set(r["targets"]) - set(r["replaces"]["targets"])
+            self.assertTrue(added, r["key"])
+            self.assertLessEqual(added, set(text.countries_in(" ".join(r["quotes"]))), r["key"])
+            self.assertLessEqual(set(r["replaces"]["targets"]), set(r["targets"]))
+            self.assertEqual((r["replaces"]["targets"], r["replaces"]["target_regions"]),
+                             (text.countries_in(column[r["key"]]), text.regions_in(column[r["key"]])), r["key"])
+
+    def test_the_stated_targets_reach_the_feed(self):
+        recs = records()
+        self.assertEqual({s: r["targets"] for s, r in recs.items() if r.get("target_review")}, self.WANT)
+        p = feed.feature(recs["h2-2026-iran-3"], "2026-12-30T00:00:00Z")
+        self.assertEqual(len(p["geometry"]["coordinates"]), 5)
+        op = p["properties"]["operation"]
+        self.assertEqual((op["target_regions"], op["target_review"]["reviewed_by"]), (["Sub-Saharan Africa"], "machine-read"))
+        self.assertIn("targeting audiences in Nigeria and South Africa", op["target_review"]["quotes"][0])
+        self.assertIn("Targets as stated: Nigeria, South Africa, Kenya, Ethiopia, Sudan, Sub-Saharan Africa.",
+                      p["properties"]["summary"])
+        # A diaspora is an audience and adds no country.
+        self.assertIn("Audience as stated: the Armenian diaspora in Germany, France and the United States (an audience, not a "
+                      "target country, so not marked on the map).", feed.summary(recs["h2-2026-russia-4"]))
+
+    def test_only_a_row_for_a_meta_file_quotes(self):
+        rows = {str(r.get("key")): r for r in targets.load()["rows"]}
+        of_meta, other = rows["meta:meta-h2-2026-iran-cib-based-network-3"], rows["tiktok:r9:co:16:22773"]
+        self.assertEqual(targets.check({"rows": [of_meta, other]}), [])
+        for row, want in (({**of_meta, "quotes": []}, "to every row for a Meta file"),
+                          ({**other, "quotes": ["a sentence"]}, "to no other row"),
+                          ({**of_meta, "quotes": ["It ran @fixture.handle"]}, "a link, handle, domain or person's name")):
+            self.assertIn(want, " ".join(targets.check({"rows": [row]})))
 
 
 if __name__ == "__main__":
