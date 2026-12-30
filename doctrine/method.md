@@ -231,7 +231,9 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
     read. Google's mean over the previous 8 periods rises by 0.2 to 0.5, and no period changes its mark.
   - **Google's two series.** The baseline, the page and the two enforcement items now say that Google's periods before
     Q1 2026 come from its older TAG Bulletin. They had compared the periods without saying that they come from two
-    bulletins. Each Google period also counts the entries that name a linked country. No mark changes.
+    bulletins. Each Google period also counts the entries that name a linked country. No mark changes. The titles of the
+    105 entries without one now say "no linked country named". They had said "no country named", although at least 86 of
+    the 105 name a country in another role.
   - **Dates known only to the month.** Of OpenAI's 26 items, 23 are dated only to the month. Their disclosure titles,
     the source dates in the feed and the page's list of named operations had shown the first of the month as a full
     date. They now show the month.

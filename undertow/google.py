@@ -223,8 +223,9 @@ def build_records(pages: list[dict], urls: dict[tuple[int, int], str]) -> list[d
         url = urls[(pg["year"], pg["quarter"])]
         for e in pg["entries"]:
             from tic_doctrine import geo
+            # An entry can name a country in its stance alone ("supportive of ..."), so the title says which one is missing.
             where = (f"{e['wording']} {geo.name(e['origin'][0]) or e['linked_to']}" if e["origin"]
-                     else f"{e['wording']} {e['linked_to']}" if e["linked_to"] else "no country named")
+                     else f"{e['wording']} {e['linked_to']}" if e["linked_to"] else "no linked country named")
             verb = {"blocked": "blocked", "banned": "banned"}.get(e["verb"], "terminated")
             title = f"Google: {assets_text(e['assets'])} {verb}, {where} ({e['month']})"
             if set(e["assets"]) == {"news_discover_domains"}:

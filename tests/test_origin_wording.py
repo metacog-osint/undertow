@@ -48,6 +48,17 @@ class OriginWording(unittest.TestCase):
                 self.assertIn("No origin stated.", s)
             self.assertRegex(s, r"never a finding of who directed it\.$")
 
+    def test_a_title_says_which_country_is_missing(self):
+        """An entry that Google links to no country can still name one in what its content supported or criticised, so its
+        title does not say that no country is named."""
+        without = [r for r in self.recs if not r["origin"]]
+        self.assertEqual(len(without), 18)
+        self.assertTrue(any(r["countries_named"] for r in without))
+        for r in without:
+            self.assertRegex(r["title"], r"^Google: .+, no linked country named \(2026-\d\d\)$")
+        for r in self.linked:
+            self.assertRegex(r["title"], r"^Google: .+, linked to .+ \(2026-\d\d\)$")
+
     def test_confidence_scope_names_a_country_not_a_place(self):
         scope = self.linked[0]["confidence"]["confidence_basis"]["scope"]
         self.assertEqual(scope, "origin: the country the publishers tie the operation to (not who directed it)")
