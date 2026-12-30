@@ -96,6 +96,7 @@ th { color: var(--muted); font-weight: 600; }
 tr:last-child td, tbody tr:last-child th { border-bottom: none; }
 table.plain td { vertical-align: top; min-width: 120px; }
 table.plain td.period { white-space: nowrap; }
+table.plain td.n { min-width: 0; } /* a short count or a yes or no leaves its width to the columns of words */
 table.matrix th, table.matrix td { text-align: center; white-space: nowrap; padding: 4px 6px; font-size: 0.8rem; }
 table.matrix th.rowh { text-align: left; }
 table.matrix th.colh { white-space: normal; min-width: 56px; max-width: 84px; vertical-align: bottom; line-height: 1.2; }

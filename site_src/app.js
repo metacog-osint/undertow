@@ -404,9 +404,16 @@
   // Baseline per layer (baseline.json, 19 Nov 2026): described, never rated. Dismantled, Ongoing, technique mix,
   // and the name-match pairs ("reported before this takedown"), which are listed, never scored.
   function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
-  function topOrigins(o) {
-    return Object.keys(o || {}).sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).slice(0, 4)
-      .map(function (c) { return c === "none" ? "none stated " + o[c] : cname(c) + " " + o[c]; }).join(", ");
+  // The four countries counted most often. "none" is no country: the entries without an origin are counted apart.
+  function topOrigins(o, countNone) {
+    var top = Object.keys(o || {}).filter(function (c) { return c !== "none"; })
+      .sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).slice(0, 4);
+    return esc(top.map(function (c) { return cname(c) + " " + o[c]; }).join(", ")) +
+      (countNone && o && o.none ? '<span class="small muted">' + (top.length ? "; " : "") + "no origin stated " + o.none + "</span>" : "");
+  }
+  // Where a count stands against its trailing range `t`. A period still being filled is never called "below".
+  function against(n, t, outside, r) {
+    return !r.ready ? "not rated" : outside || (r.closed === false && n < t.min ? "not rated yet" : "inside");
   }
   function nameMatchPairs() {
     var rep = {}, out = [];
@@ -436,13 +443,18 @@
       var d = (B.dismantled || {})[p];
       if (!d) { return; }
       html += '<h5><span class="pub pub-' + p + '">' + esc(PUB[p]) + '</span> <span class="small muted">per ' + esc(d.grain) + "</span></h5>";
-      html += '<div class="scroll" tabindex="0" role="region" aria-label="' + esc(PUB[p]) + ' takedowns per period"><table class="plain"><thead><tr><th scope="col">Period</th><th scope="col">Items</th><th scope="col">Top origins</th><th scope="col">Trailing 8: min / max / mean</th><th scope="col">8 earlier periods</th><th scope="col">Against that range</th></tr></thead><tbody>' +
+      // Google's record joins two bulletins that name the linked country unequally often, so its table counts that too.
+      var byCountry = d.periods.some(function (r) { return r.named !== undefined; });
+      html += d.series ? '<p class="small">' + esc(d.series.note) + "</p>" : "";
+      html += '<div class="scroll" tabindex="0" role="region" aria-label="' + esc(PUB[p]) + ' takedowns per period"><table class="plain"><thead><tr><th scope="col">Period</th><th scope="col">Items</th>' + (byCountry ? '<th scope="col">Entries that name a linked country</th>' : "") + '<th scope="col">Top origins</th><th scope="col">Trailing 8: min / max / mean</th><th scope="col">8 earlier periods</th><th scope="col">Against that range</th></tr></thead><tbody>' +
         d.periods.slice().reverse().map(function (r) {
-          var t = r.trailing || {};
-          var vs = !r.ready ? "not rated" : r.outside === "above" ? "above" : r.outside === "below" ? "below" : "inside";
+          var t = r.trailing || {}, nt = r.named_trailing || {};
+          var vs = against(r.items, t, r.outside, r);
           if (r.ready && r.closed === false) { vs += ' <span class="small muted">(still being filled)</span>'; }
-          return "<tr><td class=\"period\">" + esc(r.period) + "</td><td>" + r.items + "</td><td>" + (r.source === "no posts" ? '<span class="small muted">no influence-operation posts</span>' : esc(topOrigins(r.origin))) + "</td><td>" +
-            (t.periods ? esc(t.min + " / " + t.max + " / " + t.mean) + ' <span class="small muted">(' + plural(t.periods, "period") + ")</span>" : "none yet") + "</td><td>" + (r.ready ? "yes" : "no") + "</td><td>" + vs + "</td></tr>";
+          return "<tr><td class=\"period\">" + esc(r.period) + '</td><td class="n">' + r.items + "</td><td>" +
+            (byCountry ? r.named + (r.ready ? ' <span class="small muted">(' + against(r.named, nt, r.named_outside, r) + ", " + nt.min + " to " + nt.max + ")</span>" : "") + "</td><td>" : "") +
+            (r.source === "no posts" ? '<span class="small muted">no influence-operation posts</span>' : topOrigins(r.origin, !byCountry)) + "</td><td>" +
+            (t.periods ? esc(t.min + " / " + t.max + " / " + t.mean) + ' <span class="small muted">(' + plural(t.periods, "period") + ")</span>" : "none yet") + '</td><td class="n">' + (r.ready ? "yes" : "no") + "</td><td>" + vs + "</td></tr>";
         }).join("") + "</tbody></table></div>";
       if (d.rated) {
         html += '<p class="small muted">The rule marks ' + d.outside + " of " + plural(d.rated, "rated period") + " (" + Math.round(d.flag_rate * 100) + "%). " +
