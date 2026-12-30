@@ -35,18 +35,30 @@ or attribution, because headlines name individuals. A match on a name says that 
 operation, not that it found the operation running.
 
 **The sanctions lane** keeps one item per designated **organisation**, read from the official list itself. It keeps
-every organisation designated under a programme listed in `config/sanctions.json` because the programme is about
+every organisation listed under a programme that `config/sanctions.json` names because the programme is about
 election interference or information manipulation (for OFAC, E.O. 13848, tag `ELECTION-EO13848`; for the EU, the
 regime on Russia's destabilising activities, code `RUSDA`, Decision (CFSP) 2024/2643, which also covers sabotage and
 other hybrid activity), and any organisation, on any programme, whose
 printed name or alias is one `config/sanctions.json` gives for an organisation a publisher names as running a tracked
 operation, at the country and under a programme that table gives (Social Design Agency, ANO Dialog and Struktura are
-listed under `RUSSIA-EO14024`, not E.O. 13848, and by the EU under `UKR`). It keeps the list's entry number, printed name, programmes, address
-countries and entry date, and links the publisher's notice for that day (OFAC's Recent Actions page; for the EU, the earliest Official Journal
-act that lists the organisation under the programme, whose publication date is the date shown). A person on the list is never kept: the item
-says how many individuals were designated the same day under the same programme, nothing more. An entry whose printed
-name reads as a person's own business ("IP ...") is counted as withheld. Birth dates, identity documents, addresses
-and remarks are never kept. A designation is the government's legal act, not a disclosure of an operation: it names no
+listed under `RUSSIA-EO14024`, not E.O. 13848, and by the EU under `UKR`). It keeps the list's entry number, printed
+name, programmes, address countries, the day the entry was first listed and, from OFAC's file, its legal bases. It
+links the publisher's notice for that day: OFAC's Recent Actions page, or the EU's Official Journal act of that day
+(the list's own page when the entry names no act of that day).
+
+**A list does not date each programme.** It gives one day for an entry, the day it was first listed, and a programme
+can be added later. E.O. 13848 was signed on 12 September 2018, and its tag is on organisations first listed in
+October 2007 and March 2018. So an item says "designated under" a programme, with the day, only where that day can
+belong to that programme and nothing else on the entry can explain it. The day must not be before the act behind the
+programme, and no other legal basis on the entry (for the EU, no other programme) may have been in force on that day.
+Every other item says when the organisation was first listed, which programmes the list gives for it now, and that the
+list does not say when each was added. The item's date and its `event_start` are always the day of the first listing.
+
+A person on the list is never kept. An item that is dated under its programme says how many individuals were designated
+the same day under the same programme, nothing more. They are counted by the same rule, and the number reads "at
+least" where more people first listed that day are under the programme now. An entry whose printed name reads as a
+person's own business ("IP ...") is counted as withheld. Birth dates, identity documents, addresses and remarks are
+never kept. A designation is the government's legal act, not a disclosure of an operation: it names no
 operation, adds no origin and changes no confidence. An organisation matched to one keeps that link apart
 (`operations_via_org`), so it never counts as a publisher naming the operation. Graded A1: the list is the act.
 
@@ -169,5 +181,9 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
 - **`undertow-1.1` (30 Dec 2026).** Origin is defined as the country the publisher ties an operation to. Until then the
   text said that every origin was where the operators were, which Google's "linked to" does not say. Google's entries
   read "none stated" for the publisher's level, where they had read "moderate", and their STIX relationship to the
-  country is `related-to`, where it had been `originates-from`.
+  country is `related-to`, where it had been `originates-from`. The same version corrects published facts:
+  - **Sanctions.** An item no longer says that an organisation was designated under a programme on the day it was first
+    listed when the list does not show that. This changes 28 of the 44 OFAC items, three of which had named a day
+    before E.O. 13848 existed. Two EU items (Struktura and ANO Dialog) now carry the day they were listed, 28 July
+    2023, where they had the date of the last act that amended the entry, 13 September 2024.
 - **`undertow-1.0` (14 Nov 2026).** First version.

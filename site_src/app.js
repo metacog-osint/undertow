@@ -281,12 +281,12 @@
     var d = it.designation, ops = (S.operations || []).filter(function (o) { return (it.operations_via_org || []).indexOf(o.id) >= 0; });
     return [
       ["List", '<span class="pub pub-' + it.publisher + '">' + esc(PUB[it.publisher]) + "</span>, " + link(it.url, it.disclosure.title) + " · entry " + esc(d.entry_id)],
-      ["Designated", esc(d.designated ? stamp(d.designated, "day") : "the list gives no date")],
+      [d.designated ? "Designated" : "First listed", d.designated ? esc(stamp(d.designated, "day")) : d.first_listed ? esc(stamp(d.first_listed, "day")) + ' <span class="small muted">the list does not say when each programme was added</span>' : "the list gives no date"],
       ["Organisation", esc(it.orgs.length ? it.orgs.join(", ") : d.printed_name) + (it.orgs.length && d.printed_name !== it.orgs[0] ? ' <span class="small muted">(printed as ' + esc(d.printed_name) + ")</span>" : "")],
       ["Programmes", esc(d.programmes.join(", "))],
-      ["Kept because", d.basis === "programme" ? "designated under " + esc(d.programme_label) : "publishers name it as running a tracked operation"],
+      ["Kept because", d.basis === "programme" ? (d.designated ? "designated under " : "listed under ") + esc(d.programme_label) : "publishers name it as running a tracked operation"],
       ["Operations it is named as running", ops.length ? esc(ops.map(function (o) { return o.name; }).join(", ")) + ' <span class="small muted">named by publishers, not by the designation</span>' : ""],
-      ["Individuals the same day", d.individuals_same_day ? esc(d.individuals_same_day) + " under the same programme (no names kept)" : ""],
+      ["Individuals the same day", d.individuals_same_day ? (d.individuals_at_least ? "at least " : "") + esc(d.individuals_same_day) + " under the same programme (no names kept)" : ""],
       ["Address countries on the list", esc(places(d.countries || []))],
       ["Origin, confidence", "none: a designation is a legal act, not an origin, and changes no confidence"]
     ].filter(function (f) { return f[1]; });

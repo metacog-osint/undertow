@@ -191,9 +191,9 @@ def _reporter_lane(lane: str):
 
 
 def _lane_ofac(raw_dir, prev, getter):
-    """The SDN list, its other names, address countries and entry dates. Only the list itself must be read: without
-    the other files an entry is matched on its printed name alone, has no country, or has no date (its notice is then
-    the Recent Actions index)."""
+    """The SDN list, its other names, address countries, entry dates and legal bases. Only the list itself must be
+    read: without the other files an entry is matched on its printed name alone, has no country, or has no date (its
+    notice is then the Recent Actions index)."""
     body, rec = fetch.fetch("ofac-sdn", sanctions.OFAC_SDN_CSV, raw_dir, "csv", timeout=180, getter=getter)
     recs, missing = [rec], []
     sdn = sanctions.parse_sdn_csv(body.decode("utf-8", errors="replace"))
@@ -212,8 +212,8 @@ def _lane_ofac(raw_dir, prev, getter):
 
     alt = extra("ofac-alt", sanctions.OFAC_ALT_CSV, "csv", lambda b: sanctions.parse_alt_csv(b.decode("utf-8", errors="replace")))
     add = extra("ofac-add", sanctions.OFAC_ADD_CSV, "csv", lambda b: sanctions.parse_add_csv(b.decode("utf-8", errors="replace")))
-    dates = extra("ofac-sdn-advanced", sanctions.OFAC_ADVANCED_ZIP, "zip", sanctions.parse_sdn_advanced_dates)
-    entries = sanctions.ofac_entries(sdn, alt, add, dates)
+    advanced = extra("ofac-sdn-advanced", sanctions.OFAC_ADVANCED_ZIP, "zip", sanctions.parse_sdn_advanced)
+    entries = sanctions.ofac_entries(sdn, alt, add, advanced)
     kept, counts = sanctions.select("ofac", entries)
     if not any(e["programmes"] and set(e["programmes"]) & set(sanctions.config()["ofac"]["programmes"]) for e in entries):
         raise ValueError("no entry on the SDN list carries a kept programme: has the file's layout changed?")

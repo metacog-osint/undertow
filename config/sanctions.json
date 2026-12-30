@@ -1,10 +1,14 @@
 {
-  "note": "Read by undertow/sanctions.py. Programmes: the sanctions programmes under which every designated organisation is kept, because the programme itself is about election interference or information manipulation. Organisations: the names the official lists print for organisations that a publisher names as running an operation Undertow tracks (config/operations.json), with the country of the organisation and the programmes it is listed under. An entry matches only when a printed name or alias is one given here (after dropping accents, punctuation and legal forms), its address country is the one given here (or it has none), and it carries one of the programmes given here for that list. Entered by hand; never a person.",
+  "note": "Read by undertow/sanctions.py. Programmes: the sanctions programmes under which every designated organisation is kept, because the programme itself is about election interference or information manipulation. Starts: the day the act behind a programme is dated, so an organisation first listed before that day is never said to have been designated under it on that day (E.O. 13848 and E.O. 14024: signing dates in the Federal Register, 83 FR 46843 and 86 FR 20249). Organisations: the names the official lists print for organisations that a publisher names as running an operation Undertow tracks (config/operations.json), with the country of the organisation and the programmes it is listed under. An entry matches only when a printed name or alias is one given here (after dropping accents, punctuation and legal forms), its address country is the one given here (or it has none), and it carries one of the programmes given here for that list. Entered by hand; never a person.",
   "ofac": {
     "short": "OFAC",
     "publisher": "The US Treasury's Office of Foreign Assets Control (OFAC)",
     "programmes": {
       "ELECTION-EO13848": "E.O. 13848 (foreign interference in a United States election)"
+    },
+    "starts": {
+      "ELECTION-EO13848": {"day": "2018-09-12", "act": "E.O. 13848"},
+      "RUSSIA-EO14024": {"day": "2021-04-15", "act": "E.O. 14024"}
     }
   },
   "eusanctions": {
@@ -12,6 +16,9 @@
     "publisher": "The Council of the European Union",
     "programmes": {
       "RUSDA": "the EU regime on Russia's destabilising activities (Decision (CFSP) 2024/2643, Regulation (EU) 2024/2642), which covers information manipulation"
+    },
+    "starts": {
+      "RUSDA": {"day": "2024-10-08", "act": "Decision (CFSP) 2024/2643"}
     }
   },
   "organisations": {
