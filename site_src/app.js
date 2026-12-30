@@ -237,14 +237,26 @@
   function counts(c) {
     var w = { claude_accounts: "Claude accounts banned", outlet_accounts: "outlet accounts", commenting_accounts: "commenting accounts",
       false_narratives: "false narratives", facebook_accounts: "Facebook accounts", instagram_accounts: "Instagram accounts", facebook_pages: "Pages",
+      pages: "Pages", groups: "Groups",
       accounts: "accounts", followers: "followers", youtube_channels: "YouTube channels", blogger_blogs: "Blogger blogs",
       ads_accounts: "Ads accounts", play_accounts: "Play accounts", news_discover_domains: "domains blocked from News and Discover",
       indicators: "indicators (count only)", websites: "websites", operations: "operations" };
     var noun = /\b(account|Page|Group|follower|channel|blog|domain|indicator|website|operation|article|language|headline|narrative)s\b/i;
+    // Followers per audience: what was followed, by the count that says how many of them there were.
+    var heard = { page_followers: ["pages", "Pages"], group_followers: ["groups", "Groups"],
+      instagram_account_followers: ["instagram_accounts", "Instagram accounts"], facebook_account_followers: ["facebook_accounts", "Facebook accounts"] };
     return Object.keys(c || {}).filter(function (k) { return typeof c[k] === "number"; }).map(function (k) {
-      var t = w[k] || k.replace(/_/g, " ");
+      var t = w[k] || k.replace(/_/g, " "), a = heard[k];
+      if (a) { return "about " + num(c[k]) + " followers of the " + (c[a[0]] === 1 ? a[1].replace(noun, "$1") : a[1]); }
       return num(c[k]) + " " + (c[k] === 1 ? t.replace(noun, "$1") : t);
     }).join(", ");
+  }
+
+  // Figures that a publisher gives for each campaign in one report: listed apart, never added up.
+  function campaigns(it) {
+    var c = it.campaign_counts || [];
+    return c.length ? '<br><span class="small muted">' + esc(PUB[it.publisher]) + " gives figures for " + c.length +
+      " separate campaigns in this report. They are not added up.</span>" + c.map(function (x, i) { return "<br>Campaign " + (i + 1) + ": " + esc(counts(x)); }).join("") : "";
   }
 
   function evidenceFacts(ev) {
@@ -310,7 +322,7 @@
       ["Listed by", (it.listed_by || []).length ? it.orgs.filter(function (o) { return it.listed_by.some(function (l) { return l.organisation === o; }); }).map(function (o) { return esc(o) + ": " + it.listed_by.filter(function (l) { return l.organisation === o; }).map(function (l) { return link(l.notice, l.list_short) + " (" + esc(l.programme) + ", " + esc(l.listed) + ")"; }).join(", "); }).join("; ") + ' <span class="small muted">A listing corroborates the operator the publisher names; not an origin, and no change to confidence.</span>' : ""],
       ["Targets", target ? esc(target) : (it.countries_named.length ? "none stated; countries named in the description: " + esc(places(it.countries_named)) : "none stated")],
       ["Audience", it.audience ? esc(it.audience) + " (an audience, not a target country)" : ""],
-      ["Counts", (esc(counts(it.counts)) || "none stated") + (it.counts_wording ? ' <span class="small muted">in the report\u2019s words: ' + esc(it.counts_wording) + "</span>" : "")],
+      ["Counts", (esc(counts(it.counts)) || "none stated") + campaigns(it) + (it.counts_wording ? ' <span class="small muted">in the report\u2019s words: ' + esc(it.counts_wording) + "</span>" : "")],
       ["Reach", it.breakout_category ? "Category " + esc(it.breakout_category) + " of 6 on the Breakout Scale, as " + esc(PUB[it.publisher]) + " rates it" : ""],
       ["Languages", esc((it.languages || []).join(", "))],
       ["Our confidence in origin", it.confidence ? esc(it.confidence) + (it.corroborated_by.length ? " (also named by " + esc(it.corroborated_by.map(function (p) { return p === "eu-eeas" ? "EEAS" : PUB[p] || p; }).join(", ")) + ")" : " (one publisher)") : it.publisher === "dfrlab" ? "none (corroborates that the operation was reported, not its origin)" : "none (no origin stated)"],

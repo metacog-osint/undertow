@@ -791,8 +791,8 @@ class Lanes(unittest.TestCase):
 
     def test_meta_counts_and_indicator_count(self):
         net = meta.parse_network((FIX / "meta_meta-h2-2026-iran-cib-based-network.md").read_text(encoding="utf-8"))
-        self.assertEqual(net["counts"], {"facebook_accounts": 4, "instagram_accounts": 31})
-        self.assertEqual(net["followers"], 79400)
+        self.assertEqual(net["counts"],
+                         {"facebook_accounts": 4, "instagram_accounts": 31, "instagram_account_followers": 79400})
         self.assertEqual(net["indicator_count"], 0)
         dop = meta.parse_network((FIX / "meta_meta-h2-2026-russia-cib-based-network-4.md").read_text(encoding="utf-8"))
         self.assertEqual(dop["indicators_by_type"], {"domain": 9, "social_media_account": 5})

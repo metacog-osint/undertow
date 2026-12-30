@@ -1,10 +1,14 @@
 """Meta lane: github.com/meta/threat-research (MIT licence).
 
 Reads the README's "Published Threat Indicators" table (period, title, origin, targets, link) and each network's
-Markdown file. Keeps per network: title, period, origin, targets, the counts Meta states (accounts, Pages,
-followers), Meta's network summary (first paragraphs, scrubbed, quoted under the MIT licence with its notice),
-and the indicator COUNT by type. The indicator values themselves (domains, account URLs) are never kept: the
+Markdown file. Keeps per network: title, period, origin, targets, the counts Meta states (accounts, Pages, Groups and
+the followers of each), Meta's network summary (first paragraphs, scrubbed, quoted under the MIT licence with its
+notice), and the indicator COUNT by type. The indicator values themselves (domains, account URLs) are never kept: the
 table is read only to count its rows.
+
+Meta gives one number of followers per audience (the Pages, the Groups, the Instagram accounts). Each is kept, and they
+are never added up, because the same people can be in more than one audience. A file that states several removals gives
+figures per campaign, and those stay apart as `campaign_counts`.
 
 The date Meta added each file comes from one call to the GitHub commits API (commit messages read
 "Add threat indicators: <file>"); without it the item carries the period only.
@@ -31,8 +35,10 @@ ROW_RE = re.compile(r"^\|\s*(?P<period>H[12] \d{4})\s*\|\s*\[(?P<title>[^\]]+)\]
                     r"\s*(?P<origin>[^|]*)\|\s*(?P<targets>[^|]*)\|\s*$")
 COUNT_RE = re.compile(r"(?P<n>\d[\d,]*)\s+(?P<platform>Facebook|Instagram|Threads)?\s*(?P<kind>accounts?|Pages?|Groups?|events?)\b",
                       re.I)
-FOLLOW_RE = re.compile(r"[Aa]bout (?P<n>[\d,.]+(?:\s*(?:million|thousand))?) (?:accounts|people) (?:followed|joined)"
-                       r" one or more of these (?P<what>[\w ]+?)(?:\.|,| and)")
+FOLLOW_RE = re.compile(r"\b(?P<n>\d[\d,.]*(?:\s*(?:million|thousand))?) (?:accounts|people) (?:followed|joined) "
+                       r"(?:one or more of these|these|this) (?P<what>(?:(?:Facebook|Instagram|Threads) )?"
+                       r"(?:account|Page|Group))s?\b", re.I)
+REMOVED_RE = re.compile(r"\b(?:removed|actioned|disrupted|took down)\b", re.I)
 ORIGIN_RE = re.compile(r"(?:originat\w+ (?:in|from)|operated from|based in) (?P<place>[A-Z][^,.;]*?)(?= and targeting| targeting|[,.;])")
 
 
@@ -72,8 +78,35 @@ def _section(md: str, start: str, stop: str = r"^## ") -> str:
     return rest[: n.start()] if n else rest
 
 
+def _number(s: str) -> int:
+    mult = 1_000_000 if "million" in s.lower() else 1000 if "thousand" in s.lower() else 1
+    return round(float(re.sub(r"[^\d.]", "", s.replace(",", "")).rstrip(".")) * mult)
+
+
+def removals(paragraphs: list[str]) -> list[dict[str, int]]:
+    """The figures of each removal the text states, in its order: the accounts, Pages and Groups Meta says it removed,
+    and one number per audience of the accounts that followed them ("page_followers"). A paragraph states one removal at
+    most, and followers given in a paragraph of their own belong to the removal before it."""
+    out: list[dict[str, int]] = [{}]
+    for p in paragraphs:
+        removed: dict[str, int] = {}
+        followers: dict[str, int] = {}
+        for s in re.split(r"(?<=[.!?])\s+", p):
+            for m in FOLLOW_RE.finditer(s):
+                followers[re.sub(r"\W+", "_", m["what"].lower()) + "_followers"] = _number(m["n"])
+            if REMOVED_RE.search(s):
+                for m in COUNT_RE.finditer(FOLLOW_RE.sub("", s)):
+                    key = "_".join(x.lower() for x in (m["platform"], m["kind"].rstrip("s")) if x) + "s"
+                    removed[key] = removed.get(key, 0) + int(m["n"].replace(",", ""))
+        if removed:
+            out.append(removed)
+        out[-1].update(followers)
+    return [x for x in out if x]
+
+
 def parse_network(md: str) -> dict:
-    """Facts from one network file. Indicator values are counted, never returned."""
+    """Facts from one network file. Indicator values are counted, never returned. `counts` holds the figures of a file
+    that states one removal; one that states several has them in `campaigns`, and no count of its own."""
     summary_md = _section(md, r"^## .*Network Summary\s*$")
     paras = [p.strip() for p in re.split(r"\n\s*\n", summary_md)
              if p.strip() and not p.strip().startswith("#")]
@@ -85,23 +118,12 @@ def parse_network(md: str) -> dict:
             continue
         kind = re.sub(r"[^a-z0-9]+", "_", cells[0].lower()).strip("_")
         by_type[kind] = by_type.get(kind, 0) + 1
-    first = paras[0] if paras else ""
-    counts: dict[str, int] = {}
-    # Follower sentences ("About 79,400 accounts followed one or more of these ...") are read by FOLLOW_RE only.
-    for m in COUNT_RE.finditer(re.sub(r"[^.]*\bfollowed\b[^.]*\.", "", first)):
-        n = int(m.group("n").replace(",", ""))
-        kind = m.group("kind").lower().rstrip("s")
-        key = (m.group("platform") or "").lower() + ("_" if m.group("platform") else "") + kind + "s"
-        counts[key] = counts.get(key, 0) + n
-    fm = FOLLOW_RE.search(first)
-    followers = None
-    if fm:
-        raw = fm.group("n").replace(",", "")
-        mult = 1_000_000 if "million" in raw else 1000 if "thousand" in raw else 1
-        followers = int(float(re.sub(r"[^\d.]", "", raw)) * mult)
-    om = ORIGIN_RE.search(first)
+    # Every paragraph is read for the figures, also one that stands directly under a heading.
+    found = removals([re.sub(r"^#+ .*(?:\n|$)", "", p.strip()) for p in re.split(r"\n\s*\n", summary_md)])
+    om = ORIGIN_RE.search(paras[0] if paras else "")
     return {"paragraphs": paras, "indicators_by_type": by_type, "indicator_count": sum(by_type.values()),
-            "counts": counts, "followers": followers, "origin_wording": om.group(0) if om else None}
+            "counts": found[0] if len(found) == 1 else {}, "campaigns": found if len(found) > 1 else [],
+            "origin_wording": om.group(0) if om else None}
 
 
 def _split_places(s: str) -> tuple[list[str], list[str]]:
@@ -150,10 +172,7 @@ def build_records(rows: list[dict], networks: dict[str, dict], added: dict[str, 
             level = "high"   # the publisher names the company it holds responsible (section 4 of the plan)
         platforms = [p for p in ("Facebook", "Instagram", "Threads", "WhatsApp", "TikTok", "X", "Telegram", "YouTube")
                      if re.search(r"(?<![\w])" + re.escape(p) + r"(?![\w])", full)]
-        counts = dict(net["counts"])
-        if net["followers"] is not None:
-            counts["followers"] = net["followers"]
-        counts["indicators"] = net["indicator_count"]
+        counts = {**net["counts"], "indicators": net["indicator_count"]}
         out.append({
             "key": f"meta:{r['file'][:-3]}",
             "lane": "meta", "publisher": "meta",
@@ -171,6 +190,7 @@ def build_records(rows: list[dict], networks: dict[str, dict], added: dict[str, 
             "countries_named": [],
             "platforms": platforms,
             "counts": counts,
+            **({"campaign_counts": net["campaigns"]} if net["campaigns"] else {}),
             "indicators_by_type": net["indicators_by_type"],
             "summary": " ".join(kept) or None,
             "summary_note": MIT_NOTICE if kept else None,

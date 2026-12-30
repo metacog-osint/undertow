@@ -71,15 +71,13 @@ class Meta(unittest.TestCase):
 
     def test_empty_network_file_gives_zero_counts_not_an_error(self):
         net = meta.parse_network("")
-        self.assertEqual((net["paragraphs"], net["indicator_count"], net["counts"], net["followers"]),
-                         ([], 0, {}, None))
+        self.assertEqual((net["paragraphs"], net["indicator_count"], net["counts"], net["campaigns"]), ([], 0, {}, []))
 
     def test_network_counts_indicators_and_returns_no_values(self):
         net = meta.parse_network(NETWORK)
         self.assertEqual(net["indicators_by_type"], {"domain": 2, "facebook_account": 1})
         self.assertEqual(net["indicator_count"], 3)     # the separator row and other sections are not counted
-        self.assertEqual(net["counts"], {"facebook_accounts": 12, "pages": 3, "instagram_accounts": 2})
-        self.assertEqual(net["followers"], 1200)
+        self.assertEqual(net["counts"], {"facebook_accounts": 12, "pages": 3, "instagram_accounts": 2, "page_followers": 1200})
         blob = json.dumps(net)
         for value in ("example-fixture", "facebook.com/fixture", "fixture.handle", "kept-out"):
             self.assertNotIn(value, blob)

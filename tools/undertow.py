@@ -332,6 +332,7 @@ def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict
                      "audience": r.get("audience"),
                      "operation_name": r.get("operation_name"), "named_operations": r.get("named_operations") or [],
                      "counts": r.get("counts") or {}, "counts_wording": r.get("counts_wording"),
+                     **({"campaign_counts": r["campaign_counts"]} if r.get("campaign_counts") else {}),
                      "breakout_category": r.get("breakout_category"), "platforms": r.get("platforms") or [],
                      "summary": p["summary"], "publisher_text": r.get("summary"), "publisher_text_note": r.get("summary_note"),
                      "behaviours": r.get("behaviours") or [], "page": r.get("page"),

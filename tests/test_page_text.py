@@ -25,8 +25,8 @@ def function(name: str) -> str:
 
 @unittest.skipUnless(shutil.which("node"), "Node is not installed")
 class PageText(unittest.TestCase):
-    def run_js(self, names, expressions):
-        code = "\n".join(function(n) for n in names) + "\nconsole.log(JSON.stringify([" + ", ".join(expressions) + "]));"
+    def run_js(self, names, expressions, setup=""):
+        code = "\n".join([setup, *(function(n) for n in names)]) + "\nconsole.log(JSON.stringify([" + ", ".join(expressions) + "]));"
         r = subprocess.run(["node", "-"], input=code, capture_output=True, text=True, encoding="utf-8", timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
@@ -52,8 +52,24 @@ class PageText(unittest.TestCase):
             'counts({ claude_accounts: 1, false_narratives: 1 })', 'counts({ facebook_pages: 1, groups: 1, additional_domains: 1 })',
             'counts({ indicators: 1, followers: 1200, operations: 2 })'])
         self.assertEqual(got, ["1 domain blocked from News and Discover, 158 YouTube channels", "1 Ads account, 1 Blogger blog",
-                               "1 Claude account banned, 1 false narrative", "1 Page, 1 group, 1 additional domain",
+                               "1 Claude account banned, 1 false narrative", "1 Page, 1 Group, 1 additional domain",
                                "1 indicator (count only), 1,200 followers, 2 operations"])
+
+    def test_followers_are_printed_per_audience_and_campaigns_apart(self):
+        """The page and the feed's text print the same words for the same figures."""
+        c = {"pages": 13, "groups": 1, "instagram_accounts": 11, "page_followers": 12800, "group_followers": 400,
+             "instagram_account_followers": 4200}
+        want = ("13 Pages, 1 Group, 11 Instagram accounts, about 12,800 followers of the Pages, about 400 followers of the "
+                "Group, about 4,200 followers of the Instagram accounts")
+        item = {"publisher": "meta", "campaign_counts": [{"pages": 2, "page_followers": 1300}, {"facebook_accounts": 1}]}
+        got = self.run_js(["num", "counts", "campaigns"], [f"counts({json.dumps(c)})", f"campaigns({json.dumps(item)})",
+                                                           'campaigns({ publisher: "google" })'],
+                          setup='var PUB = { meta: "Meta" }; function esc(s) { return String(s); }')
+        self.assertEqual((got[0], feed._counts_text(c)), (want, want))
+        self.assertIn("Meta gives figures for 2 separate campaigns in this report. They are not added up.", got[1])
+        self.assertTrue(got[1].endswith("<br>Campaign 1: 2 Pages, about 1,300 followers of the Pages<br>Campaign 2: 1 Facebook "
+                                        "account"), got[1])
+        self.assertEqual(got[2], "")
 
 
 class FeedText(unittest.TestCase):

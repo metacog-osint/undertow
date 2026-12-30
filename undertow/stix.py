@@ -147,6 +147,7 @@ def build_bundle(records: list[dict], generated: str) -> dict:
                 "x_tic_alignment": r.get("alignment") or [],
                 "x_tic_period": r.get("period"),
                 "x_tic_counts": r.get("counts") or {},
+                "x_tic_campaign_counts": r.get("campaign_counts") or [],
                 "x_tic_disarm_basis": {d["id"]: d["basis"] for d in r.get("disarm") or []}}
         if conf:
             camp["confidence"] = STIX_CONFIDENCE[conf]
