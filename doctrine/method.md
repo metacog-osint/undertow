@@ -146,11 +146,19 @@ the range of that number over the previous 8 periods (`named_trailing`) and whet
 against 28 to 82), so its mark "above" rests on the entries that name no linked country. The rule and its marks use every
 entry, as they do for the other publishers.
 
+**One campaign can have several Google entries.** A Google entry is one takedown in one month, and the bulletins do not
+say which entries concern the same campaign. Some cases come back month after month. In each of the first nine months of
+2025, for example, one entry belongs to an investigation linked to China that Google calls ongoing, and Google adds that
+its findings are consistent with its earlier reports. In the first three quarters, 37 of the 127 entries of 2025 and 66 of
+the 342 entries of 2026 repeat the description and the linked country, if any, of an entry from an earlier month of that
+year, when case and punctuation are ignored. With each pair of country and description counted once, the numbers are 86
+and 265, so repeated entries do not explain the rise. These numbers were counted on 30 Dec 2026.
+
 **The finding at the top of the page.** The page opens with a comparison that the build computes from these counts
-(`finding` in `data/snapshot.json`). It sets the campaigns that Google listed for the closed quarters of the newest year
-against those of the same quarters a year earlier, and does the same for the campaigns linked to Russia. The next
-sentences state the limit. Google chose what to list, and it did not link some of the campaigns to a country. The page
-shows no finding while one of these quarters is missing.
+(`finding` in `data/snapshot.json`). It sets the takedowns that Google listed for the closed quarters of the newest year
+against those of the same quarters a year earlier, and does the same for the takedowns linked to Russia. The next
+sentences state the limit. Google chose what to list, one campaign can have several takedowns, and some takedowns are not
+linked to a country. The page shows no finding while one of these quarters is missing.
 
 `python tools/undertow.py closing` (laptop only) lists, for each open watch row, the disclosures from its first
 report up to 12 months later that share a country with it or name its tracked operation. It shows each one's
@@ -252,7 +260,8 @@ says that the table is reviewed (`disarm_rules_status`).
     105 entries without one now say "no linked country named". They had said "no country named", although at least 86 of
     the 105 name a country in another role.
   - **The finding at the top of the page.** The page now opens with the comparison described above and its limit. It had
-    opened with the number of reported activities.
+    opened with the number of reported activities. For its first hours on 30 Dec 2026 the finding said "campaigns", which
+    a reader could take for 342 different campaigns. It now says "takedowns", because one campaign can have several.
   - **What an analyst has read.** The page's Method section now gives the number of feed items that an analyst has read
     against their source, out of all items (`review` in `data/snapshot.json`). It is 0 of 537 on 30 Dec 2026.
   - **The dates of the rule review.** This document had dated the review of the DISARM rule table to 14 Nov 2026, its

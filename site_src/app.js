@@ -70,7 +70,7 @@
     var act = all.filter(function (it) { return it.activity.state === "active"; });
     var take = items.filter(function (it) { return !it.activity && !it.designation && it.disclosed_at && it.publisher !== "watch"; })
       .sort(function (a, b) { return String(b.disclosed_at).localeCompare(String(a.disclosed_at)); })[0];
-    var parts = [], n = finding && num(finding.campaigns.now);
+    var parts = [], n = finding && finding.takedowns && num(finding.takedowns.now);
     if (all.length) {
       parts.push((act.length ? num(act.length) : "None") + " of the " + num(all.length) + " reported activities tracked here had a report in the last " +
         num(all[0].activity.quiet_after_days) + " days.");

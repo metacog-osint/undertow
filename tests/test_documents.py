@@ -67,6 +67,14 @@ class Terms(unittest.TestCase):
         self.assertIn("A takedown is a platform removing a network's accounts", terms["Disclosure, takedown"])
         self.assertIn("Google's Threat Analysis Group (TAG)", terms["TAG Bulletin"])
 
+    def test_one_campaign_can_have_several_google_rows(self):
+        """The counts are of Google's entries, so the page and the method say that one campaign can have more than one."""
+        page = re.sub(r"\s+", " ", (ROOT / "site_src" / "index.html").read_text(encoding="utf-8"))
+        opening = page.split('id="tiles"', 1)[1].split('<details class="terms"', 1)[0]
+        self.assertIn("Google lists its takedowns by month, so one campaign can have several rows.", opening)
+        self.assertIn("Google lists its takedowns by month, so one campaign can have several.</dd>", page)
+        self.assertIn("One campaign can have several Google entries.", words("doctrine/method.md"))
+
 
 if __name__ == "__main__":
     unittest.main()
