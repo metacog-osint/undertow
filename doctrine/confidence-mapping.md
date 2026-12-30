@@ -1,11 +1,12 @@
-# Confidence mapping (Undertow, `undertow-1.0`)
+# Confidence mapping (Undertow, `undertow-1.1`)
 
 How Undertow turns a publisher's words about origin into a level, and how it sets its own confidence.
 
 ## Three questions, kept apart
 1. **Did the takedown happen?** The publisher reports its own enforcement action. Source grade **A2** (reliable on
    its own actions; probably true, not independently confirmable). `status_class: reported`.
-2. **Where were the operators?** (origin) The publisher's judgment.
+2. **Which country does the publisher tie it to?** (origin) The publisher's judgment. Some publishers say where the
+   operators worked; Google says only "linked to".
 3. **Who directed it?** (sponsor) A separate, stronger claim. **Origin is never read as sponsorship.** "Operated
    from Russia" is not "Russian state". A sponsor is recorded only when the publisher names one.
 
@@ -16,7 +17,8 @@ The publisher's wording is kept verbatim (`origin_wording`, STIX `x_tic_attribut
 |---|---|
 | "high confidence", "very high confidence", or a named state body or company that runs it | High |
 | "originated in", "operated from", "-origin", "we assess that this network operated from" | Moderate |
-| "linked to" (Google; the EEAS of a named state-controlled outlet or state body) | Moderate for origin; nothing for sponsor. A named body is recorded as linked (`linked_orgs`), never as the operator |
+| "linked to" a country (Google) | None stated: the bulletin gives no level. The country is recorded as the origin, nothing for sponsor |
+| "linked to" a named state-controlled outlet or state body (the EEAS) | Moderate for origin; nothing for sponsor. The body is recorded as linked (`linked_orgs`), never as the operator |
 | "could not attribute", "unattributed", "non-attributed", or only "aligned" | None |
 
 ## Our confidence (tic-confidence-1.0)

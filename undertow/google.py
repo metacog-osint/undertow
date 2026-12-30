@@ -214,7 +214,7 @@ def build_records(pages: list[dict], urls: dict[tuple[int, int], str]) -> list[d
                 "disclosed_precision": "day" if pg["updated"] else None,   # the bulletin gives a date, no time
                 "origin": e["origin"], "origin_text": e["linked_to"],
                 "origin_wording": f"linked to {e['linked_to']}" if e["linked_to"] else None,
-                "origin_level": "moderate" if e["origin"] else "none",
+                "origin_level": "none stated",    # the bulletin says "linked to" and gives no level of confidence
                 "alignment": [],
                 "targets": [], "target_regions": [], "target_text": None,
                 "countries_named": e["stance_countries"],

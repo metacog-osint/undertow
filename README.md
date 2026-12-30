@@ -7,12 +7,13 @@ diplomatic service (EEAS) have publicly disrupted or named.
 
 [![A chart of disclosed influence operations since January 2024, one row per publisher](site_src/og-card.png)](https://undertow.theintelligence.company)
 
-Each entry records who disclosed the operation and when, where the publisher says the operators worked, whom they
-targeted, and which DISARM v1.6.1 techniques the publisher's words describe. The whole register is published as a
+Each entry records who disclosed the operation and when, which country the publisher ties it to, whom it targeted, and
+which DISARM v1.6.1 techniques the publisher's words describe. The whole register is published as a
 [GeoJSON feed](https://undertow.theintelligence.company/data/feed.geojson) and a
 [STIX 2.1 bundle](https://undertow.theintelligence.company/data/stix.json).
 
-- **Origin is the publisher's judgment of where the operators worked.** It is never read as who directed them.
+- **Origin is the country the publisher ties an operation to.** Some publishers say where the operators worked, and
+  Google says only "linked to". Origin is never read as who directed the operation.
 - **Two other kinds of entry are kept apart:** reports by independent researchers (DFRLab, CheckFirst, CORRECTIV) and
   the G7 Rapid Response Mechanism, and organisations under US or EU sanctions for this activity.
 - **Nothing identifies a person or an account.** No indicator values, account handles, URLs, domains or names of
