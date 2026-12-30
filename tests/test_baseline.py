@@ -30,6 +30,13 @@ class RegisterTest(unittest.TestCase):
             self.assertTrue(pg["entries"])
             for e in pg["entries"]:
                 self.assertLessEqual(set(e), baseline.ENTRY_FIELDS)
+            self.assertEqual(pg["unparsed"], 0, pg["url"])      # an entry the pattern does not read is not counted
+        self.assertEqual([len(p["entries"]) for p in reg["pages"]], [27, 28, 43, 38, 41, 28, 58, 52])
+        # Q4 2024 has 38 entries. Two of them say "originating from" their country, all others "linked to".
+        said = {e["key"]: (e["wording"], e["origin"], e["assets"]) for p in reg["pages"] for e in p["entries"] if "wording" in e}
+        self.assertEqual(said, {
+            "google:2024-q4:2024-10:15": ("originating from", ["BD"], {"youtube_channels": 4, "news_discover_domains": 1}),
+            "google:2024-q4:2024-12:01": ("originating from", ["UA"], {"ads_accounts": 1})})
         # Google's Q4 2024 page prints "last updated on February 19, 2024"; the register takes dateModified
         q4 = next(p for p in reg["pages"] if (p["year"], p["quarter"]) == (2024, 4))
         self.assertEqual(q4["updated"], "2025-02-19")
@@ -43,8 +50,10 @@ class RegisterTest(unittest.TestCase):
         reg = {"pages": [{"year": 2024, "quarter": 1, "url": baseline.TAG_URL.format(q=1, y=2024), "updated": None,
                           "updated_note": None, "sha256": "x", "unparsed": 0,
                           "entries": [{"key": "k", "month": "2024-01", "origin": ["Russia"], "assets": {"x": "12"},
-                                       "ongoing": False, "stance": "supportive of ..."}]}]}
+                                       "ongoing": False, "stance": "supportive of ...",
+                                       "wording": "supportive of ..."}]}]}
         errs = " ".join(baseline.check_register(reg))
+        self.assertIn("wording must be one of", errs)
         self.assertIn("unexpected fields", errs)
         self.assertIn("ISO country codes", errs)
         self.assertIn("counts", errs)
@@ -194,7 +203,7 @@ class DismantledAnomalyTest(unittest.TestCase):
         """Google's counts as published on 27 Nov 2026: 2024-25 from the TAG register, 2026 from the lane. Q1 (91
         against 27 to 58) and Q2 (158 against 28 to 91) are outside their range, 2 of 3 rated periods (67%), so
         neither is an anomaly, and the kit's linter has no flag-rate note on them."""
-        counts = [27, 28, 43, 36, 41, 28, 58, 52]
+        counts = [27, 28, 43, 38, 41, 28, 58, 52]
         reg = {"pages": [{"year": 2024 + i // 4, "quarter": i % 4 + 1, "updated": None,
                           "entries": [{"origin": ["RU"]}] * c} for i, c in enumerate(counts)]}
         recs = (google_recs(2026, 1, 91, "2026-05-08") + google_recs(2026, 2, 158, "2026-07-31")

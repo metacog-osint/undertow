@@ -35,7 +35,7 @@ from datetime import date
 from pathlib import Path
 
 from .activity import QUIET_DAYS, state as activity_state
-from .google import MODIFIED_RE
+from .google import LEVEL, MODIFIED_RE
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTER = ROOT / "config" / "register" / "google-tag-2024-2025.json"
@@ -47,7 +47,7 @@ GRAIN = {"google": "bulletin (quarter)", "meta": "report", "tiktok": "report", "
          "anthropic": "report or post"}
 ZERO_FILL = ("openai",)   # a calendar quarter of a feed read whole: a quarter with no posts counts 0
 NO_POSTS = "no posts"
-ENTRY_FIELDS = {"key", "month", "origin", "assets", "ongoing"}
+ENTRY_FIELDS = {"key", "month", "origin", "wording", "assets", "ongoing"}
 PAGE_FIELDS = {"year", "quarter", "url", "published", "updated", "updated_note", "sha256", "entries", "unparsed"}
 
 
@@ -56,7 +56,8 @@ PAGE_FIELDS = {"year", "quarter", "url", "published", "updated", "updated_note",
 def page_entry(parsed: dict, body: bytes, sha256: str) -> dict:
     """Counts-only register row for one parsed TAG bulletin page (google.parse_page output). `published` is the
     publication date in the page's metadata, `updated` the date its text gives for the last update. A date before the
-    quarter began is a slip: the first is left out, the second gives way to the metadata's dateModified."""
+    quarter began is a slip: the first is left out, the second gives way to the metadata's dateModified. An entry has
+    a `wording` where the bulletin says something else than "linked to" its country."""
     y, q = parsed["year"], parsed["quarter"]
     updated, note = parsed["updated"], None
     q_start = date(y, 3 * (q - 1) + 1, 1).isoformat()
@@ -71,6 +72,7 @@ def page_entry(parsed: dict, body: bytes, sha256: str) -> dict:
     return {"year": y, "quarter": q, "url": TAG_URL.format(q=q, y=y), "published": published, "updated": updated,
             "updated_note": note, "sha256": sha256, "unparsed": len(parsed["unparsed"]),
             "entries": [{"key": e["key"], "month": e["month"], "origin": list(e["origin"]),
+                         **({"wording": e["wording"]} if e.get("wording") not in (None, "linked to") else {}),
                          "assets": dict(e["assets"]), "ongoing": bool(e["ongoing"])} for e in parsed["entries"]]}
 
 
@@ -94,6 +96,8 @@ def check_register(reg: dict) -> list[str]:
                 errs.append(f"TAG register {e.get('key')}: unexpected fields {sorted(set(e) - ENTRY_FIELDS)}")
             if not all(isinstance(c, str) and len(c) == 2 and c.isupper() for c in e.get("origin") or []):
                 errs.append(f"TAG register {e.get('key')}: origin must be ISO country codes")
+            if "wording" in e and e["wording"] not in LEVEL:
+                errs.append(f"TAG register {e.get('key')}: wording must be one of {sorted(LEVEL)}")
             if not all(isinstance(v, int) for v in (e.get("assets") or {}).values()):
                 errs.append(f"TAG register {e.get('key')}: assets must be counts")
     return errs

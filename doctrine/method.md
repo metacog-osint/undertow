@@ -131,7 +131,9 @@ signal.
 2. **Which country does the publisher tie it to?** (origin) The publisher's judgment, kept verbatim
    (`origin_wording`) with the publisher's stated level (`origin_level_stated`: high, moderate, none or none stated;
    see `confidence-mapping.md`). Some publishers say where the operators worked. Google says only that a campaign is
-   "linked to" a country: that is recorded as its origin, never as a location, and in STIX as `related-to`.
+   "linked to" a country: that is recorded as its origin, never as a location, and in STIX as `related-to`. The only
+   exceptions so far are two entries of the Q4 2024 bulletin, which say "originating from". The lane reads those words
+   as a stated origin, with the level moderate and the STIX relationship `originates-from`.
 3. **Who directed it?** Recorded only when a publisher names an operator (`sponsor`, as reported actors).
    An organisation the publisher ties to an operation in weaker words ("linked to", "leveraged by") is kept apart
    as `linked_orgs`, with the publisher's words: an actor whose part is not established (role `unknown`), a STIX
@@ -207,4 +209,7 @@ website is not read as a news site); every item says so (`disarm_rules_status`).
   - **Expected bulletin date.** The expected date of Google's next bulletin follows from the publication dates held
     here. The seven bulletins since the start of 2025 were published 21 to 45 days after their quarter ended. The text
     had said 0 to 31 days.
+  - **Google's Q4 2024 count.** The bulletin of Q4 2024 counts 38 entries, where it had counted 36. The two that were
+    missing say that the campaign was "originating from" Bangladesh and Ukraine, a wording the reader did not know.
+    Google's mean over the previous 8 periods rises by 0.2 to 0.5, and no period changes its mark.
 - **`undertow-1.0` (14 Nov 2026).** First version.

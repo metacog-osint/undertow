@@ -1,6 +1,6 @@
 {
  "register": "google-tag-2024-2025",
- "note": "Counts only, from Google's TAG Bulletin pages (the Influence Operations Bulletin's earlier name), read by tools/undertow.py tagbackfill. Per entry: month, the linked-to country code as the lane's parser reads it, asset counts, ongoing. No bulletin text kept. Used only by the baseline (site/data/baseline.json), not as feed items.",
+ "note": "Counts only, from Google's TAG Bulletin pages (the Influence Operations Bulletin's earlier name), read by tools/undertow.py tagbackfill. Per entry: month, the linked-to country code as the lane's parser reads it, asset counts, ongoing, and `wording` where the bulletin says \"originating from\" the country. No bulletin text kept. Used only by the baseline (site/data/baseline.json), not as feed items. The two entries worded that way, google:2024-q4:2024-10:15 and google:2024-q4:2024-12:01, were missing until the pages were read again on 30 Dec 2026.",
  "licence": "Google; facts and counts only (14 Nov 2026)",
  "read_at": "2026-12-30T07:22:21Z",
  "pages": [
@@ -1162,7 +1162,7 @@
    "updated": "2025-02-19",
    "updated_note": "the page's 'last updated' date (2024-02-19) falls before the quarter; date from the page's dateModified",
    "sha256": "c58e323daed8f15d39b043c3148cfbcb2d545f287b66299eab0f31c9f4554e03",
-   "unparsed": 2,
+   "unparsed": 0,
    "entries": [
     {
      "key": "google:2024-q4:2024-10:01",
@@ -1321,6 +1321,19 @@
      "ongoing": false
     },
     {
+     "key": "google:2024-q4:2024-10:15",
+     "month": "2024-10",
+     "origin": [
+      "BD"
+     ],
+     "wording": "originating from",
+     "assets": {
+      "youtube_channels": 4,
+      "news_discover_domains": 1
+     },
+     "ongoing": false
+    },
+    {
      "key": "google:2024-q4:2024-10:16",
      "month": "2024-10",
      "origin": [],
@@ -1475,6 +1488,18 @@
       "blogger_blogs": 2
      },
      "ongoing": true
+    },
+    {
+     "key": "google:2024-q4:2024-12:01",
+     "month": "2024-12",
+     "origin": [
+      "UA"
+     ],
+     "wording": "originating from",
+     "assets": {
+      "ads_accounts": 1
+     },
+     "ongoing": false
     },
     {
      "key": "google:2024-q4:2024-12:02",

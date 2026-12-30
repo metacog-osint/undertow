@@ -600,8 +600,10 @@ def tag_backfill(getter=None, raw_dir: Path | None = None, pause: float = 2.0) -
     reg = {"register": "google-tag-2024-2025",
            "note": ("Counts only, from Google's TAG Bulletin pages (the Influence Operations Bulletin's earlier name), "
                     "read by tools/undertow.py tagbackfill. Per entry: month, the linked-to country code as the lane's "
-                    "parser reads it, asset counts, ongoing. No bulletin text kept. Used only by the baseline "
-                    "(site/data/baseline.json), not as feed items."),
+                    "parser reads it, asset counts, ongoing, and `wording` where the bulletin says \"originating "
+                    "from\" the country. No bulletin text kept. Used only by the baseline (site/data/baseline.json), "
+                    "not as feed items. The two entries worded that way, google:2024-q4:2024-10:15 and "
+                    "google:2024-q4:2024-12:01, were missing until the pages were read again on 30 Dec 2026."),
            "licence": "Google; facts and counts only (14 Nov 2026)",
            "read_at": fetch.now_utc(), "pages": pages}
     errs = baseline.check_register(reg)

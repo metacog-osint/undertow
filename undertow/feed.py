@@ -24,7 +24,7 @@ from . import activity, disarm, eventtime, listings, openai_rss, sanctions, targ
 
 SITE = "https://undertow.theintelligence.company"
 METHOD = "undertow-1.1"
-# What an origin is, in every disclosure's text. Google's bulletin says only "linked to": no place, no level.
+# What an origin is, in every disclosure's text. Google's bulletin says "linked to" a country: no place, no level.
 ORIGIN_NOTE = "Origin is the country the publisher ties the operation to, never a finding of who directed it."
 ORIGIN_NOTE_GOOGLE = ("Origin here is that link: Google does not say where the operators worked, and a link is never a "
                       "finding of who directed it.")
@@ -149,6 +149,11 @@ def _counts_text(c: dict) -> str:
     return ", ".join(parts)
 
 
+def only_linked(r: dict) -> bool:
+    """Whether the publisher only links the operation to its country: Google's "linked to", which states no level."""
+    return r["publisher"] == "google" and bool(r.get("origin")) and r.get("origin_level") == "none stated"
+
+
 def summary(r: dict) -> str:
     if r["publisher"] in SANCTIONS_LANES:
         return sanctions.summary(r)
@@ -224,7 +229,7 @@ def summary(r: dict) -> str:
         bits.append(f"{pub} reports {'terminating' if r['publisher'] == 'google' else 'disrupting'} this "
                     f"{'campaign' if r['publisher'] == 'google' else 'network'}"
                     + (f" ({r['period']})" if r.get("period") else "") + ".")
-    if r.get("origin") and r["publisher"] == "google":
+    if only_linked(r):
         bits.append(f"Google links it to {', '.join(_names(r['origin']))} and states no level of confidence.")
     elif r.get("origin"):
         bits.append(f"Origin as {pub} states it: {', '.join(_names(r['origin']))}"
@@ -253,7 +258,7 @@ def summary(r: dict) -> str:
     listed = listings.sentence(r.get("orgs"))
     if listed:
         bits.append(listed)
-    bits.append(ORIGIN_NOTE_GOOGLE if r["publisher"] == "google" and r.get("origin") else ORIGIN_NOTE)
+    bits.append(ORIGIN_NOTE_GOOGLE if only_linked(r) else ORIGIN_NOTE)
     return " ".join(bits)
 
 
@@ -477,9 +482,13 @@ def enforcement_features(base: dict, records: list[dict], generated: str) -> lis
                           f"periods ({t['min']} to {t['max']})"),
                 "summary": (lead + f" This counts what {name} chose to disclose, not how much influence activity "
                             "there was. Rule: " + baseline.RULE
-                            + (" The origins counted are the countries Google links the campaigns to. Google does not "
-                               "say where the operators worked, and a link" if pub == "google" else
-                               f" The origins counted are the countries {name} ties the operations to; an origin")
+                            + (f" The origins counted are the countries {name} ties the operations to; an origin"
+                               if pub != "google" else
+                               " The origins counted are the countries Google links the campaigns to. Google does not "
+                               "say where the operators worked, and a link"
+                               if all(only_linked(r) for r in recs if r.get("origin")) else
+                               " The origins counted are the countries Google links the campaigns to or says they "
+                               "originate from, and an origin")
                             + " is never a finding of who directed it."),
                 "kind": "observation", "tier": "anomaly" if unusual else "routine", "status": "actual",
                 "msg_type": "new",

@@ -16,7 +16,7 @@ The publisher's wording is kept verbatim (`origin_wording`, STIX `x_tic_attribut
 | Publisher's words | Publisher's stated level |
 |---|---|
 | "high confidence", "very high confidence", or a named state body or company that runs it | High |
-| "originated in", "operated from", "-origin", "we assess that this network operated from" | Moderate |
+| "originated in", "originating from", "operated from", "-origin", "we assess that this network operated from" | Moderate |
 | "linked to" a country (Google) | None stated: the bulletin gives no level. The country is recorded as the origin, nothing for sponsor |
 | "linked to" a named state-controlled outlet or state body (the EEAS) | Moderate for origin; nothing for sponsor. The body is recorded as linked (`linked_orgs`), never as the operator |
 | "could not attribute", "unattributed", "non-attributed", or only "aligned" | None |

@@ -15,6 +15,10 @@ our [ongoing] investigation into coordinated influence operations [linked to X].
 in <languages> that was supportive of <...> and critical of <...>." Kept per entry: month, asset counts, the
 linked-to country, languages, and the countries the stance names. Not kept: the stance wording itself.
 Entries the pattern does not read are kept and counted (`unparsed`), with whatever asset counts can be read.
+
+"Linked to" a country is not a statement of where a campaign came from, so the stated level is "none stated". Two
+entries of the Q4 2024 bulletin say "originating from" a country, which is one: an entry worded that way takes the
+level "moderate" (doctrine/confidence-mapping.md).
 """
 from __future__ import annotations
 
@@ -34,7 +38,9 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July", "Augus
 PAGE_LINK_RE = re.compile(r"https://blog\.google/security/influence-operations-bulletin-q([1-4])-(\d{4})/")
 ENTRY_RE = re.compile(
     r"^We (?P<verb>terminated|blocked|removed|banned|suspended) (?P<assets>.+?) as part of our (?P<ongoing>ongoing )?investigation into "
-    r"(?:a )?coordinated influence operations?(?: (?:campaign )?linked to (?P<linked>[^.]+?))?\.\s*(?P<rest>.*)$")
+    r"(?:a )?coordinated influence operations?(?: (?:campaign )?(?P<wording>linked to|originating from) (?P<linked>[^.]+?))?"
+    r"\.\s*(?P<rest>.*)$")
+LEVEL = {"linked to": "none stated", "originating from": "moderate"}   # the level each wording of the country states
 ASSET_RE = re.compile(r"(?P<n>\d[\d,]*)\s+(?P<what>YouTube channels?|Blogger blogs?|Ads accounts?|AdSense accounts?|"
                       r"(?:Google )?Play (?:developers?|(?:developer )?accounts?)|Drive accounts?|Gmail accounts?|Photos accounts?|"
                       r"Google News (?:surfaces? )?(?:and Discover )?(?:domains?)?|domains?|accounts?|channels?|blogs?)", re.I)
@@ -180,6 +186,7 @@ def parse_page(body: bytes, year: int, quarter: int) -> dict:
             "ongoing": bool(em.group("ongoing")),
             "consistent_with_previous": "consistent with our previous reports" in rest,
             "linked_to": _clean_country(linked) if linked else None,
+            "wording": em.group("wording"),
             "origin": origin_cc,
             "linked_org_wording": firm,
             "languages": langs,
@@ -216,8 +223,8 @@ def build_records(pages: list[dict], urls: dict[tuple[int, int], str]) -> list[d
         url = urls[(pg["year"], pg["quarter"])]
         for e in pg["entries"]:
             from tic_doctrine import geo
-            where = (f"linked to {geo.name(e['origin'][0]) or e['linked_to']}" if e["origin"]
-                     else f"linked to {e['linked_to']}" if e["linked_to"] else "no country named")
+            where = (f"{e['wording']} {geo.name(e['origin'][0]) or e['linked_to']}" if e["origin"]
+                     else f"{e['wording']} {e['linked_to']}" if e["linked_to"] else "no country named")
             verb = {"blocked": "blocked", "banned": "banned"}.get(e["verb"], "terminated")
             title = f"Google: {assets_text(e['assets'])} {verb}, {where} ({e['month']})"
             if set(e["assets"]) == {"news_discover_domains"}:
@@ -241,8 +248,8 @@ def build_records(pages: list[dict], urls: dict[tuple[int, int], str]) -> list[d
                 "disclosed_at": f"{day}T00:00:00Z" if day else None,
                 "disclosed_precision": "day" if day else None,
                 "origin": e["origin"], "origin_text": e["linked_to"],
-                "origin_wording": f"linked to {e['linked_to']}" if e["linked_to"] else None,
-                "origin_level": "none stated",    # the bulletin says "linked to" and gives no level of confidence
+                "origin_wording": f"{e['wording']} {e['linked_to']}" if e["linked_to"] else None,
+                "origin_level": LEVEL[e["wording"]] if e["origin"] else "none stated",
                 "alignment": [],
                 "targets": [], "target_regions": [], "target_text": None,
                 "countries_named": e["stance_countries"],
