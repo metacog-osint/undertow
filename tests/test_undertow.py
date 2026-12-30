@@ -295,7 +295,7 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(rows[pw["id"]]["orgs"], [])
         self.assertEqual([o["name"] for o in rows[pw["id"]]["linked_orgs"]], ["Haimai"])
         linked = sorted(r["publisher"] for r in rows.values() if "linked_orgs" in r)
-        self.assertEqual(linked, ["anthropic", "anthropic", "eeas", "eeas"])     # only where there is one
+        self.assertEqual(linked, ["anthropic", "anthropic", "eeas", "eeas", "meta", "meta"])   # only where there is one
         self.assertEqual([o["name"] for o in rows[fa["id"]]["linked_orgs"]], ["China Global Television Network"])
         # STIX: an identity and related-to with the publisher's words; no threat-actor, attributed-to or location
         objs = self.stix["objects"]
@@ -791,8 +791,8 @@ class Lanes(unittest.TestCase):
 
     def test_meta_counts_and_indicator_count(self):
         net = meta.parse_network((FIX / "meta_meta-h2-2026-iran-cib-based-network.md").read_text(encoding="utf-8"))
-        self.assertEqual(net["counts"], {"facebook_accounts": 4, "instagram_accounts": 31})
-        self.assertEqual(net["followers"], 79400)
+        self.assertEqual(net["counts"],
+                         {"facebook_accounts": 4, "instagram_accounts": 31, "instagram_account_followers": 79400})
         self.assertEqual(net["indicator_count"], 0)
         dop = meta.parse_network((FIX / "meta_meta-h2-2026-russia-cib-based-network-4.md").read_text(encoding="utf-8"))
         self.assertEqual(dop["indicators_by_type"], {"domain": 9, "social_media_account": 5})

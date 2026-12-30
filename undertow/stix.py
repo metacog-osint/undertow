@@ -147,6 +147,7 @@ def build_bundle(records: list[dict], generated: str) -> dict:
                 "x_tic_alignment": r.get("alignment") or [],
                 "x_tic_period": r.get("period"),
                 "x_tic_counts": r.get("counts") or {},
+                "x_tic_campaign_counts": r.get("campaign_counts") or [],
                 "x_tic_disarm_basis": {d["id"]: d["basis"] for d in r.get("disarm") or []}}
         if conf:
             camp["confidence"] = STIX_CONFIDENCE[conf]
@@ -203,7 +204,8 @@ def build_bundle(records: list[dict], generated: str) -> dict:
                 ta["external_references"] = refs_ext
             add(ta)
             refs.append(aid)
-            rel("attributed-to", aid, f"{SOURCES[lane]['publisher']} names this organisation in its disclosure.")
+            rel("attributed-to", aid, f"{SOURCES[lane]['publisher']} names this organisation in its disclosure"
+                + (f" (\"{org['wording']}\")" if org.get("wording") else "") + ".")
             if org.get("country"):
                 lid = _location(add, org["country"])
                 refs.append(lid)

@@ -1,5 +1,5 @@
 {
-  "note": "Targets read from the report itself, for items whose rule-read targets were checked against the report (undertow/targets.py). A row wins over the rule; `replaces` keeps the value the rule gave, and history/ keeps the earlier item. `basis` says where the report states the targets, in Undertow's words: no reporter text is kept. `reviewed_by` says who read the report: `tic-analyst` when an analyst checked the row against it, `machine-read` when it was read by machine and no analyst has checked it yet. Kept by hand.",
+  "note": "Targets read from the report itself, for items whose rule-read targets were checked against the report (undertow/targets.py). A row wins over the rule; `replaces` keeps the value the rule gave, and history/ keeps the earlier item. `basis` says where the report states the targets, in Undertow's words: no reporter text is kept. A row for one of Meta's files also gives the sentences it rests on (`quotes`), which Meta's licence allows: Copyright (c) Meta Platforms, Inc. and affiliates, MIT License. `reviewed_by` says who read the report: `tic-analyst` when an analyst checked the row against it, `machine-read` when it was read by machine and no analyst has checked it yet. Kept by hand.",
   "rows": [
     {
       "report_url": "https://dfrlab.org/2026/09/17/storm-1516-operation-targets-the-baltic-states/",
@@ -556,6 +556,107 @@
       "replaces": {"targets": ["US", "IL"], "target_regions": [], "rule": "TikTok's 'targeted ...' sentence"},
       "reviewed_by": "machine-read",
       "reviewed_at": "2026-11-26"
+    },
+    {
+      "key": "meta:meta-h2-2026-israel-cib-based-network",
+      "targets": ["FR", "GB", "AU", "IR", "TG", "GA", "AO", "US"],
+      "target_regions": [],
+      "basis": "Meta's file, first sentence of the network summary and the sentence on the New York mayoral campaign. Its Targets column leaves out the United States.",
+      "quotes": [
+        "We disrupted a Coordinated Inauthentic Behavior network originating in Israel and targeting audiences in France, the United Kingdom, Australia, Iran, Togo, Gabon, Angola, and the United States.",
+        "The network also aimed a small cluster of these bots at the NYC mayoral campaign."
+      ],
+      "replaces": {"targets": ["FR", "GB", "AU", "IR", "TG", "GA", "AO"], "target_regions": [], "rule": "Meta's Targets column"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
+      "key": "meta:meta-h2-2026-iran-cib-based-network-2",
+      "targets": ["AZ", "GE", "AM"],
+      "target_regions": [],
+      "basis": "Meta's file, first sentence of the network summary. Meta calls the targeting of Georgia and Armenia minor, and its Targets column leaves both out.",
+      "quotes": [
+        "We disrupted a Coordinated Inauthentic Behavior network originating in Iran and primarily targeting audiences in Azerbaijan, alongside minor targeting of neighboring Georgia and Armenia."
+      ],
+      "replaces": {"targets": ["AZ"], "target_regions": [], "rule": "Meta's Targets column"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
+      "key": "meta:meta-h2-2026-iran-cib-based-network-3",
+      "targets": ["NG", "ZA", "KE", "ET", "SD"],
+      "target_regions": ["Sub-Saharan Africa"],
+      "basis": "Meta's file, first sentence of the network summary. Its Targets column gives only the region.",
+      "quotes": [
+        "We disrupted a Coordinated Inauthentic Behavior network originating in Iran and targeting audiences in Nigeria and South Africa, as well as Kenya, Ethiopia, and Sudan."
+      ],
+      "replaces": {"targets": [], "target_regions": ["Sub-Saharan Africa"], "rule": "Meta's Targets column"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
+      "key": "meta:meta-h2-2026-russia-cib-based-network",
+      "targets": ["UA", "MD", "AE", "SY", "LY", "CF"],
+      "target_regions": ["Europe", "the Middle East", "Africa"],
+      "basis": "Meta's file, first sentence of the network summary, which names the countries in each region. Its Targets column gives only the regions.",
+      "quotes": [
+        "We disrupted a Coordinated Inauthentic Behavior network originating in Russia and targeting audiences in Europe (Ukraine, Moldova), the Middle East (the United Arab Emirates and Syria), and Africa (Libya and the Central African Republic)."
+      ],
+      "replaces": {"targets": [], "target_regions": ["the Middle East", "Europe", "Africa"], "rule": "Meta's Targets column"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
+      "key": "meta:meta-h1-2026-russia-based-cib-network-2",
+      "targets": ["UA", "MD", "AM"],
+      "target_regions": ["Eastern Europe", "Africa", "the Middle East"],
+      "basis": "Meta's file, first sentence of the network summary. Meta names three of about 20 countries, and its Targets column gives only Eastern Europe.",
+      "quotes": [
+        "We disrupted a network originating in Russia that targeted audiences in approximately 20 countries, including Ukraine, Moldova, Armenia, and several nations across Africa and the Middle East."
+      ],
+      "replaces": {"targets": [], "target_regions": ["Eastern Europe"], "rule": "Meta's Targets column"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
+      "key": "meta:meta-h1-2026-russia-based-cib-network-1",
+      "targets": ["AO", "GH", "KE", "ZA"],
+      "target_regions": ["Sub-Saharan Africa"],
+      "basis": "Meta's file, first sentence of the network summary. Its Targets column gives only the region.",
+      "quotes": [
+        "We disrupted a network originating in Russia that targeted audiences in Sub-Saharan Africa, including Angola, Ghana, Kenya, and South Africa."
+      ],
+      "replaces": {"targets": [], "target_regions": ["Sub-Saharan Africa"], "rule": "Meta's Targets column"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
+      "key": "meta:meta-h2-2026-russia-cib-based-network-2",
+      "targets": ["FR"],
+      "target_regions": ["Western Audiences"],
+      "basis": "Meta's file, first sentence of the network summary. Its Targets column gives only Western audiences.",
+      "quotes": [
+        "We disrupted a Coordinated Inauthentic Behavior network originating in Russia and targeting Western audiences, with France as a primary focus."
+      ],
+      "replaces": {"targets": [], "target_regions": ["Western Audiences"], "rule": "Meta's Targets column"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
+    },
+    {
+      "key": "meta:meta-h2-2026-russia-cib-based-network-4",
+      "targets": ["FR", "DE", "HU", "UA", "AM", "MD", "US"],
+      "target_regions": ["the European Union", "Africa"],
+      "audience": "the Armenian diaspora in Germany, France and the United States",
+      "basis": "Meta's file, the sentences on the three campaigns for which it gives figures, one of which also targeted the Armenian diaspora. Its Targets column gives France, Germany and Hungary. Israel is left out, because Meta says that the operation dropped it in this period.",
+      "quotes": [
+        "An example of an SDA campaign we removed was a network of 10 Facebook accounts, 7 Pages, and 4 Instagram accounts targeting the EU and Ukraine, which we removed for violating our policy against coordinated inauthentic behavior.",
+        "The network targeted the June 2026 Armenian parliamentary elections",
+        "Apart from promoting their page in Armenia directly, this network also targeted the Armenian diaspora in Germany, France, and the US.",
+        "We removed 69 Facebook accounts, 58 Pages, 3 Groups, and 14 Instagram accounts targeting Moldova, the US, Ukraine, and several African nations."
+      ],
+      "replaces": {"targets": ["FR", "DE", "HU"], "target_regions": [], "rule": "Meta's Targets column"},
+      "reviewed_by": "machine-read",
+      "reviewed_at": "2026-12-30"
     }
   ]
 }

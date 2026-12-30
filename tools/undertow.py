@@ -332,6 +332,7 @@ def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict
                      "audience": r.get("audience"),
                      "operation_name": r.get("operation_name"), "named_operations": r.get("named_operations") or [],
                      "counts": r.get("counts") or {}, "counts_wording": r.get("counts_wording"),
+                     **({"campaign_counts": r["campaign_counts"]} if r.get("campaign_counts") else {}),
                      "breakout_category": r.get("breakout_category"), "platforms": r.get("platforms") or [],
                      "summary": p["summary"], "publisher_text": r.get("summary"), "publisher_text_note": r.get("summary_note"),
                      "behaviours": r.get("behaviours") or [], "page": r.get("page"),
@@ -340,6 +341,8 @@ def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict
                      "evidence": r.get("evidence_checklist"),
                      "url": r["url"], "disclosure": r["disclosure"], "languages": r.get("languages") or [],
                      "orgs": [o["name"] for o in r.get("orgs") or []], "grade": p["sources"][0]["grade"],
+                     **({"org_wording": {o["name"]: o["wording"] for o in r["orgs"] if o.get("wording")}}
+                        if any(o.get("wording") for o in r.get("orgs") or []) else {}),
                      **({"linked_orgs": r["linked_orgs"]} if r.get("linked_orgs") else {}),
                      "listed_by": p["operation"]["listed_by"],
                      "reporter": p["sources"][0]["publisher"], "activity": r.get("activity"),
@@ -508,6 +511,7 @@ def check_all(root: Path = ROOT) -> list[str]:
     published += sorted(p for p in (root / "site" / "feeds").rglob("*") if p.suffix in (".xml", ".json"))
     errs += leak_scan(published)
     errs += [f"Anthropic register: {e}" for e in anthropic.check_register(anthropic.load_register())]
+    errs += [f"Meta organisations: {e}" for e in meta.check_organisations()]
     errs += [f"watch register: {e}" for e in activity.check_watch(activity.load_watch())]
     errs += [f"listings: {e}" for e in listings.check(root, known=stix.named_organisations() | stix.linked_organisations())]
     if TRIAGE_PATH.exists():
