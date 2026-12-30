@@ -21,7 +21,8 @@ def item(publisher="openai", **over):
     row = {"id": f"UT-{publisher}-1", "publisher": publisher, "title": "A network", "period": None,
            "disclosed_at": "2026-12-15T00:00:00Z", "disclosed_precision": "day", "origin": [], "alignment": [],
            "targets": [], "target_regions": [], "countries_named": [], "named_operations": [], "disarm": [], "counts": {},
-           "summary": "", "disclosure": {"id": f"{publisher}:x", "title": "A report"}, "activity": None,
+           "summary": "", "disclosure": {"id": f"{publisher}:x", "title": "A report"}, "url": "https://example.org/",
+           "orgs": [], "corroborated_by": [], "confidence": None, "evidence": None, "activity": None,
            "designation": None, "withheld": 0}
     return {**row, **over}
 

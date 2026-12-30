@@ -321,6 +321,9 @@ def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict
     from tic_doctrine import geo
     rows = []
     by_id = {f["properties"]["id"]: f["properties"] for f in feed_doc["features"]}
+    # The feed names the publishers of the same operation by key. A watch register reporter has no lane of its own, so
+    # its key is made from its name ("watch:..."), and the page prints the name.
+    reporter = {r["independence_group"]: r["reporter"]["name"] for r in records if r.get("lane") == "watch"}
     for r in records:
         iid = feed.item_id(r["key"])
         p = by_id[iid]
@@ -337,7 +340,8 @@ def page_data(snap: dict, records: list[dict], feed_doc: dict, events: list[dict
                      "summary": p["summary"], "publisher_text": r.get("summary"), "publisher_text_note": r.get("summary_note"),
                      "behaviours": r.get("behaviours") or [], "page": r.get("page"),
                      "disarm": p["disarm_mapping"], "confidence": p.get("confidence"),
-                     "corroborated_by": r.get("corroborated_by") or [], "withheld": r.get("withheld", 0),
+                     "corroborated_by": [reporter[g] if g.startswith("watch:") else g for g in r.get("corroborated_by") or []],
+                     "withheld": r.get("withheld", 0),
                      "evidence": r.get("evidence_checklist"),
                      "url": r["url"], "disclosure": r["disclosure"], "languages": r.get("languages") or [],
                      "orgs": [o["name"] for o in r.get("orgs") or []], "grade": p["sources"][0]["grade"],
