@@ -1229,7 +1229,7 @@ class Guards(unittest.TestCase):
     def test_rules_each_accepted(self):
         self.assertTrue(disarm.reviewed())
         self.assertEqual({r["review"] for r in disarm.rules()["rules"]}, {"accepted"})
-        self.assertEqual(sorted(r["id"] for r in disarm.rules()["rules"] if r.get("changed")), ["dr-04", "dr-10"])
+        self.assertEqual(sorted(r["id"] for r in disarm.rules()["rules"] if r.get("changed")), ["dr-02", "dr-04", "dr-10"])
 
     def test_confidence_rules(self):
         recs = [{"publisher": "meta", "origin": ["RU"], "named_operations": ["x"]},
